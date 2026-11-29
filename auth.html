@@ -202,7 +202,47 @@
     font-weight: 600;
     cursor: pointer;
 }
+/* USERNAME LIVE AVAILABILITY */
 
+.username-availability {
+    display: none;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.username-availability.checking {
+    display: block;
+    color: #64748b;
+}
+
+.username-availability.available {
+    display: block;
+    color: #16a34a;
+}
+
+.username-availability.taken,
+.username-availability.invalid,
+.username-availability.error {
+    display: block;
+    color: #dc2626;
+}
+
+#username.username-available {
+    border-color: #16a34a;
+}
+
+#username.username-taken {
+    border-color: #dc2626;
+}
+
+#username.username-available:focus {
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, .12);
+}
+
+#username.username-taken:focus {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, .12);
+}
 #authForm input:focus,
 #authForm textarea:focus {
     outline: none;
@@ -496,22 +536,31 @@
 
         </div>
 
-        <div class="form-group" id="usernameGroup">
+      <div class="form-group" id="usernameGroup">
 
-            <label for="username">Username</label>
+    <label for="username">Username</label>
 
-            <input
-                type="text"
-                id="username"
-                placeholder="@yourusername"
-                minlength="3"
-                maxlength="30"
-                autocomplete="username"
-            >
+    <input
+        type="text"
+        id="username"
+        placeholder="@yourusername"
+        minlength="3"
+        maxlength="30"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+    >
 
-            <small>Letters, numbers and underscores only.</small>
+    <small>Letters, numbers and underscores only.</small>
 
-        </div>
+    <div
+        id="usernameAvailability"
+        class="username-availability"
+        aria-live="polite"
+        role="status"
+    ></div>
+
+</div>
 
         <div class="form-group" id="bioGroup">
 
@@ -686,6 +735,171 @@ const usernameGroup =
 
 const usernameInput =
     document.getElementById("username");
+    // =========================================
+// PATRIODX LIVE USERNAME AVAILABILITY
+// =========================================
+
+const usernameAvailability =
+    document.getElementById("usernameAvailability");
+
+let usernameCheckTimer = null;
+let usernameCheckRequest = 0;
+let checkedUsername = "";
+let usernameIsAvailable = false;
+
+function resetUsernameAvailability() {
+    usernameIsAvailable = false;
+    checkedUsername = "";
+
+    usernameAvailability.textContent = "";
+    usernameAvailability.className = "";
+
+    usernameInput.classList.remove(
+        "username-available",
+        "username-taken"
+    );
+}
+
+async function checkSignupUsername() {
+
+    const username = usernameInput.value
+        .trim()
+        .replace(/^@/, "")
+        .toLowerCase();
+
+    usernameInput.value = username;
+
+    const requestId = ++usernameCheckRequest;
+
+    usernameIsAvailable = false;
+    checkedUsername = "";
+
+    usernameInput.classList.remove(
+        "username-available",
+        "username-taken"
+    );
+
+    if (!username) {
+        usernameAvailability.textContent = "";
+        usernameAvailability.className = "";
+        return;
+    }
+
+    if (username.length < 3) {
+        usernameAvailability.textContent =
+            "Username must contain at least 3 characters.";
+
+        usernameAvailability.className =
+            "username-availability invalid";
+
+        return;
+    }
+
+    if (!/^[a-z0-9_]+$/.test(username)) {
+        usernameAvailability.textContent =
+            "Only letters, numbers and underscores are allowed.";
+
+        usernameAvailability.className =
+            "username-availability invalid";
+
+        return;
+    }
+
+    usernameAvailability.textContent =
+        "Checking availability...";
+
+    usernameAvailability.className =
+        "username-availability checking";
+
+    try {
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("id")
+            .ilike("username", username)
+            .limit(1);
+
+        if (requestId !== usernameCheckRequest) return;
+
+        if (error) throw error;
+
+        const taken = (data || []).length > 0;
+
+        if (taken) {
+
+            usernameAvailability.textContent =
+                `@${username} is already taken. Try another username.`;
+
+            usernameAvailability.className =
+                "username-availability taken";
+
+            usernameInput.classList.add("username-taken");
+
+            usernameIsAvailable = false;
+
+        } else {
+
+            usernameAvailability.textContent =
+                `@${username} is available!`;
+
+            usernameAvailability.className =
+                "username-availability available";
+
+            usernameInput.classList.add("username-available");
+
+            usernameIsAvailable = true;
+            checkedUsername = username;
+        }
+
+    } catch (error) {
+
+        if (requestId !== usernameCheckRequest) return;
+
+        console.error(
+            "PATRIODX username availability check failed:",
+            error
+        );
+
+        usernameAvailability.textContent =
+            "Unable to check username. Please try again.";
+
+        usernameAvailability.className =
+            "username-availability error";
+
+        usernameIsAvailable = false;
+        checkedUsername = "";
+    }
+}
+
+usernameInput.addEventListener("input", function () {
+
+    clearTimeout(usernameCheckTimer);
+
+    usernameCheckRequest++;
+
+    usernameIsAvailable = false;
+    checkedUsername = "";
+
+    usernameInput.classList.remove(
+        "username-available",
+        "username-taken"
+    );
+
+    usernameAvailability.textContent = "";
+    usernameAvailability.className = "";
+
+    usernameCheckTimer = setTimeout(
+        checkSignupUsername,
+        450
+    );
+});
+
+usernameInput.addEventListener("blur", function () {
+
+    clearTimeout(usernameCheckTimer);
+
+    checkSignupUsername();
+});
     const bioGroup = document.getElementById("bioGroup");
 const avatarGroup = document.getElementById("avatarGroup");
 const bioInput = document.getElementById("signupBio");
@@ -1109,7 +1323,27 @@ document.getElementById("signupCompleteButton")
             );
             return;
         }
+// Require a confirmed availability check.
+if (
+    !usernameIsAvailable ||
+    checkedUsername !== username
+) {
 
+    await checkSignupUsername();
+
+    if (
+        !usernameIsAvailable ||
+        checkedUsername !== username
+    ) {
+        showMessage(
+            "Please choose an available username before continuing.",
+            "error"
+        );
+
+        usernameInput.focus();
+        return;
+    }
+}
         if (!signupUserId || !signupBirthday) {
             showMessage(
                 "Your signup session is incomplete. Please restart signup.",

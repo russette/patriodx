@@ -29701,3 +29701,30 @@ body.dark-mode .own-profile-account-switcher:hover {
         margin-left: 44px;
     }
 }
+/* PATRIODX SOCIAL REPOST ATTRIBUTION */
+
+.social-repost-attribution {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px 10px;
+    color: var(--text-secondary, #777);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.social-repost-attribution i {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.social-repost-user {
+    color: var(--text-primary, inherit);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.social-repost-user:hover {
+    text-decoration: underline;
+}

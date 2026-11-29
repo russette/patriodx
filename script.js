@@ -8150,7 +8150,12 @@ async function togglePostRepost(postId) {
             );
         }
 
-        await refreshPostRepostButtons([postId]);
+    await refreshPostRepostButtons([postId]);
+
+// Refresh Social so repost activity appears immediately.
+if (typeof loadSocialPosts === "function") {
+    void loadSocialPosts(false);
+}
 
     } catch (error) {
         console.error("Post repost error:", error);
@@ -10634,25 +10639,27 @@ const patriodxFeedPagination = {
         marketplaceLoaded: false
     },
 
-    socialLatest: {
-        offset: 0,
-        hasMore: true,
-        loading: false,
-        seenIds: new Set(),
-        observer: null,
-        sentinel: null,
-        generation: 0
-    },
+  socialLatest: {
+    offset: 0,
+    repostOffset: 0,
+    hasMore: true,
+    loading: false,
+    seenIds: new Set(),
+    observer: null,
+    sentinel: null,
+    generation: 0
+},
 
-    socialFollowing: {
-        offset: 0,
-        hasMore: true,
-        loading: false,
-        seenIds: new Set(),
-        observer: null,
-        sentinel: null,
-        generation: 0
-    }
+socialFollowing: {
+    offset: 0,
+    repostOffset: 0,
+    hasMore: true,
+    loading: false,
+    seenIds: new Set(),
+    observer: null,
+    sentinel: null,
+    generation: 0
+}
 };
 
 
@@ -10667,8 +10674,9 @@ function resetPATRIODXFeedPagination(state) {
     state.sentinel?.remove();
     state.sentinel = null;
 
-    state.offset = 0;
-    state.hasMore = true;
+   state.offset = 0;
+state.repostOffset = 0;
+state.hasMore = true;
     state.loading = false;
     state.seenIds.clear();
     state.generation++;
@@ -10883,9 +10891,11 @@ if (inactiveState.observer) {
         }
     }
 
-   let posts = [];
+ let posts = [];
 let error = null;
-
+let followingIds = [];
+let fetchedRepostCount = 0;
+let fetchedOriginalPostCount = 0;
 let usingCachedPosts = false;
 let cachedProfiles = [];
 
@@ -11010,10 +11020,10 @@ state.loading = false;
         }
 
 
-        const followingIds =
-            (follows || [])
-                .map(row => row.following_id)
-                .filter(Boolean);
+      followingIds =
+    (follows || [])
+        .map(row => row.following_id)
+        .filter(Boolean);
 
 
         /* -----------------------------------------------------
@@ -11081,7 +11091,122 @@ state.loading = false;
 
     }
     }
+    // =====================================================
+    // INCLUDE REPOST ACTIVITY IN THE SOCIAL FEED
+    // =====================================================
 
+    if (!error && !usingCachedPosts) {
+
+        fetchedOriginalPostCount = posts.length;
+
+        let repostQuery = supabaseClient
+            .from("post_reposts")
+            .select("id, post_id, user_id, created_at")
+            .order("created_at", {
+                ascending: false
+            })
+            .range(
+                state.repostOffset,
+                state.repostOffset + PATRIODX_FEED_PAGE_SIZE - 1
+            );
+
+        if (mode === "following") {
+            repostQuery = repostQuery.in(
+                "user_id",
+                followingIds
+            );
+        }
+
+        const {
+            data: repostRows,
+            error: repostError
+        } = await repostQuery;
+
+        if (repostError) {
+            error = repostError;
+        } else if (repostRows?.length) {
+
+            fetchedRepostCount = repostRows.length;
+
+            const repostPostIds = [
+                ...new Set(
+                    repostRows
+                        .map(row => String(row.post_id))
+                        .filter(Boolean)
+                )
+            ];
+
+            const {
+                data: repostedPosts,
+                error: repostedPostsError
+            } = await supabaseClient
+                .from("posts")
+                .select("*")
+                .in("id", repostPostIds);
+
+            if (repostedPostsError) {
+                error = repostedPostsError;
+            } else {
+
+                const originalPostMap = new Map(
+                    (posts || []).map(post => [
+                        String(post.id),
+                        post
+                    ])
+                );
+
+                const repostPostMap = new Map(
+                    (repostedPosts || []).map(post => [
+                        String(post.id),
+                        post
+                    ])
+                );
+
+                // Keep the newest repost attribution per original post.
+                repostRows.forEach(row => {
+
+                    const postId = String(row.post_id);
+                    const originalPost = repostPostMap.get(postId);
+
+                    if (!originalPost) return;
+
+                    const existing = originalPostMap.get(postId);
+
+                    if (
+                        !existing ||
+                        !existing.repost_created_at ||
+                        new Date(row.created_at) >
+                            new Date(existing.repost_created_at)
+                    ) {
+
+                        const feedPost = {
+                            ...(existing || originalPost),
+                            reposted_by_user_id: row.user_id,
+                            repost_created_at: row.created_at
+                        };
+
+                        originalPostMap.set(postId, feedPost);
+                    }
+                });
+
+                // Include older posts that were brought back by reposts.
+                posts = [...originalPostMap.values()];
+
+                // Sort by repost activity time when available.
+                posts.sort((a, b) => {
+                    const dateA = new Date(
+                        a.repost_created_at || a.created_at
+                    ).getTime();
+
+                    const dateB = new Date(
+                        b.repost_created_at || b.created_at
+                    ).getTime();
+
+                    return dateB - dateA;
+                });
+            }
+        }
+    }
 if (requestGeneration !== state.generation) {
     return;
 }
@@ -11249,8 +11374,8 @@ if (loadMore) {
 
         return;
     }
-// Track the number fetched before removing any duplicates.
-const fetchedPostCount = posts.length;
+// Track original posts separately from repost activity.
+const fetchedPostCount = fetchedOriginalPostCount;
 
 // Prevent posts already displayed from appearing again.
 posts = posts.filter(post => {
@@ -11270,11 +11395,13 @@ posts = posts.filter(post => {
 const postUserIds = [
     ...new Set(
         posts
-            .map(post => post.user_id)
+            .flatMap(post => [
+                post.user_id,
+                post.reposted_by_user_id
+            ])
             .filter(Boolean)
     )
 ];
-
 let postProfiles = usingCachedPosts
     ? cachedProfiles
     : [];
@@ -11406,7 +11533,14 @@ const author =
             )
             : "PATRIODX User"
     );
+const reposterProfile = post.reposted_by_user_id
+    ? postProfileMap.get(post.reposted_by_user_id)
+    : null;
 
+const reposterName =
+    reposterProfile?.display_name ||
+    reposterProfile?.username ||
+    "PATRIODX User";
 
                 const image =
                     post.image_url
@@ -11454,7 +11588,24 @@ const author =
                         <!-- POST HEADER -->
 
                         <div class="social-post-header">
-
+${
+    post.reposted_by_user_id
+        ? `
+            <div class="social-repost-attribution">
+                <i data-lucide="repeat-2"></i>
+                <span>
+                    <span
+                        class="social-repost-user"
+                        role="button"
+                        tabindex="0"
+                        data-profile-user-id="${safe(post.reposted_by_user_id)}"
+                    >${safe(reposterName)}</span>
+                    reposted
+                </span>
+            </div>
+        `
+        : ""
+}
                        <div
     class="social-post-avatar"
     ${authorProfile?.id ? `role="button" tabindex="0" data-profile-user-id="${safe(authorProfile.id)}" aria-label="View ${safe(author)}'s profile"` : ""}
@@ -11749,9 +11900,11 @@ if (loadMore) {
     socialFeed.innerHTML = postsHTML;
 }
 state.offset += fetchedPostCount;
+state.repostOffset += fetchedRepostCount;
 
 state.hasMore =
-    fetchedPostCount === PATRIODX_FEED_PAGE_SIZE;
+    fetchedPostCount === PATRIODX_FEED_PAGE_SIZE ||
+    fetchedRepostCount === PATRIODX_FEED_PAGE_SIZE;
 state.loading = false;
 observePATRIODXFeedVideos(socialFeed);
 // Load repost counts and the current user's repost state.
