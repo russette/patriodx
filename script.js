@@ -14988,13 +14988,55 @@ if (activeConversationId !== conversationId) return;
 
 stopPATRIODXBlockMonitor();
 
-activeConversationId = null;
+// Stop any pending typing indicator.
+if (window.patriodxTypingStopTimer) {
+    clearTimeout(window.patriodxTypingStopTimer);
+    window.patriodxTypingStopTimer = null;
+}
 
+if (window.patriodxTypingSendStop) {
+    window.patriodxTypingSendStop();
+    window.patriodxTypingSendStop = null;
+}
+
+// Remove the old conversation's typing handler.
+if (messageInput?._patriodxTypingHandler) {
+    messageInput.removeEventListener(
+        "input",
+        messageInput._patriodxTypingHandler
+    );
+
+    messageInput._patriodxTypingHandler = null;
+}
+
+// Clear the typing indicator.
+const typingIndicator = document.getElementById(
+    "patriodxTypingIndicator"
+);
+
+if (typingIndicator) {
+    typingIndicator.textContent = "";
+    typingIndicator.classList.remove("is-typing");
+}
+// Cancel any pending active-chat reconnect.
+if (window.patriodxActiveChatReconnectTimer) {
+    clearTimeout(window.patriodxActiveChatReconnectTimer);
+    window.patriodxActiveChatReconnectTimer = null;
+}
+
+// Invalidate pending message loads.
 window.patriodxMessageLoadToken =
     (window.patriodxMessageLoadToken || 0) + 1;
 
+// Cancel pending conversation-opening requests.
+window.patriodxOpenConversationRequestId =
+    (window.patriodxOpenConversationRequestId || 0) + 1;
+
+activeConversationId = null;
+
+// Remove the active conversation's realtime subscription.
 if (messagingRealtimeChannel) {
-    supabaseClient.removeChannel(messagingRealtimeChannel);
+    void supabaseClient.removeChannel(messagingRealtimeChannel);
     messagingRealtimeChannel = null;
 }
 
@@ -15641,25 +15683,33 @@ window.patriodxConversationProfileCache = profileMap;
 const latestMessageMap = new Map();
 const unreadMessageCountMap = new Map();
 
-(recentMessages || []).forEach(message => {
+if (!recentMessagesError) {
 
-    latestMessageMap.set(
-        message.conversation_id,
-        message
+    (recentMessages || []).forEach(message => {
+
+        latestMessageMap.set(
+            message.conversation_id,
+            message
+        );
+
+        unreadMessageCountMap.set(
+            message.conversation_id,
+            Number(message.unread_count) || 0
+        );
+
+    });
+
+    const totalUnreadMessages = [
+        ...unreadMessageCountMap.values()
+    ].reduce((total, count) => total + count, 0);
+
+    updateMessageUnreadBadge(totalUnreadMessages);
+
+} else {
+    console.error(
+        "Unread counts were not refreshed. Keeping the previous badge value."
     );
-
-    unreadMessageCountMap.set(
-        message.conversation_id,
-        Number(message.unread_count) || 0
-    );
-
-});
-
-const totalUnreadMessages = [
-    ...unreadMessageCountMap.values()
-].reduce((total, count) => total + count, 0);
-
-updateMessageUnreadBadge(totalUnreadMessages);
+}
         /* SORT BY MOST RECENT ACTIVITY */
 
         visibleConversations.sort((a, b) => {
@@ -15920,7 +15970,11 @@ async function openConversation(
 ) {
 
    if (!currentUser || !conversationId) return;
+// Identify this specific conversation-opening request.
+const openRequestId =
+    (window.patriodxOpenConversationRequestId || 0) + 1;
 
+window.patriodxOpenConversationRequestId = openRequestId;
 /* LOAD ACCESS CHECK AND CONVERSATION DATA IN PARALLEL */
 
 const [
@@ -15946,7 +16000,13 @@ const [
         .eq("conversation_id", conversationId)
 
 ]);
-
+// Ignore results from an older conversation-opening request.
+if (
+    openRequestId !==
+    window.patriodxOpenConversationRequestId
+) {
+    return;
+}
 /* NEVER OPEN A CHAT WITHOUT A SUCCESSFUL BLOCK CHECK */
 
 if (blockCheckError) {
@@ -15961,11 +16021,47 @@ if (blockCheckError) {
 }
 
 if (hasBlockedMember) {
+    stopPATRIODXBlockMonitor();
+
+    if (window.patriodxTypingStopTimer) {
+        clearTimeout(window.patriodxTypingStopTimer);
+        window.patriodxTypingStopTimer = null;
+    }
+
+    if (window.patriodxTypingSendStop) {
+        window.patriodxTypingSendStop();
+        window.patriodxTypingSendStop = null;
+    }
+
+    if (messageInput?._patriodxTypingHandler) {
+        messageInput.removeEventListener(
+            "input",
+            messageInput._patriodxTypingHandler
+        );
+
+        messageInput._patriodxTypingHandler = null;
+    }
+
+    if (window.patriodxActiveChatReconnectTimer) {
+        clearTimeout(window.patriodxActiveChatReconnectTimer);
+        window.patriodxActiveChatReconnectTimer = null;
+    }
+
+    if (messagingRealtimeChannel) {
+        void supabaseClient.removeChannel(messagingRealtimeChannel);
+        messagingRealtimeChannel = null;
+    }
+
     activeConversationId = null;
 
     if (messageList) messageList.innerHTML = "";
-   const earlyChatHeader = document.getElementById("chatHeader");
-if (earlyChatHeader) earlyChatHeader.innerHTML = "";
+
+    const earlyChatHeader = document.getElementById("chatHeader");
+
+    if (earlyChatHeader) earlyChatHeader.innerHTML = "";
+
+    if (messageInput) messageInput.disabled = true;
+    if (messageSendButton) messageSendButton.disabled = true;
 
     showPATRIODXToast(
         "This conversation is unavailable.",
@@ -15974,7 +16070,6 @@ if (earlyChatHeader) earlyChatHeader.innerHTML = "";
 
     return;
 }
-
 if (error) {
     console.error("Could not open conversation:", error);
     return;
@@ -15985,8 +16080,50 @@ if (membersError) {
     return;
 }
 
-activeConversationId = conversationId;
+// Clean up the previous conversation when switching chats.
+if (
+    activeConversationId &&
+    String(activeConversationId) !== String(conversationId)
+) {
+    if (window.patriodxTypingStopTimer) {
+        clearTimeout(window.patriodxTypingStopTimer);
+        window.patriodxTypingStopTimer = null;
+    }
 
+    if (window.patriodxTypingSendStop) {
+        window.patriodxTypingSendStop();
+        window.patriodxTypingSendStop = null;
+    }
+
+    if (messageInput?._patriodxTypingHandler) {
+        messageInput.removeEventListener(
+            "input",
+            messageInput._patriodxTypingHandler
+        );
+
+        messageInput._patriodxTypingHandler = null;
+    }
+
+    if (window.patriodxActiveChatReconnectTimer) {
+        clearTimeout(window.patriodxActiveChatReconnectTimer);
+        window.patriodxActiveChatReconnectTimer = null;
+    }
+
+    if (messagingRealtimeChannel) {
+        void supabaseClient.removeChannel(messagingRealtimeChannel);
+        messagingRealtimeChannel = null;
+    }
+
+    stopPATRIODXBlockMonitor();
+}
+// Invalidate any message load belonging to the previous chat.
+window.patriodxMessageLoadToken =
+    (window.patriodxMessageLoadToken || 0) + 1;
+
+// Start each conversation with the normal reconnect delay.
+window.patriodxActiveChatReconnectDelay = 3000;
+
+activeConversationId = conversationId;
 messageInput.disabled = false;
 messageSendButton.disabled = false;
 
@@ -16046,7 +16183,13 @@ if (
 }
 }
 }
-
+// Prevent an older profile lookup from replacing the current chat.
+if (
+    openRequestId !==
+    window.patriodxOpenConversationRequestId
+) {
+    return;
+}
 /* PREPARE THE HEADER */
 
 const title =
@@ -16154,7 +16297,14 @@ const [messagesResult, readResult] = await Promise.all([
         }
     )
 ]);
-
+// Stop outdated requests before updating unread state or realtime.
+if (
+    openRequestId !==
+    window.patriodxOpenConversationRequestId ||
+    activeConversationId !== conversationId
+) {
+    return;
+}
 if (readResult.error) {
     console.error(
         "Could not mark messages as read:",
@@ -16163,7 +16313,7 @@ if (readResult.error) {
 }
 // Refresh unread indicators without delaying the chat.
 if (!readResult.error) {
-    loadConversations().catch(error => {
+  loadConversations({ silent: true }).catch(error => {
         console.error("Unread indicator refresh failed:", error);
     });
 }
@@ -17807,45 +17957,8 @@ if (messageError) throw messageError;
 // The realtime subscription should display the confirmed message.
 optimisticRow.remove();
 
-
-
-            // Notification work runs separately and cannot hold up sending.
-            void (async () => {
-                try {
-                    const { data: members, error: membersError } =
-                        await supabaseClient
-                            .from("conversation_members")
-                            .select("user_id")
-                            .eq("conversation_id", conversationId);
-
-                    if (membersError) throw membersError;
-
-                    const recipient = (members || []).find(
-                        member => member.user_id !== currentUser.id
-                    );
-
-                    if (!recipient) return;
-
-                    const { error: notificationError } =
-                        await supabaseClient.rpc(
-                            "create_patriodx_notification",
-                            {
-                                p_recipient_id: recipient.user_id,
-                                p_type: "message",
-                                p_activity_id: savedMessage.id
-                            }
-                        );
-
-                    if (notificationError) {
-                        throw notificationError;
-                    }
-                } catch (notificationError) {
-                    console.error(
-                        "Message notification failed:",
-                        notificationError
-                    );
-                }
-            })();
+// Refresh the sender's inbox preview after a successful send.
+void loadConversations({ silent: true });
 
         } catch (error) {
             console.error("Could not send message:", error);
@@ -18009,16 +18122,26 @@ function subscribeToMessages(conversationId) {
                         console.error("Could not load new message reactions:", error);
                     });
 
-                // Mark incoming messages read without blocking the UI.
-                if (!mine) {
-                    void supabaseClient.rpc("mark_messages_read", {
-                        p_conversation_id: conversationId
-                    }).then(({ error }) => {
-                        if (error) {
-                            console.error("Read receipt update failed:", error);
-                        }
-                    });
-                }
+            // Mark incoming messages read and refresh inbox unread counts.
+if (!mine) {
+    void supabaseClient.rpc("mark_messages_read", {
+        p_conversation_id: conversationId
+    }).then(async ({ error }) => {
+        if (error) {
+            console.error("Read receipt update failed:", error);
+            return;
+        }
+
+        await loadConversations({
+            silent: true
+        }).catch(refreshError => {
+            console.error(
+                "Unread badge refresh failed:",
+                refreshError
+            );
+        });
+    });
+}
             }
         )
 
@@ -18107,8 +18230,15 @@ function subscribeToMessages(conversationId) {
             }, 3000);
         })
 
-        .on("presence", { event: "sync" }, () => {
-            const states = messagingRealtimeChannel.presenceState();
+    .on("presence", { event: "sync" }, () => {
+    if (
+        String(activeConversationId) !== String(conversationId) ||
+        !messagingRealtimeChannel
+    ) {
+        return;
+    }
+
+    const states = messagingRealtimeChannel.presenceState();
 
             document.querySelectorAll("[data-presence-user]").forEach(node => {
                 const userId = node.dataset.presenceUser;
@@ -18135,46 +18265,121 @@ function subscribeToMessages(conversationId) {
             onlineStatus.classList.toggle("online", online);
         })
 
-        .subscribe(async status => {
-            if (status === "SUBSCRIBED") {
-                await messagingRealtimeChannel.track({
-                    user_id: currentUser.id,
-                    online_at: new Date().toISOString()
-                });
+.subscribe(async status => {
+    if (status === "SUBSCRIBED") {
+        const subscribedChannel = messagingRealtimeChannel;
+
+        if (
+            !currentUser ||
+            String(activeConversationId) !== String(conversationId) ||
+            !subscribedChannel
+        ) {
+            return;
+        }
+
+        await subscribedChannel.track({
+            user_id: currentUser.id,
+            online_at: new Date().toISOString()
+        });
+
+        window.patriodxActiveChatReconnectDelay = 3000;
+
+        if (window.patriodxActiveChatReconnectTimer) {
+            clearTimeout(window.patriodxActiveChatReconnectTimer);
+            window.patriodxActiveChatReconnectTimer = null;
+        }
+
+        return;
+    }
+
+    if (
+        status === "CHANNEL_ERROR" ||
+        status === "TIMED_OUT"
+    ) {
+        console.error(
+            "PATRIODX active chat realtime error:",
+            status
+        );
+
+        if (window.patriodxActiveChatReconnectTimer) return;
+
+        const delay =
+            window.patriodxActiveChatReconnectDelay || 3000;
+
+        window.patriodxActiveChatReconnectTimer = setTimeout(() => {
+            window.patriodxActiveChatReconnectTimer = null;
+
+            if (
+                !currentUser ||
+                !navigator.onLine ||
+                String(activeConversationId) !== String(conversationId)
+            ) {
+                return;
             }
-               });
+
+            subscribeToMessages(conversationId);
+
+            // Recover messages that may have arrived during disconnection.
+            void loadMessages(conversationId);
+
+        }, delay);
+
+        window.patriodxActiveChatReconnectDelay = Math.min(
+            delay * 2,
+            30000
+        );
+    }
+});
 
     if (typeof setupPATRIODXTyping === "function") {
         setupPATRIODXTyping(conversationId);
     }
-    function setupPATRIODXTyping(conversationId) {
+function setupPATRIODXTyping(conversationId) {
     const input = document.getElementById("messageInput");
-    if (!input || !messagingRealtimeChannel) return;
 
-    if (input._patriodxTypingHandler) {
-        input.removeEventListener("input", input._patriodxTypingHandler);
-    }
+    if (!input || !messagingRealtimeChannel) return;
 
     const channel = messagingRealtimeChannel;
     let isTyping = false;
-    let stopTimer = null;
 
     const sendTyping = typing => channel.send({
         type: "broadcast",
         event: "typing",
-        payload: { user_id: currentUser.id, typing }
+        payload: {
+            user_id: currentUser.id,
+            typing
+        }
     });
 
+    const stopTyping = () => {
+        if (!isTyping) return;
+
+        isTyping = false;
+        void sendTyping(false);
+    };
+
+    window.patriodxTypingSendStop = stopTyping;
+
     input._patriodxTypingHandler = () => {
-        if (!isTyping) { isTyping = true; sendTyping(true); }
-        clearTimeout(stopTimer);
-        stopTimer = setTimeout(() => {
-            isTyping = false;
-            sendTyping(false);
+        if (activeConversationId !== conversationId) return;
+
+        if (!isTyping) {
+            isTyping = true;
+            void sendTyping(true);
+        }
+
+        clearTimeout(window.patriodxTypingStopTimer);
+
+        window.patriodxTypingStopTimer = setTimeout(() => {
+            window.patriodxTypingStopTimer = null;
+            stopTyping();
         }, 2000);
     };
 
-    input.addEventListener("input", input._patriodxTypingHandler);
+    input.addEventListener(
+        "input",
+        input._patriodxTypingHandler
+    );
 }
 }
 /* =========================================================
@@ -18209,21 +18414,279 @@ if (newConversationButton) {
     });
 }
 /* =========================================================
+   PATRIODX — DEDICATED INCOMING MESSAGE ALERT
+========================================================= */
+
+let patriodxMessageAlertChannel = null;
+let patriodxMessageAlertTimer = null;
+/* =========================================================
+   PATRIODX — MESSAGE SOUND PREFERENCE
+========================================================= */
+
+let patriodxMessageAudioContext = null;
+
+function getPATRIODXMessageSoundPreference() {
+    const key = `patriodxMessageSound:${currentUser?.id || "guest"}`;
+
+    return localStorage.getItem(key) !== "false";
+}
+
+function playPATRIODXMessageSound() {
+    if (!getPATRIODXMessageSoundPreference()) return;
+
+    try {
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        if (!patriodxMessageAudioContext) {
+            patriodxMessageAudioContext =
+                new AudioContextClass();
+        }
+
+        if (patriodxMessageAudioContext.state === "suspended") {
+            return;
+        }
+
+        const oscillator =
+            patriodxMessageAudioContext.createOscillator();
+
+        const gain =
+            patriodxMessageAudioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(
+            880,
+            patriodxMessageAudioContext.currentTime
+        );
+
+        gain.gain.setValueAtTime(
+            0.0001,
+            patriodxMessageAudioContext.currentTime
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.12,
+            patriodxMessageAudioContext.currentTime + 0.03
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.0001,
+            patriodxMessageAudioContext.currentTime + 0.22
+        );
+
+        oscillator.connect(gain);
+        gain.connect(patriodxMessageAudioContext.destination);
+
+        oscillator.start();
+        oscillator.stop(
+            patriodxMessageAudioContext.currentTime + 0.23
+        );
+
+    } catch (error) {
+        console.error("Message sound failed:", error);
+    }
+}
+
+const patriodxMessageSoundToggle =
+    document.getElementById("patriodxMessageSoundToggle");
+
+if (patriodxMessageSoundToggle) {
+    patriodxMessageSoundToggle.checked =
+        getPATRIODXMessageSoundPreference();
+
+    patriodxMessageSoundToggle.addEventListener(
+        "change",
+        function () {
+            const key =
+                `patriodxMessageSound:${currentUser?.id || "guest"}`;
+
+            localStorage.setItem(
+                key,
+                String(this.checked)
+            );
+        }
+    );
+}
+
+// Browsers require a user interaction before audio can play.
+async function unlockPATRIODXMessageAudio() {
+    try {
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        if (!patriodxMessageAudioContext) {
+            patriodxMessageAudioContext =
+                new AudioContextClass();
+        }
+
+        if (patriodxMessageAudioContext.state === "suspended") {
+            await patriodxMessageAudioContext.resume();
+        }
+    } catch (error) {
+        console.error("Message audio unlock failed:", error);
+    }
+}
+
+document.addEventListener(
+    "pointerdown",
+    unlockPATRIODXMessageAudio,
+    { once: true }
+);
+
+document.addEventListener(
+    "keydown",
+    unlockPATRIODXMessageAudio,
+    { once: true }
+);
+const patriodxSeenMessageAlerts = new Set();
+
+function showPATRIODXMessageAlert(message, senderProfile = null) {
+    if (!message || !message.id) return;
+
+    const senderName =
+        senderProfile?.display_name ||
+        senderProfile?.username ||
+        "Someone";
+
+    const preview =
+        message.content?.trim() ||
+        (message.attachment_url ? "Sent an attachment" : "New message");
+
+    let alertBox = document.getElementById(
+        "patriodxIncomingMessageAlert"
+    );
+
+    if (!alertBox) {
+        alertBox = document.createElement("button");
+        alertBox.type = "button";
+        alertBox.id = "patriodxIncomingMessageAlert";
+
+        alertBox.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 999999;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: min(360px, calc(100vw - 32px));
+            padding: 14px;
+            border: 1px solid var(--border-color, #e5e7eb);
+            border-radius: 16px;
+            background: var(--card-bg, #ffffff);
+            color: var(--text-color, #111827);
+            box-shadow: 0 12px 35px rgba(0,0,0,.18);
+            text-align: left;
+            cursor: pointer;
+            animation: patriodxMessageAlertIn .2s ease-out;
+        `;
+
+        document.body.appendChild(alertBox);
+    }
+
+    alertBox.innerHTML = `
+        <span style="
+            width:42px;
+            height:42px;
+            min-width:42px;
+            border-radius:50%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#ede9fe;
+            color:#7c3aed;
+        ">
+            <i data-lucide="message-circle"></i>
+        </span>
+
+        <span style="min-width:0;flex:1;">
+            <strong style="display:block;font-size:14px;">
+                ${safe(senderName)}
+            </strong>
+            <span style="
+                display:block;
+                margin-top:3px;
+                font-size:13px;
+                opacity:.75;
+                overflow:hidden;
+                text-overflow:ellipsis;
+                white-space:nowrap;
+            ">
+                ${safe(preview)}
+            </span>
+            <small style="display:block;margin-top:4px;color:#7c3aed;">
+                New message · Open Messages
+            </small>
+        </span>
+
+        <span aria-hidden="true">›</span>
+    `;
+
+    alertBox.onclick = async function () {
+        playPATRIODXMessageSound();
+        clearTimeout(patriodxMessageAlertTimer);
+
+        alertBox.remove();
+
+        if (typeof navigatePATRIODX === "function") {
+            navigatePATRIODX("messaging");
+        }
+
+        await openConversation(message.conversation_id);
+    };
+
+    if (typeof lucide !== "undefined") {
+        lucide.createIcons();
+    }
+
+    clearTimeout(patriodxMessageAlertTimer);
+
+    patriodxMessageAlertTimer = setTimeout(() => {
+        alertBox?.remove();
+    }, 6000);
+}
+
+
+/* =========================================================
    REALTIME INBOX UPDATES — PATRIODX
 ========================================================= */
 
-function subscribeToMessagingInbox() {
+async function subscribeToMessagingInbox() {
 
     if (!currentUser) return;
 
-    // Avoid duplicate inbox subscriptions.
     if (messagingInboxRealtimeChannel) {
-        supabaseClient.removeChannel(
+        await supabaseClient.removeChannel(
             messagingInboxRealtimeChannel
         );
 
         messagingInboxRealtimeChannel = null;
     }
+
+    // Only alert for conversations this user belongs to.
+    const { data: memberships, error } =
+        await supabaseClient
+            .from("conversation_members")
+            .select("conversation_id")
+            .eq("user_id", currentUser.id);
+
+    if (error) {
+        console.error(
+            "Could not load messaging memberships:",
+            error
+        );
+        return;
+    }
+
+    const myConversationIds = new Set(
+        (memberships || []).map(
+            member => String(member.conversation_id)
+        )
+    );
 
     messagingInboxRealtimeChannel = supabaseClient
         .channel(`messaging-inbox-${currentUser.id}`)
@@ -18234,47 +18697,225 @@ function subscribeToMessagingInbox() {
                 schema: "public",
                 table: "messages"
             },
-            payload => {
+            async payload => {
 
                 const message = payload.new;
 
-                if (!message?.conversation_id) return;
+                if (
+                    !message?.conversation_id ||
+                    message.sender_id === currentUser.id ||
+                    !myConversationIds.has(
+                        String(message.conversation_id)
+                    )
+                ) {
+                    return;
+                }
 
-                // Debounce rapid incoming messages.
+                // Refresh previews, conversation order and unread badges.
                 if (messagingInboxRefreshTimer) {
                     clearTimeout(messagingInboxRefreshTimer);
                 }
 
                 messagingInboxRefreshTimer = setTimeout(() => {
-
                     messagingInboxRefreshTimer = null;
 
-                    if (!currentUser) return;
-
-                    loadConversations({ silent: true }).catch(error => {
+                    loadConversations({
+                        silent: true
+                    }).catch(error => {
                         console.error(
                             "Realtime inbox refresh failed:",
                             error
                         );
                     });
+                }, 200);
 
-                }, 250);
+               // Do not interrupt the user when this conversation is already open.
+if (
+    String(activeConversationId) ===
+        String(message.conversation_id) &&
+    document.visibilityState === "visible"
+) {
+    return;
+}
 
-            }
-        )
-        .subscribe(status => {
+// Avoid displaying the same alert twice.
+if (patriodxSeenMessageAlerts.has(message.id)) {
+    return;
+}
+                patriodxSeenMessageAlerts.add(message.id);
 
-            if (
-                status === "CHANNEL_ERROR" ||
-                status === "TIMED_OUT"
-            ) {
-                console.error(
-                    "Messaging inbox Realtime status:",
-                    status
+                // Keep the alert cache from growing indefinitely.
+                if (patriodxSeenMessageAlerts.size > 200) {
+                    const oldest =
+                        patriodxSeenMessageAlerts.values().next().value;
+
+                    patriodxSeenMessageAlerts.delete(oldest);
+                }
+
+                let senderProfile = null;
+
+                try {
+                    const cachedProfile =
+                        window.patriodxConversationProfileCache?.get(
+                            message.sender_id
+                        );
+
+                    if (cachedProfile) {
+                        senderProfile = cachedProfile;
+                    } else {
+                        const { data, error: profileError } =
+                            await supabaseClient
+                                .from("profiles")
+                                .select(
+                                    "id, username, display_name, avatar_url"
+                                )
+                                .eq("id", message.sender_id)
+                                .maybeSingle();
+
+                        if (profileError) throw profileError;
+
+                        senderProfile = data;
+                    }
+
+                } catch (profileError) {
+                    console.error(
+                        "Could not load message sender:",
+                        profileError
+                    );
+                }
+
+                showPATRIODXMessageAlert(
+                    message,
+                    senderProfile
                 );
             }
+        )
+                // Detect conversations added while PATRIODX is open.
+        .on(
+            "postgres_changes",
+            {
+                event: "INSERT",
+                schema: "public",
+                table: "conversation_members",
+                filter: `user_id=eq.${currentUser.id}`
+            },
+            payload => {
+                const conversationId =
+                    payload.new?.conversation_id;
 
+                if (!conversationId) return;
+
+                myConversationIds.add(
+                    String(conversationId)
+                );
+
+                // Refresh the inbox for the newly created conversation.
+                loadConversations({
+                    silent: true
+                }).catch(error => {
+                    console.error(
+                        "New conversation inbox refresh failed:",
+                        error
+                    );
+                });
+            }
+        )
+       .subscribe(status => {
+
+    if (status === "SUBSCRIBED") {
+        console.log("PATRIODX messaging inbox connected.");
+
+        window.patriodxMessagingReconnectDelay = 3000;
+
+        if (window.patriodxMessagingReconnectTimer) {
+            clearTimeout(
+                window.patriodxMessagingReconnectTimer
+            );
+
+            window.patriodxMessagingReconnectTimer = null;
+        }
+
+        return;
+    }
+
+    if (
+        status === "CHANNEL_ERROR" ||
+        status === "TIMED_OUT"
+    ) {
+        console.error(
+            "PATRIODX messaging realtime error:",
+            status
+        );
+
+        if (window.patriodxMessagingReconnectTimer) {
+            return;
+        }
+
+        const delay =
+            window.patriodxMessagingReconnectDelay || 3000;
+
+        window.patriodxMessagingReconnectTimer = setTimeout(
+            async () => {
+                window.patriodxMessagingReconnectTimer = null;
+
+                if (!currentUser || !navigator.onLine) {
+                    return;
+                }
+
+                await subscribeToMessagingInbox();
+
+            },
+            delay
+        );
+
+        window.patriodxMessagingReconnectDelay = Math.min(
+            delay * 2,
+            30000
+        );
+    }
+});
+}
+/* =========================================================
+   PATRIODX — MESSAGE REALTIME RECOVERY
+========================================================= */
+
+if (!window.patriodxMessagingRecoveryInstalled) {
+    window.patriodxMessagingRecoveryInstalled = true;
+
+    // Reconnect and refresh when the network returns.
+    window.addEventListener("online", async () => {
+        if (!currentUser) return;
+
+        await subscribeToMessagingInbox();
+
+        await loadConversations({
+            silent: true
+        }).catch(error => {
+            console.error(
+                "Messages recovery refresh failed:",
+                error
+            );
         });
+    });
+
+    // Refresh the inbox when the user returns to the app.
+    document.addEventListener("visibilitychange", () => {
+        if (
+            document.visibilityState !== "visible" ||
+            !currentUser
+        ) {
+            return;
+        }
+
+        loadConversations({
+            silent: true
+        }).catch(error => {
+            console.error(
+                "Messages visibility refresh failed:",
+                error
+            );
+        });
+    });
 }
 /* =========================================================
    START MESSAGING
@@ -18398,15 +19039,15 @@ async function loadNotifications() {
         lucide.createIcons();
     }
 
-
-    const { data, error } =
-        await supabaseClient
-            .from("notifications")
-            .select("*")
-            .eq("user_id", currentUser.id)
-            .order("created_at", {
-                ascending: false
-            });
+const { data, error } =
+    await supabaseClient
+        .from("notifications")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .neq("type", "message")
+        .order("created_at", {
+            ascending: false
+        });
 if (error) {
     console.error("Error loading notifications:", error);
     return;
@@ -18594,7 +19235,18 @@ function renderNotifications() {
                 sender?.display_name ||
                 sender?.username ||
                 "PATRIODX User";
+const activityMessages = {
+    like: "Liked your post",
+    comment: "Commented on your post",
+    follow: "Started following you",
+    repost: "Reposted your post",
+    tag: "Mentioned you in a post"
+};
 
+const activityMessage =
+    activityMessages[
+        String(notification.type || "").toLowerCase()
+    ];
             const senderAvatar =
                 sender?.avatar_url || "";
 
@@ -18656,18 +19308,19 @@ function renderNotifications() {
 
                     <div class="notification-content">
 
-                        <p class="notification-text">
-                            <strong>
-                                ${safe(notification.title || "PATRIODX Notification")}
-                                ${badgeHTML}
-                            </strong>
+                       <p class="notification-text">
+    <strong>
+        ${safe(senderName)}
+        ${badgeHTML}
+    </strong>
 
-                            ${
-                                notification.message
-                                    ? `<br>${safe(notification.message)}`
-                                    : ""
-                            }
-                        </p>
+    ${safe(
+        activityMessage ||
+        notification.message ||
+        notification.title ||
+        "Sent you a notification"
+    )}
+</p>
 
                         <span class="notification-time">
                             ${createdAt}
@@ -19869,32 +20522,92 @@ async function uploadProfileAvatar(file) {
 /* =========================================================
    PROCESS PROFILE DETAILS SAVED DURING SIGNUP
 ========================================================= */
-
 async function processPendingSignupProfile() {
     if (!currentUser?.id) return;
 
-    const storageKey =
+    const avatarStorageKey =
         `patriodxPendingSignupProfile:${currentUser.id}`;
 
-    const savedData = localStorage.getItem(storageKey);
+    const onboardingStorageKey =
+        `patriodxPendingOnboarding:${currentUser.id}`;
 
-    if (!savedData) return;
+    const savedAvatarData =
+        localStorage.getItem(avatarStorageKey);
+
+    const savedOnboardingData =
+        localStorage.getItem(onboardingStorageKey);
+
+    if (!savedAvatarData && !savedOnboardingData) return;
 
     try {
-        const pending = JSON.parse(savedData);
+        const pendingAvatar = savedAvatarData
+            ? JSON.parse(savedAvatarData)
+            : {};
+
+        const onboarding = savedOnboardingData
+            ? JSON.parse(savedOnboardingData)
+            : {};
+
+        const metadata = currentUser.user_metadata || {};
         const updates = {};
 
-        // Preserve the signup bio if the profile has no bio yet.
-        if (
-            !currentProfile?.bio &&
-            currentUser.user_metadata?.bio
-        ) {
-            updates.bio = currentUser.user_metadata.bio;
+        // Save the display name.
+        const displayName =
+            String(onboarding.full_name || metadata.full_name || "")
+                .trim();
+
+        if (displayName) {
+            updates.display_name = displayName;
+        }
+
+        // Save the username.
+        const username =
+            String(onboarding.username || metadata.username || "")
+                .trim()
+                .toLowerCase();
+
+        if (username) {
+            if (!/^[a-z0-9_.]{3,30}$/.test(username)) {
+                throw new Error("The signup username is invalid.");
+            }
+
+            const { data: existingUsername, error: usernameError } =
+                await supabaseClient
+                    .from("profiles")
+                    .select("id")
+                    .ilike("username", username)
+                    .limit(1);
+
+            if (usernameError) throw usernameError;
+
+            const usernameTaken =
+                existingUsername?.some(
+                    profile => profile.id !== currentUser.id
+                );
+
+            if (usernameTaken) {
+                throw new Error(
+                    `@${username} is already taken. Please contact support to update your username.`
+                );
+            }
+
+            updates.username = username;
+        }
+
+        // Save the bio.
+        const bio =
+            String(onboarding.bio || metadata.bio || "")
+                .trim();
+
+        if (bio) {
+            updates.bio = bio;
         }
 
         // Upload the selected signup photo.
-        if (pending.avatar) {
-            const response = await fetch(pending.avatar);
+        const avatarData = pendingAvatar.avatar || "";
+
+        if (avatarData) {
+            const response = await fetch(avatarData);
             const blob = await response.blob();
 
             const extensionByType = {
@@ -19903,11 +20616,12 @@ async function processPendingSignupProfile() {
                 "image/webp": "webp"
             };
 
-            const extension =
-                extensionByType[blob.type];
+            const extension = extensionByType[blob.type];
 
             if (!extension) {
-                throw new Error("Unsupported signup photo format.");
+                throw new Error(
+                    "Unsupported signup photo format."
+                );
             }
 
             const file = new File(
@@ -19916,8 +20630,7 @@ async function processPendingSignupProfile() {
                 { type: blob.type }
             );
 
-            const avatarUrl =
-                await uploadProfileAvatar(file);
+            const avatarUrl = await uploadProfileAvatar(file);
 
             if (!avatarUrl) {
                 throw new Error("Signup photo upload failed.");
@@ -19926,7 +20639,7 @@ async function processPendingSignupProfile() {
             updates.avatar_url = avatarUrl;
         }
 
-        // Save the details to the existing profile.
+        // Update the existing PATRIODX profile.
         if (Object.keys(updates).length > 0) {
             const { data, error } = await supabaseClient
                 .from("profiles")
@@ -19940,14 +20653,17 @@ async function processPendingSignupProfile() {
             currentProfile = data;
         }
 
-        // Clear the temporary data only after successful processing.
-        localStorage.removeItem(storageKey);
+        // Remove temporary signup data only after successful saving.
+        localStorage.removeItem(avatarStorageKey);
+        localStorage.removeItem(onboardingStorageKey);
 
-        console.log("PATRIODX signup profile processed.");
+        console.log(
+            "PATRIODX signup profile processed successfully."
+        );
 
     } catch (error) {
         console.error(
-            "Signup profile processing failed:",
+            "PATRIODX signup profile processing failed:",
             error
         );
     }
@@ -20171,17 +20887,36 @@ if (bannerFile) {
                 .trim()
                 .toLowerCase();
 
-        if (username !== currentUsername) {
+     if (username !== currentUsername) {
 
-            const available =
-                await checkPATRIODXUsername(username);
+    const usernameUpdatedAt =
+        currentProfile?.username_updated_at;
 
-            if (!available) {
-                throw new Error(
-                    `@${username} is already taken. Please choose another username.`
-                );
-            }
+    if (usernameUpdatedAt) {
+        const nextUsernameChange =
+            new Date(usernameUpdatedAt).getTime() +
+            (366 * 24 * 60 * 60 * 1000);
+
+        if (Date.now() < nextUsernameChange) {
+            const availableDate =
+                new Date(nextUsernameChange)
+                    .toLocaleDateString();
+
+            throw new Error(
+                `You can change your username again on ${availableDate}.`
+            );
         }
+    }
+
+    const available =
+        await checkPATRIODXUsername(username);
+
+    if (!available) {
+        throw new Error(
+            `@${username} is already taken. Please choose another username.`
+        );
+    }
+}
         /* =========================================
            PROFILE PICTURE
         ========================================= */
@@ -20842,7 +21577,42 @@ function openProfileEditor() {
 
     profileUsernameInput.value =
         currentProfile.username || "";
+// PATRIODX — USERNAME CHANGE COOLDOWN DISPLAY
+const usernameCooldownMessage =
+    document.getElementById("usernameCooldownMessage");
 
+if (usernameCooldownMessage) {
+    const updatedAt = currentProfile.username_updated_at;
+
+    if (updatedAt) {
+        const nextChangeDate = new Date(
+            new Date(updatedAt).getTime() +
+            366 * 24 * 60 * 60 * 1000
+        );
+
+        const remaining =
+            nextChangeDate.getTime() - Date.now();
+
+        if (remaining > 0) {
+            usernameCooldownMessage.textContent =
+                `Your username is locked until ${nextChangeDate.toLocaleDateString()}. You can change it again after 366 days.`;
+
+            usernameCooldownMessage.hidden = false;
+            profileUsernameInput.disabled = true;
+        } else {
+            usernameCooldownMessage.textContent =
+                "You can change your username.";
+            usernameCooldownMessage.hidden = false;
+            profileUsernameInput.disabled = false;
+        }
+    } else {
+        usernameCooldownMessage.textContent =
+            "You can change your username. After changing it, you'll need to wait 366 days before changing it again.";
+
+        usernameCooldownMessage.hidden = false;
+        profileUsernameInput.disabled = false;
+    }
+}
     profileDisplayNameInput.value =
         currentProfile.display_name || "";
 
@@ -21951,11 +22721,17 @@ async function followUser(userId, options = {}) {
         }
     }
 
-    await loadMyFollowCounts().catch(error => {
-        console.error("Follow count refresh failed:", error);
-    });
+await Promise.all([
+    loadMyFollowCounts(),
+    loadPublicProfile(userId)
+]).catch(error => {
+    console.error(
+        "Follow count refresh failed:",
+        error
+    );
+});
 
-    return true;
+return true;
 }
 
 
@@ -22021,13 +22797,22 @@ async function unfollowUser(userId, options = {}) {
         return false;
     }
 
-    if (updateProfileUI) {
-        await loadPublicProfile(userId);
-    }
+   const refreshTasks = [
+    loadMyFollowCounts()
+];
 
-    await loadMyFollowCounts();
+if (updateProfileUI) {
+    refreshTasks.push(loadPublicProfile(userId));
+}
 
-    return true;
+await Promise.all(refreshTasks).catch(error => {
+    console.error(
+        "Unfollow count refresh failed:",
+        error
+    );
+});
+
+return true;
 }
 // ------------------------------------------
 // LOAD PUBLIC PROFILE
@@ -22297,13 +23082,68 @@ function applyProfileRelationshipState(following) {
 
             followButton.disabled = false;
 
-            followButton.onclick = function () {
-                if (following) {
-                    unfollowUser(userId);
-                } else {
-                    followUser(userId);
-                }
-            };
+           followButton.onclick = async function () {
+    if (followButton.disabled) return;
+
+    followButton.disabled = true;
+
+    try {
+        const wasFollowing = following;
+
+        const success = wasFollowing
+            ? await unfollowUser(userId, {
+                updateProfileUI: false
+            })
+            : await followUser(userId, {
+                updateProfileUI: false
+            });
+
+        if (!success) return;
+
+        // Update the local relationship state immediately.
+        following = !wasFollowing;
+
+        // Refresh Follow and Message buttons.
+        applyProfileRelationshipState(following);
+
+        // Refresh the target profile's follower count.
+        const counts = await getProfileFollowCounts(userId);
+
+        if (
+            requestId !== publicProfileRequestId ||
+            userId !== viewedProfileUserId
+        ) return;
+
+        const followerCount = document.getElementById(
+            "publicProfileFollowerCount"
+        );
+
+        const followingCount = document.getElementById(
+            "publicProfileFollowingCount"
+        );
+
+        if (followerCount) {
+            followerCount.textContent =
+                formatPATRIODXCount(counts.followers);
+        }
+
+        if (followingCount) {
+            followingCount.textContent =
+                formatPATRIODXCount(counts.following);
+        }
+
+    } catch (error) {
+        console.error("Profile follow update failed:", error);
+
+        showPATRIODXToast(
+            "Could not update this follow. Please try again.",
+            "error"
+        );
+
+    } finally {
+        followButton.disabled = false;
+    }
+};
         }
     }
 
@@ -28369,6 +29209,20 @@ if (replyContext) {
 
 const actions = document.createElement("div");
 actions.className = "social-comment-actions";
+
+// Reply: available beneath every comment and reply.
+const replyButton = document.createElement("button");
+replyButton.type = "button";
+replyButton.className = "profile-comment-reply-button";
+replyButton.dataset.commentId = comment.id;
+replyButton.textContent = "Reply";
+replyButton.setAttribute(
+    "aria-label",
+    `Reply to ${username || author}`
+);
+
+actions.appendChild(replyButton);
+
 // Delete: always available to the owner.
 if (isOwner) {
     const deleteButton = document.createElement("button");
@@ -28430,62 +29284,80 @@ if (isOwner) {
 
             return row;
         }
-function appendCommentTree(comment, parentContainer = commentsContainer) {
+function appendCommentTree(
+    comment,
+    parentContainer = commentsContainer,
+    depth = 0
+) {
+    // Each comment gets its own thread container.
     const thread = document.createElement("div");
+
     thread.className = "social-comment-thread";
     thread.dataset.commentId = comment.id;
+    thread.dataset.depth = depth;
 
-    // Original comment
-    thread.appendChild(renderComment(comment, false));
+    // Render this comment or reply.
+    const commentRow = renderComment(
+        comment,
+        depth > 0
+    );
 
-    // Collect every reply and nested reply into one flat list.
-    const allReplies = [];
-    const visited = new Set([String(comment.id)]);
+    thread.appendChild(commentRow);
 
-    function collectReplies(parentId) {
-        const replies = commentsByParent.get(parentId) || [];
+    // Only retrieve replies belonging directly to this comment.
+    const directReplies =
+        commentsByParent.get(comment.id) || [];
 
-        replies.forEach(reply => {
-            const replyId = String(reply.id);
+    if (directReplies.length > 0) {
 
-            if (visited.has(replyId)) return;
-
-            visited.add(replyId);
-            allReplies.push(reply);
-
-            // Collect replies to replies too.
-            collectReplies(reply.id);
-        });
-    }
-
-    collectReplies(comment.id);
-
-    if (allReplies.length > 0) {
         const repliesToggle = document.createElement("button");
+
         repliesToggle.type = "button";
         repliesToggle.className = "social-comment-view-replies";
+
         repliesToggle.textContent =
-            `View ${allReplies.length} ${allReplies.length === 1 ? "reply" : "replies"}`;
+            `View ${directReplies.length} ${
+                directReplies.length === 1 ? "reply" : "replies"
+            }`;
+
+        repliesToggle.setAttribute("aria-expanded", "false");
 
         const repliesContainer = document.createElement("div");
+
         repliesContainer.className = "social-comment-replies";
         repliesContainer.hidden = true;
 
-        // Every reply appears at the same indentation level.
-        allReplies.forEach(reply => {
-            repliesContainer.appendChild(renderComment(reply, true));
+        // Recursively render replies beneath their actual parent.
+        directReplies.forEach(reply => {
+            appendCommentTree(
+                reply,
+                repliesContainer,
+                depth + 1
+            );
         });
 
         repliesToggle.addEventListener("click", function () {
-            const isExpanded = !repliesContainer.hidden;
 
-            repliesContainer.hidden = isExpanded;
-            repliesToggle.textContent = isExpanded
-                ? `View ${allReplies.length} ${allReplies.length === 1 ? "reply" : "replies"}`
+            const expanded = !repliesContainer.hidden;
+
+            repliesContainer.hidden = expanded;
+
+            repliesToggle.setAttribute(
+                "aria-expanded",
+                String(!expanded)
+            );
+
+            repliesToggle.textContent = expanded
+                ? `View ${directReplies.length} ${
+                    directReplies.length === 1 ? "reply" : "replies"
+                  }`
                 : "Hide replies";
         });
 
-        thread.append(repliesToggle, repliesContainer);
+        thread.append(
+            repliesToggle,
+            repliesContainer
+        );
     }
 
     parentContainer.appendChild(thread);
@@ -29179,11 +30051,56 @@ document.addEventListener("click", function (event) {
     );
     const bottomNav = document.getElementById("mobileBottomNav");
 
-    // Stop conversation-specific monitoring.
-    stopPATRIODXBlockMonitor();
+// Stop conversation-specific monitoring.
+stopPATRIODXBlockMonitor();
 
-    activeConversationId = null;
+// Stop any pending typing indicator.
+if (window.patriodxTypingStopTimer) {
+    clearTimeout(window.patriodxTypingStopTimer);
+    window.patriodxTypingStopTimer = null;
+}
 
+if (window.patriodxTypingSendStop) {
+    window.patriodxTypingSendStop();
+    window.patriodxTypingSendStop = null;
+}
+
+// Remove the old conversation's typing handler.
+if (messageInput?._patriodxTypingHandler) {
+    messageInput.removeEventListener(
+        "input",
+        messageInput._patriodxTypingHandler
+    );
+
+    messageInput._patriodxTypingHandler = null;
+}
+
+const typingIndicator = document.getElementById(
+    "patriodxTypingIndicator"
+);
+
+if (typingIndicator) {
+    typingIndicator.textContent = "";
+    typingIndicator.classList.remove("is-typing");
+}
+// Remove the active conversation's realtime subscription.
+if (messagingRealtimeChannel) {
+    void supabaseClient.removeChannel(messagingRealtimeChannel);
+    messagingRealtimeChannel = null;
+}
+
+// Cancel any pending active-chat reconnect.
+if (window.patriodxActiveChatReconnectTimer) {
+    clearTimeout(window.patriodxActiveChatReconnectTimer);
+    window.patriodxActiveChatReconnectTimer = null;
+}
+// Cancel any message load still running for this conversation.
+window.patriodxMessageLoadToken =
+    (window.patriodxMessageLoadToken || 0) + 1;
+    // Cancel any conversation-opening request still in progress.
+window.patriodxOpenConversationRequestId =
+    (window.patriodxOpenConversationRequestId || 0) + 1;
+activeConversationId = null;
     // Restore the normal mobile app navigation.
     messagingSection?.classList.remove("mobile-chat-open");
 

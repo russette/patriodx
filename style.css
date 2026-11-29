@@ -29618,3 +29618,86 @@ body.dark-mode .own-profile-account-switcher:hover {
     justify-content: center;
     border-radius: 50%;
 }
+/* =========================================================
+   PATRIODX — INSTAGRAM-STYLE NESTED COMMENT REPLIES
+========================================================= */
+
+.social-comment-thread {
+    width: 100%;
+    min-width: 0;
+}
+
+.social-comment-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.profile-comment-reply-button {
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary, #777);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 0;
+    cursor: pointer;
+}
+
+.profile-comment-reply-button:hover {
+    color: var(--primary-color, #6366f1);
+}
+
+.social-comment-view-replies {
+    display: inline-flex;
+    align-items: center;
+    margin: 5px 0 8px 54px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary-color, #6366f1);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.social-comment-replies {
+    margin-left: 28px;
+    padding-left: 14px;
+    border-left: 2px solid var(--border-color, #e5e7eb);
+}
+
+.social-comment-replies[hidden] {
+    display: none !important;
+}
+
+.social-comment-reply {
+    margin-top: 8px;
+}
+
+.profile-comment-reply-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 12px;
+}
+
+.profile-comment-reply-form[hidden] {
+    display: none !important;
+}
+
+.profile-comment-reply-form input {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .social-comment-replies {
+        margin-left: 16px;
+        padding-left: 10px;
+    }
+
+    .social-comment-view-replies {
+        margin-left: 44px;
+    }
+}

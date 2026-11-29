@@ -215,6 +215,103 @@
         padding: 22px;
     }
 }
+/* =========================================
+   PATRIODX MULTI-PAGE SIGNUP
+========================================= */
+
+.signup-step[hidden],
+#signupProgress[hidden] {
+    display: none !important;
+}
+
+.signup-step {
+    width: 100%;
+    animation: signupPageEnter .25s ease;
+}
+
+.signup-step h3 {
+    font-size: 23px;
+    margin: 0 0 10px;
+}
+
+.signup-step > p {
+    color: #778195;
+    line-height: 1.5;
+    margin-bottom: 25px;
+}
+
+.signup-navigation {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.signup-navigation button {
+    flex: 1;
+}
+
+.signup-navigation .signup-back {
+    background: #eef0f5;
+    color: #202938;
+}
+
+.signup-skip {
+    margin-top: 12px;
+    background: transparent;
+    color: #6366f1;
+}
+
+#signupProgress {
+    margin-top: 25px;
+}
+
+.signup-progress-track {
+    width: 100%;
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+#signupProgressFill {
+    width: 25%;
+    height: 100%;
+    background: #6366f1;
+    border-radius: 20px;
+    transition: width .25s ease;
+}
+
+#signupProgressText {
+    text-align: center;
+    font-size: 12px;
+    color: #778195;
+}
+
+@keyframes signupPageEnter {
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 12px;
+    }
+
+    .auth-container {
+        max-width: 100%;
+    }
+
+    .auth-card {
+        padding: 22px;
+    }
+}
     </style>
 
 </head>
@@ -235,113 +332,230 @@
 
         <div id="message"></div>
 
-        <form id="authForm">
+   <form id="authForm">
 
-<!-- FULL NAME -->
-<div class="form-group" id="nameGroup" style="display:none;">
-    <label for="name">Full name</label>
-    <input
-        type="text"
-        id="name"
-        placeholder="Your full name"
-        autocomplete="name"
-        maxlength="80"
-        required
-    >
-</div>
+    <!-- STEP 1: CREATE ACCOUNT -->
+    <section class="signup-step" id="signupStepAccount">
 
-<!-- USERNAME -->
-<div class="form-group" id="usernameGroup" style="display:none;">
-    <label for="username">Username</label>
-    <input
-        type="text"
-        id="username"
-        placeholder="@yourusername"
-        minlength="3"
-        maxlength="30"
-        autocomplete="username"
-    >
-    <small>Letters, numbers and underscores only.</small>
-</div>
+        <h3>Create your account</h3>
+        <p>Start your PATRIODX journey.</p>
 
-<!-- BIO -->
-<div class="form-group" id="bioGroup" style="display:none;">
-    <label for="signupBio">Bio</label>
-    <textarea
-        id="signupBio"
-        placeholder="Tell people about yourself..."
-        maxlength="160"
-        rows="3"
-    ></textarea>
-    <small>Maximum 160 characters.</small>
-</div>
-
-<!-- PROFILE PHOTO -->
-<div class="form-group" id="avatarGroup" style="display:none;">
-    <label>Profile photo</label>
-
-    <div class="signup-avatar-picker">
-        <img
-            id="signupAvatarPreview"
-            alt="Profile photo preview"
-            hidden
-        >
-
-        <div id="signupAvatarPlaceholder">
-            <i data-lucide="user-round"></i>
+        <div class="form-group" id="emailGroup">
+            <label for="email">Email</label>
+            <input
+                type="email"
+                id="email"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+            >
         </div>
 
-        <label for="signupAvatar" class="signup-avatar-button">
-            Choose photo
-        </label>
-    </div>
+        <div class="form-group">
+            <label for="password" id="passwordLabel">
+                Password
+            </label>
 
-    <input
-        type="file"
-        id="signupAvatar"
-        accept="image/jpeg,image/png,image/webp"
-        hidden
-    >
+            <input
+                type="password"
+                id="password"
+                placeholder="Minimum 6 characters"
+                minlength="6"
+                autocomplete="new-password"
+                required
+            >
+        </div>
 
-    <small>JPG, PNG or WEBP. Maximum 1.5 MB.</small>
-</div>
+        <div class="forgot" id="forgotGroup">
+            <button type="button" id="forgotButton">
+                Forgot Password?
+            </button>
+        </div>
 
-            <div class="form-group" id="emailGroup">
-                <label for="email">Email</label>
+        <button type="submit" id="submitButton">
+            Sign In
+        </button>
 
-                <input
-                    type="email"
-                    id="email"
-                    placeholder="you@example.com"
-                    required
+    </section>
+
+
+    <!-- STEP 2: BIRTHDAY -->
+    <section class="signup-step" id="signupStepBirthday" hidden>
+
+        <h3>When's your birthday?</h3>
+
+        <p>
+            Your birthday helps us create a safer experience.
+            It won't appear on your public profile.
+        </p>
+
+        <div class="form-group">
+            <label for="signupBirthday">Date of birth</label>
+
+            <input
+                type="date"
+                id="signupBirthday"
+                autocomplete="bday"
+            >
+        </div>
+
+        <div class="signup-navigation">
+            <button type="button" class="signup-back"
+                data-signup-back="account">
+                Back
+            </button>
+
+            <button type="button" id="signupBirthdayNext">
+                Continue
+            </button>
+        </div>
+
+    </section>
+
+
+    <!-- STEP 3: PROFILE PHOTO -->
+    <section class="signup-step" id="signupStepPhoto" hidden>
+
+        <h3>Add a profile photo</h3>
+
+        <p>
+            Let people recognize you. You can also do this later.
+        </p>
+
+        <div class="form-group" id="avatarGroup">
+
+            <div class="signup-avatar-picker">
+
+                <img
+                    id="signupAvatarPreview"
+                    alt="Profile photo preview"
+                    hidden
                 >
-            </div>
 
-            <div class="form-group">
-                <label for="password" id="passwordLabel">
-                    Password
+                <div id="signupAvatarPlaceholder">
+                    <i data-lucide="user-round"></i>
+                </div>
+
+                <label for="signupAvatar"
+                    class="signup-avatar-button">
+                    Choose photo
                 </label>
 
-                <input
-                    type="password"
-                    id="password"
-                    placeholder="Minimum 6 characters"
-                    minlength="6"
-                    required
-                >
             </div>
 
-            <div class="forgot" id="forgotGroup">
-                <button type="button" id="forgotButton">
-                    Forgot Password?
-                </button>
-            </div>
+            <input
+                type="file"
+                id="signupAvatar"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+            >
 
-            <button type="submit" id="submitButton">
-                Sign In
+            <small>JPG, PNG or WEBP. Maximum 1.5 MB.</small>
+
+        </div>
+
+        <div class="signup-navigation">
+
+            <button type="button" class="signup-back"
+                data-signup-back="birthday">
+                Back
             </button>
-        </form>
 
+            <button type="button" id="signupPhotoNext">
+                Continue
+            </button>
+
+        </div>
+
+        <button type="button" id="signupPhotoSkip"
+            class="signup-skip">
+            Skip for now
+        </button>
+
+    </section>
+
+
+    <!-- STEP 4: PROFILE DETAILS -->
+    <section class="signup-step" id="signupStepProfile" hidden>
+
+        <h3>Complete your profile</h3>
+
+        <p>Choose how people will see you on PATRIODX.</p>
+
+        <div class="form-group" id="nameGroup">
+
+            <label for="name">Full name</label>
+
+            <input
+                type="text"
+                id="name"
+                placeholder="Your full name"
+                autocomplete="name"
+                maxlength="80"
+            >
+
+        </div>
+
+        <div class="form-group" id="usernameGroup">
+
+            <label for="username">Username</label>
+
+            <input
+                type="text"
+                id="username"
+                placeholder="@yourusername"
+                minlength="3"
+                maxlength="30"
+                autocomplete="username"
+            >
+
+            <small>Letters, numbers and underscores only.</small>
+
+        </div>
+
+        <div class="form-group" id="bioGroup">
+
+            <label for="signupBio">Bio</label>
+
+            <textarea
+                id="signupBio"
+                placeholder="Tell people about yourself..."
+                maxlength="160"
+                rows="3"
+            ></textarea>
+
+            <small>Maximum 160 characters.</small>
+
+        </div>
+
+        <div class="signup-navigation">
+
+            <button type="button" class="signup-back"
+                data-signup-back="photo">
+                Back
+            </button>
+
+            <button type="button" id="signupCompleteButton">
+                Complete profile
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- SIGNUP PROGRESS -->
+    <div id="signupProgress" hidden>
+
+        <div class="signup-progress-track">
+            <div id="signupProgressFill"></div>
+        </div>
+
+        <p id="signupProgressText">Step 1 of 4</p>
+
+    </div>
+
+</form>
         <div class="switch" id="switchArea">
             <span id="switchText">
                 Don't have an account?
@@ -374,6 +588,76 @@ const supabaseClient =
 
 
 let isSignUp = false;
+// PATRIODX MULTI-PAGE SIGNUP STATE
+let signupStep = 1;
+let signupUserId = null;
+let signupUserEmail = "";
+let signupBirthday = "";
+let signupProfilePhoto = null;
+
+const signupSteps = [
+    "signupStepAccount",
+    "signupStepBirthday",
+    "signupStepPhoto",
+    "signupStepProfile"
+];
+
+function showSignupStep(step) {
+    if (step < 1 || step > 4) return;
+
+    signupStep = step;
+
+    signupSteps.forEach((id, index) => {
+        const page = document.getElementById(id);
+
+        if (page) {
+            page.hidden = index + 1 !== step;
+        }
+    });
+
+    const progress = document.getElementById("signupProgress");
+    const progressFill = document.getElementById("signupProgressFill");
+    const progressText = document.getElementById("signupProgressText");
+
+    if (progress) progress.hidden = false;
+
+    if (progressFill) {
+        progressFill.style.width = `${step * 25}%`;
+    }
+
+    if (progressText) {
+        progressText.textContent = `Step ${step} of 4`;
+    }
+
+    formTitle.textContent = [
+        "Create Account",
+        "Your Birthday",
+        "Profile Photo",
+        "Your Profile"
+    ][step - 1];
+
+    message.style.display = "none";
+}
+
+function calculateSignupAge(birthday) {
+    const birthDate = new Date(`${birthday}T00:00:00`);
+    const today = new Date();
+
+    if (Number.isNaN(birthDate.getTime())) return -1;
+
+    let age = today.getFullYear() - birthDate.getFullYear();
+
+    const birthdayNotReached =
+        today.getMonth() < birthDate.getMonth() ||
+        (
+            today.getMonth() === birthDate.getMonth() &&
+            today.getDate() < birthDate.getDate()
+        );
+
+    if (birthdayNotReached) age--;
+
+    return age;
+}
 let isResetting = false;
 
 
@@ -476,141 +760,86 @@ function showMessage(text, type) {
 
 }
 
-
 function showResetForm() {
-
     isResetting = true;
     isSignUp = false;
 
+    signupSteps.forEach((id, index) => {
+        const page = document.getElementById(id);
+        if (page) page.hidden = index !== 0;
+    });
 
-    formTitle.textContent =
-        "Reset Password";
+    document.getElementById("signupProgress").hidden = true;
 
+    formTitle.textContent = "Reset Password";
 
-    emailGroup.style.display =
-        "none";
+    emailGroup.style.display = "none";
+    forgotGroup.style.display = "none";
+    switchArea.style.display = "none";
 
+    passwordLabel.textContent = "New Password";
+    passwordInput.placeholder = "Enter your new password";
+    passwordInput.value = "";
 
-    nameGroup.style.display =
-        "none";
-usernameGroup.style.display =
-    "none";
-bioGroup.style.display = "none";
-avatarGroup.style.display = "none";
-    forgotGroup.style.display =
-        "none";
-
-
-    switchArea.style.display =
-        "none";
-
-
-    passwordLabel.textContent =
-        "New Password";
-
-
-    passwordInput.placeholder =
-        "Enter your new password";
-
-
-    passwordInput.value =
-        "";
-
-
-    submitButton.textContent =
-        "Update Password";
-
+    submitButton.textContent = "Update Password";
 
     showMessage(
         "Enter your new password below.",
         "success"
     );
-
 }
 
 
 function showLoginForm() {
-
     isResetting = false;
     isSignUp = false;
 
+    signupSteps.forEach((id, index) => {
+        const page = document.getElementById(id);
+        if (page) page.hidden = index !== 0;
+    });
 
-    formTitle.textContent =
-        "Sign In";
+    document.getElementById("signupProgress").hidden = true;
 
+    formTitle.textContent = "Sign In";
 
-    emailGroup.style.display =
-        "block";
+    emailGroup.style.display = "block";
+    forgotGroup.style.display = "block";
+    switchArea.style.display = "block";
 
+    passwordLabel.textContent = "Password";
+    passwordInput.placeholder = "Minimum 6 characters";
 
-    nameGroup.style.display =
-        "none";
-usernameGroup.style.display =
-    "none";
-bioGroup.style.display = "none";
-avatarGroup.style.display = "none";
-    forgotGroup.style.display =
-        "block";
+    submitButton.textContent = "Sign In";
 
+    switchText.textContent = "Don't have an account?";
+    switchButton.textContent = "Create Account";
 
-    switchArea.style.display =
-        "block";
-
-
-    passwordLabel.textContent =
-        "Password";
-
-
-    passwordInput.placeholder =
-        "Minimum 6 characters";
-
-
-    submitButton.textContent =
-        "Sign In";
-
+    message.style.display = "none";
 }
 
 
 function updateForm() {
-
     if (isSignUp) {
+        isResetting = false;
 
-        formTitle.textContent =
-            "Create Account";
+        showSignupStep(1);
 
-        submitButton.textContent =
-            "Create Account";
+        formTitle.textContent = "Create Account";
+        submitButton.textContent = "Create Account";
 
-        switchText.textContent =
-            "Already have an account?";
+        switchText.textContent = "Already have an account?";
+        switchButton.textContent = "Sign In";
 
-        switchButton.textContent =
-            "Sign In";
+        emailGroup.style.display = "block";
+        forgotGroup.style.display = "none";
+        switchArea.style.display = "block";
 
-      nameGroup.style.display =
-    "block";
-
-usernameGroup.style.display =
-    "block";
-bioGroup.style.display = "block";
-avatarGroup.style.display = "block";
-forgotGroup.style.display =
-    "none";
     } else {
-
         showLoginForm();
-
-        switchText.textContent =
-            "Don't have an account?";
-
-        switchButton.textContent =
-            "Create Account";
-
     }
 
-    message.style.display =
-        "none";
-
+    message.style.display = "none";
 }
 
 
@@ -715,8 +944,257 @@ const redirectUrl =
     }
 
 });
+// PATRIODX: CREATE ACCOUNT ON STEP ONE.
+form.addEventListener("submit", async function (event) {
+    if (!isSignUp) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (signupStep !== 1) return;
+
+    const email = document.getElementById("email").value.trim();
+    const password = passwordInput.value;
+
+    if (!email || !password) {
+        showMessage("Enter your email and password.", "error");
+        return;
+    }
+
+    if (password.length < 6) {
+        showMessage("Password must contain at least 6 characters.", "error");
+        return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating account...";
+
+    try {
+        const emailRedirectTo = new URL(
+            "auth.html",
+            window.location.href
+        ).href;
+
+        const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+                emailRedirectTo
+            }
+        });
+
+        if (error) throw error;
+
+        if (!data.user) {
+            throw new Error("Account creation could not be confirmed.");
+        }
+
+        signupUserId = data.user.id;
+        signupUserEmail = email;
+
+        showSignupStep(2);
+
+    } catch (error) {
+        showMessage(
+            error.message || "Could not create your account.",
+            "error"
+        );
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Create Account";
+    }
+}, true);
+/* =========================================
+   PATRIODX MULTI-PAGE SIGNUP NAVIGATION
+========================================= */
+
+// BIRTHDAY: enforce minimum age of 13.
+document.getElementById("signupBirthdayNext")
+    .addEventListener("click", function () {
+
+        const birthday =
+            document.getElementById("signupBirthday").value;
+
+        if (!birthday) {
+            showMessage("Please enter your birthday.", "error");
+            return;
+        }
+
+        const age = calculateSignupAge(birthday);
+
+        if (age < 0) {
+            showMessage("Please enter a valid birthday.", "error");
+            return;
+        }
+
+        if (age < 13) {
+            showMessage(
+                "You must be at least 13 years old to use PATRIODX.",
+                "error"
+            );
+            return;
+        }
+
+        signupBirthday = birthday;
+        showSignupStep(3);
+    });
 
 
+// PROFILE PHOTO: continue.
+document.getElementById("signupPhotoNext")
+    .addEventListener("click", function () {
+        showSignupStep(4);
+    });
+
+
+// PROFILE PHOTO: skip.
+document.getElementById("signupPhotoSkip")
+    .addEventListener("click", function () {
+        showSignupStep(4);
+    });
+
+
+// BACK BUTTONS.
+document.querySelectorAll("[data-signup-back]")
+    .forEach(button => {
+
+        button.addEventListener("click", function () {
+
+            const destinations = {
+                account: 1,
+                birthday: 2,
+                photo: 3
+            };
+
+            const destination =
+                destinations[this.dataset.signupBack];
+
+            if (destination) {
+                showSignupStep(destination);
+            }
+        });
+    });
+
+
+// FINAL PROFILE VALIDATION AND SAVE.
+document.getElementById("signupCompleteButton")
+    .addEventListener("click", async function () {
+
+        const fullName =
+            document.getElementById("name").value.trim();
+
+        const username =
+            usernameInput.value.trim().toLowerCase();
+
+        const bio =
+            bioInput.value.trim();
+
+        if (!fullName) {
+            showMessage("Please enter your full name.", "error");
+            return;
+        }
+
+        if (username.length < 3) {
+            showMessage(
+                "Username must contain at least 3 characters.",
+                "error"
+            );
+            return;
+        }
+
+        if (!/^[a-z0-9_]+$/.test(username)) {
+            showMessage(
+                "Username can only contain letters, numbers and underscores.",
+                "error"
+            );
+            return;
+        }
+
+        if (!signupUserId || !signupBirthday) {
+            showMessage(
+                "Your signup session is incomplete. Please restart signup.",
+                "error"
+            );
+            return;
+        }
+
+        const button = this;
+
+        button.disabled = true;
+        button.textContent = "Saving profile...";
+
+        try {
+            const pendingProfile = {
+                full_name: fullName,
+                username: username,
+                bio: bio,
+                birthday: signupBirthday,
+                avatar: signupAvatarData || "",
+                savedAt: Date.now()
+            };
+
+            localStorage.setItem(
+                `patriodxPendingOnboarding:${signupUserId}`,
+                JSON.stringify(pendingProfile)
+            );
+
+            // Preserve compatibility with the existing
+            // PATRIODX pending-avatar mechanism.
+            if (signupAvatarData) {
+                localStorage.setItem(
+                    `patriodxPendingSignupProfile:${signupUserId}`,
+                    JSON.stringify({
+                        avatar: signupAvatarData,
+                        savedAt: Date.now()
+                    })
+                );
+            }
+
+            const {
+                data: sessionData,
+                error: sessionError
+            } = await supabaseClient.auth.getSession();
+
+            if (sessionError) throw sessionError;
+
+            if (sessionData.session) {
+
+                const { error } =
+                    await supabaseClient.auth.updateUser({
+                        data: {
+                            full_name: fullName,
+                            username: username,
+                            bio: bio,
+                            birthday: signupBirthday
+                        }
+                    });
+
+                if (error) throw error;
+
+                showMessage(
+                    "Your account details have been saved. Opening PATRIODX...",
+                    "success"
+                );
+
+                window.location.href = "index.html";
+                return;
+            }
+
+            showMessage(
+                "Your account details are saved on this device. Please confirm your email. Then return here to finish your profile.",
+                "success"
+            );
+
+        } catch (error) {
+            showMessage(
+                error.message || "Could not save your profile.",
+                "error"
+            );
+        } finally {
+            button.disabled = false;
+            button.textContent = "Complete profile";
+        }
+    });
 form.addEventListener("submit", async (event) => {
 
     event.preventDefault();
@@ -810,8 +1288,10 @@ const bio = bioInput.value.trim();
            SIGN UP
            ========================== */
 
-        if (isSignUp) {
-
+      if (isSignUp) {
+    throw new Error(
+        "Please complete signup using the four-step onboarding process."
+    );
 if (!fullName) {
     throw new Error(
         "Please enter your name."
@@ -1034,7 +1514,46 @@ supabaseClient.auth.onAuthStateChange(
             showResetForm();
 
         }
+if (event === "SIGNED_IN" && session?.user?.id) {
+    const userId = session.user.id;
+    const storageKey =
+        `patriodxPendingOnboarding:${userId}`;
 
+    const pendingData =
+        localStorage.getItem(storageKey);
+
+    if (pendingData) {
+        setTimeout(async () => {
+            try {
+                const onboarding = JSON.parse(pendingData);
+
+                const { error } =
+                    await supabaseClient.auth.updateUser({
+                        data: {
+                            full_name: onboarding.full_name || "",
+                            username: onboarding.username || "",
+                            bio: onboarding.bio || ""
+                        }
+                    });
+
+                if (error) throw error;
+
+                window.location.replace("index.html");
+
+            } catch (error) {
+                console.error(
+                    "PATRIODX onboarding completion failed:",
+                    error
+                );
+
+                showMessage(
+                    "Your email is confirmed, but your profile setup could not finish. Please try signing in again.",
+                    "error"
+                );
+            }
+        }, 0);
+    }
+}
     }
 );
 

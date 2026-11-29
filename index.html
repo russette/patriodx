@@ -2080,21 +2080,22 @@ body {
         <section class="profile-editor-section">
 
             <h3>Profile Information</h3>
+<label for="profileUsernameInput">Username</label>
 
-            <label for="profileUsernameInput">Username</label>
+<input
+    type="text"
+    id="profileUsernameInput"
+    placeholder="Username"
+    maxlength="30"
+    autocomplete="off"
+    required
+>
 
-            <input
-                type="text"
-                id="profileUsernameInput"
-                placeholder="Username"
-                maxlength="30"
-                autocomplete="off"
-                required
-            >
+<small id="usernameCooldownMessage" hidden></small>
 
-            <label for="profileDisplayNameInput">Display Name</label>
+<label for="profileDisplayNameInput">Display Name</label>
 
-            <input
+<input
                 type="text"
                 id="profileDisplayNameInput"
                 placeholder="Your name"
@@ -4561,7 +4562,21 @@ body {
                 <strong>Notification Settings</strong>
                 <small>Choose what you receive</small>
             </button>
+<div class="settings-row">
+    <div>
+        <strong>Message Alert Sound</strong>
+        <small>Play a sound when someone sends you a message.</small>
+    </div>
 
+    <label class="settings-toggle">
+        <input
+            type="checkbox"
+            id="patriodxMessageSoundToggle"
+            checked
+        >
+        <span class="settings-toggle-slider"></span>
+    </label>
+</div>
         </div>
 
     </div>
