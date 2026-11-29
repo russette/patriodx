@@ -11587,8 +11587,7 @@ const reposterName =
 
                         <!-- POST HEADER -->
 
-                        <div class="social-post-header">
-${
+                ${
     post.reposted_by_user_id
         ? `
             <div class="social-repost-attribution">
@@ -11606,6 +11605,8 @@ ${
         `
         : ""
 }
+
+<div class="social-post-header">
                        <div
     class="social-post-avatar"
     ${authorProfile?.id ? `role="button" tabindex="0" data-profile-user-id="${safe(authorProfile.id)}" aria-label="View ${safe(author)}'s profile"` : ""}

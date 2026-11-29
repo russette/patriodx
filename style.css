@@ -29701,13 +29701,11 @@ body.dark-mode .own-profile-account-switcher:hover {
         margin-left: 44px;
     }
 }
-/* PATRIODX SOCIAL REPOST ATTRIBUTION */
-
 .social-repost-attribution {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0 16px 10px;
+    gap: 9px;
+    padding: 12px 16px 8px;
     color: var(--text-secondary, #777);
     font-size: 13px;
     font-weight: 500;
@@ -29727,4 +29725,109 @@ body.dark-mode .own-profile-account-switcher:hover {
 
 .social-repost-user:hover {
     text-decoration: underline;
+}
+/* =========================================
+   PATRIODX — OWN PROFILE POST FIT
+   Match public profile layout
+========================================= */
+
+#ownProfilePostsContent,
+#ownProfilePostsContent > .profile-posts,
+#ownProfilePostsContent #profilePosts,
+#ownProfilePostsContent #profileReposts {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+#ownProfilePostsContent > .profile-posts {
+    overflow-x: hidden;
+}
+
+#ownProfilePostsContent .social-post-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    margin: 0 0 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+#ownProfilePostsContent .social-media-wrapper {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+#ownProfilePostsContent .social-post-card img,
+#ownProfilePostsContent .social-post-card video {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 520px;
+    object-fit: contain;
+    box-sizing: border-box;
+}
+
+#ownProfilePostsContent .social-post-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+
+#ownProfilePostsContent .social-repost-attribution {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 10px 14px 5px;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+
+    #ownProfilePostsContent,
+    #ownProfilePostsContent > .profile-posts,
+    #ownProfilePostsContent #profilePosts,
+    #ownProfilePostsContent #profileReposts {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    #ownProfilePostsContent .social-post-card {
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 12px;
+        border-radius: 14px;
+    }
+
+    #ownProfilePostsContent .social-post-card img,
+    #ownProfilePostsContent .social-post-card video {
+        max-height: 460px;
+    }
+
+    #ownProfilePostsContent .social-post-header {
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    #ownProfilePostsContent .social-post-actions-bar {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
 }
