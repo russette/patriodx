@@ -18434,21 +18434,15 @@ function getPATRIODXMessageSoundPreference() {
 function playPATRIODXMessageSound() {
     if (!getPATRIODXMessageSoundPreference()) return;
 
+    // Audio must first be unlocked by a user interaction.
+    if (
+        !patriodxMessageAudioContext ||
+        patriodxMessageAudioContext.state !== "running"
+    ) {
+        return;
+    }
+
     try {
-        const AudioContextClass =
-            window.AudioContext || window.webkitAudioContext;
-
-        if (!AudioContextClass) return;
-
-        if (!patriodxMessageAudioContext) {
-            patriodxMessageAudioContext =
-                new AudioContextClass();
-        }
-
-        if (patriodxMessageAudioContext.state === "suspended") {
-            return;
-        }
-
         const oscillator =
             patriodxMessageAudioContext.createOscillator();
 
@@ -18534,13 +18528,13 @@ async function unlockPATRIODXMessageAudio() {
 document.addEventListener(
     "pointerdown",
     unlockPATRIODXMessageAudio,
-    { once: true }
+    { capture: true }
 );
 
 document.addEventListener(
     "keydown",
     unlockPATRIODXMessageAudio,
-    { once: true }
+    { capture: true }
 );
 const patriodxSeenMessageAlerts = new Set();
 
