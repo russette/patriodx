@@ -31,11 +31,39 @@
 >
 <style>
     html,
-body {
-    min-height: 100%;
-    margin: 0;
-    background: #f8f9fc;
-}
+    body {
+        min-height: 100%;
+        margin: 0;
+        background: #f8f9fc;
+    }
+
+    html {
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    body {
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    html:has(body.dark-mode) {
+        background: #0b1120;
+        color-scheme: dark;
+    }
+
+    body.dark-mode {
+        background: linear-gradient(
+            180deg,
+            #0b1120 0%,
+            #0f172a 100%
+        );
+    }
+
+    body.dark-mode #patriodxSplash {
+        background: #0b1120;
+    }
+
     #patriodxSplash {
         position: fixed;
         inset: 0;
@@ -48,36 +76,6 @@ body {
         visibility: visible;
         transition: opacity 0.45s ease, visibility 0.45s ease;
     }
-
-    #patriodxSplash img {
-        display: block;
-        width: 180px;
-        height: 150px;
-        max-width: 65vw;
-        object-fit: contain;
-    }
-
-    #patriodxSplash.is-hidden {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-    }
-
-    @media (max-width: 768px) {
-        #patriodxSplash img {
-            width: 155px;
-            height: 135px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        #patriodxSplash {
-            transition: none;
-        }
-    }
-    .patriodx-splash-active #mobileBottomNav {
-    display: none !important;
-}
 </style>
 </head>
 
@@ -1561,16 +1559,15 @@ body {
 <!-- PATRIODX OWN PROFILE TOP BAR -->
 <div id="ownProfileTopBar" class="own-profile-topbar">
 
-    <button
-        type="button"
-        id="ownProfileReturnButton"
-        class="own-profile-return"
-        aria-label="Return"
-    >
-        <i data-lucide="arrow-left"></i>
-        <span>Return</span>
-    </button>
-
+  <button
+    type="button"
+    id="ownProfileReturnButton"
+    class="own-profile-return"
+    aria-label="Go back"
+    title="Go back"
+>
+    <i data-lucide="arrow-left"></i>
+</button>
     <button
         type="button"
         id="ownProfileAccountSwitcherButton"

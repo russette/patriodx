@@ -10600,9 +10600,19 @@ const patriodxFeedVideoObserver = new IntersectionObserver(
                     }
                 });
 
-                video.play().catch(error => {
-                    console.log("Video autoplay was blocked:", error);
-                });
+                             const hasVideoSource =
+                   video.currentSrc ||
+                   video.querySelector("source[src]")?.src ||
+                   video.getAttribute("src");
+
+               if (
+                   hasVideoSource &&
+                   video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+               ) {
+                   video.play().catch(() => {
+                       // Autoplay may be restricted by the browser.
+                   });
+               }
             } else {
                 video.pause();
             }
@@ -18697,14 +18707,19 @@ async function unlockPATRIODXMessageAudio() {
                 new AudioContextClass();
         }
 
-        if (patriodxMessageAudioContext.state === "suspended") {
+        if (
+            patriodxMessageAudioContext.state === "suspended"
+        ) {
             await patriodxMessageAudioContext.resume();
         }
+
     } catch (error) {
-        console.error("Message audio unlock failed:", error);
+        // Browser may restrict audio until another user interaction.
+        console.debug(
+            "PATRIODX message audio is waiting for user interaction."
+        );
     }
 }
-
 document.addEventListener(
     "pointerdown",
     unlockPATRIODXMessageAudio,
@@ -20432,6 +20447,32 @@ setPATRIODXProfileBanner(
     const username =
         currentProfile.username ||
         "username";
+        // MOBILE HEADER: SIGNED-IN USER PROFILE AVATAR
+const mobileHeaderProfileButton =
+    document.getElementById("mobileHeaderProfileButton");
+
+if (mobileHeaderProfileButton) {
+    const avatarInitial =
+        (displayName.trim().charAt(0) || username.charAt(0) || "U")
+            .toUpperCase();
+
+    mobileHeaderProfileButton.innerHTML =
+        currentProfile.avatar_url
+            ? `<img
+                src="${safe(currentProfile.avatar_url)}"
+                alt="${safe(displayName)}"
+            >`
+            : `<span>${safe(avatarInitial)}</span>`;
+
+    // Bind the profile navigation only once.
+    if (!mobileHeaderProfileButton.dataset.profileNavigationBound) {
+        mobileHeaderProfileButton.addEventListener("click", () => {
+            navigatePATRIODX("profile");
+        });
+
+        mobileHeaderProfileButton.dataset.profileNavigationBound = "true";
+    }
+}
 /* PATRIODX OWN PROFILE TOP BAR USERNAME */
 
 const ownProfileTopUsername =
