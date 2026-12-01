@@ -7480,7 +7480,77 @@ function closePATRIODXComments(options = {}) {
 }
 // Keep the mobile comments sheet synchronized with
 // the profile viewer's refreshed comment renderer.
+function capturePATRIODXCommentScroll(container) {
+    if (!container) return null;
+
+    const commentRows = Array.from(
+        container.querySelectorAll(".social-comment[data-comment-id]")
+    );
+
+    const anchorId = window.patriodxCommentScrollAnchorId;
+
+    let row = anchorId
+        ? commentRows.find(
+            item => String(item.dataset.commentId) === String(anchorId)
+        )
+        : null;
+
+    if (!row) {
+        const containerRect = container.getBoundingClientRect();
+
+        row = commentRows.find(item => {
+            const rect = item.getBoundingClientRect();
+
+            return (
+                rect.bottom > containerRect.top &&
+                rect.top < containerRect.bottom
+            );
+        });
+    }
+
+    return {
+        scrollTop: container.scrollTop,
+        commentId: row?.dataset.commentId || null,
+        offset: row
+            ? row.getBoundingClientRect().top -
+              container.getBoundingClientRect().top
+            : null
+    };
+}
+
+function restorePATRIODXCommentScroll(container, state) {
+    if (!container || !state) return;
+
+    requestAnimationFrame(() => {
+        if (state.commentId) {
+            const row = Array.from(
+                container.querySelectorAll(".social-comment[data-comment-id]")
+            ).find(
+                item => String(item.dataset.commentId) ===
+                    String(state.commentId)
+            );
+
+            if (row && state.offset !== null) {
+                const newOffset =
+                    row.getBoundingClientRect().top -
+                    container.getBoundingClientRect().top;
+
+                container.scrollTop += newOffset - state.offset;
+                return;
+            }
+        }
+
+        container.scrollTop = state.scrollTop;
+    });
+}
 async function refreshPATRIODXCommentsSurface(postId) {
+    const commentsSheetList = document.getElementById(
+    "patriodxCommentsList"
+);
+
+const sheetScrollState = capturePATRIODXCommentScroll(
+    commentsSheetList
+);
   await refreshProfilePostViewer(postId, {
     commentsOnly: true,
     forceRefresh: true
@@ -7507,7 +7577,10 @@ async function refreshPATRIODXCommentsSurface(postId) {
             node.cloneNode(true)
         )
     );
-
+restorePATRIODXCommentScroll(
+    target,
+    sheetScrollState
+);
     if (typeof lucide !== "undefined") {
         lucide.createIcons();
     }
@@ -29163,7 +29236,17 @@ async function refreshProfilePostViewer(postId, options = {}) {
 
 window.profileViewerCommentsRequestId = commentsRequestId;
 
-commentsContainer.textContent = "Loading comments...";
+const viewerScrollContainer = document.querySelector(
+    "#profilePostViewer .profile-post-viewer-scroll"
+);
+
+const viewerScrollState = options.commentsOnly
+    ? capturePATRIODXCommentScroll(viewerScrollContainer)
+    : null;
+
+if (!options.commentsOnly) {
+    commentsContainer.textContent = "Loading comments...";
+}
 
 const commentsRequest = getProfileViewerCommentsData(
     postId,
@@ -29256,7 +29339,12 @@ try {
     }
 
     commentsContainer.replaceChildren();
-
+if (viewerScrollState) {
+    restorePATRIODXCommentScroll(
+        viewerScrollContainer,
+        viewerScrollState
+    );
+}
     if (!comments || comments.length === 0) {
         commentsContainer.textContent = "No comments yet. Be the first!";
         return true;
@@ -30056,6 +30144,7 @@ if (replyUsernameButton) {
     }
 
     const commentId = likeButton.dataset.commentId;
+    window.patriodxCommentScrollAnchorId = commentId;
     const postId = window.currentProfileViewerPostId;
 
     if (!commentId || !postId) return;
@@ -30137,7 +30226,7 @@ document.addEventListener("submit", async function (event) {
     try {
         if (isReplyForm) {
             const parentCommentId = form.dataset.parentCommentId;
-
+window.patriodxCommentScrollAnchorId = parentCommentId;
             if (!parentCommentId) {
                 throw new Error("The parent comment could not be found.");
             }
