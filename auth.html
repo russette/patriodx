@@ -813,17 +813,16 @@ async function checkSignupUsername() {
 
     try {
 
-        const { data, error } = await supabaseClient
-            .from("profiles")
-            .select("id")
-            .ilike("username", username)
-            .limit(1);
+      const { data, error } = await supabaseClient
+    .rpc("check_signup_username_available", {
+        p_username: username
+    });
 
         if (requestId !== usernameCheckRequest) return;
 
         if (error) throw error;
 
-        const taken = (data || []).length > 0;
+      const taken = data === false;
 
         if (taken) {
 

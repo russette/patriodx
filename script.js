@@ -6931,11 +6931,15 @@ function handlePATRIODXImageDoubleTap(event) {
         ".social-like-button"
     );
 
-    if (
+       if (
         likeButton &&
         !likeButton.classList.contains("liked")
     ) {
-        likeSocialPost(post.id.replace("social-post-", ""));
+        const originalPostId =
+            post.dataset.postViewId ||
+            post.id.replace("social-post-", "");
+
+        likeSocialPost(originalPostId);
     }
 }
 
@@ -11148,49 +11152,59 @@ state.loading = false;
                 error = repostedPostsError;
             } else {
 
-                const originalPostMap = new Map(
-                    (posts || []).map(post => [
-                        String(post.id),
-                        post
-                    ])
-                );
+             const repostPostMap = new Map(
+    (repostedPosts || []).map(post => [
+        String(post.id),
+        post
+    ])
+);
 
-                const repostPostMap = new Map(
-                    (repostedPosts || []).map(post => [
-                        String(post.id),
-                        post
-                    ])
-                );
+// Keep original posts as their own feed entries.
+const originalFeedEntries = (posts || []).map(post => ({
+    ...post,
+    feedActivityId: `post-${post.id}`,
+    reposted_by_user_id: null,
+    repost_created_at: null
+}));
 
-                // Keep the newest repost attribution per original post.
-                repostRows.forEach(row => {
+// Create a separate feed entry for every repost.
+const repostFeedEntries = (repostRows || [])
+    .map(row => {
 
-                    const postId = String(row.post_id);
-                    const originalPost = repostPostMap.get(postId);
+        const originalPost = repostPostMap.get(
+            String(row.post_id)
+        );
 
-                    if (!originalPost) return;
+        if (!originalPost) return null;
 
-                    const existing = originalPostMap.get(postId);
+        return {
+            ...originalPost,
+            feedActivityId:
+                `repost-${row.user_id}-${row.post_id}`,
+            reposted_by_user_id: row.user_id,
+            repost_created_at: row.created_at
+        };
+    })
+    .filter(Boolean);
 
-                    if (
-                        !existing ||
-                        !existing.repost_created_at ||
-                        new Date(row.created_at) >
-                            new Date(existing.repost_created_at)
-                    ) {
+// Combine both activities without replacing originals.
+posts = [
+    ...originalFeedEntries,
+    ...repostFeedEntries
+];
 
-                        const feedPost = {
-                            ...(existing || originalPost),
-                            reposted_by_user_id: row.user_id,
-                            repost_created_at: row.created_at
-                        };
+// Display newest activity first.
+posts.sort((a, b) => {
+    const dateA = new Date(
+        a.repost_created_at || a.created_at
+    ).getTime();
 
-                        originalPostMap.set(postId, feedPost);
-                    }
-                });
+    const dateB = new Date(
+        b.repost_created_at || b.created_at
+    ).getTime();
 
-                // Include older posts that were brought back by reposts.
-                posts = [...originalPostMap.values()];
+    return dateB - dateA;
+});
 
                 // Sort by repost activity time when available.
                 posts.sort((a, b) => {
@@ -11379,13 +11393,16 @@ const fetchedPostCount = fetchedOriginalPostCount;
 
 // Prevent posts already displayed from appearing again.
 posts = posts.filter(post => {
-    const postId = String(post.id);
+   const postId = String(
+    post.feedActivityId ||
+    `post-${post.id}`
+);
 
-    if (state.seenIds.has(postId)) {
-        return false;
-    }
+if (state.seenIds.has(postId)) {
+    return false;
+}
 
-    state.seenIds.add(postId);
+state.seenIds.add(postId);
     return true;
 });
 /* =========================================================
@@ -11509,7 +11526,8 @@ if (usingCachedPosts) {
 
   const postsHTML =
     postsWithCounts.map((post, postIndex) => {
-
+const feedActivityId =
+    post.feedActivityId || `post-${post.id}`;
                 const isOwnPost =
                     post.user_id === currentUser?.id;
 
@@ -11581,7 +11599,7 @@ const reposterName =
                 return `
                   <article
     class="social-post-card"
-    id="social-post-${post.id}"
+  id="social-post-${feedActivityId}"
     data-post-view-id="${post.id}"
 >
 
@@ -11676,14 +11694,14 @@ const reposterName =
                                     title="Post options"
                                     aria-label="Post options"
                                     aria-expanded="false"
-                                    aria-controls="social-post-menu-${post.id}"
+                                  aria-controls="social-post-menu-${feedActivityId}"
                                 >
                                     <i data-lucide="more-horizontal"></i>
                                 </button>
 
                                 <div
                                     class="social-post-dropdown"
-                                    id="social-post-menu-${post.id}"
+id="social-post-menu-${feedActivityId}"
                                     hidden
                                 >
                                     <button
@@ -11913,26 +11931,34 @@ void refreshPostRepostButtons(
     postsWithCounts.map(post => post.id)
 );
 // Collect only the cards rendered in this batch.
-const renderedCards = postsWithCounts
+const renderedCards = posts
     .map(post =>
         socialFeed.querySelector(
-            `#social-post-${CSS.escape(String(post.id))}`
+            `#social-post-${CSS.escape(
+                String(
+                    post.feedActivityId ||
+                    `post-${post.id}`
+                )
+            )}`
         )
     )
     .filter(Boolean);
 
-
-// Open Social feed posts in the full post-details viewer.
 renderedCards.forEach(card => {
 
-    const postId = card.id.replace("social-post-", "");
+    const feedActivityId = card.id.replace(
+        "social-post-",
+        ""
+    );
 
     const post = postsWithCounts.find(
-        item => String(item.id) === postId
+        item => String(
+            item.feedActivityId ||
+            `post-${item.id}`
+        ) === feedActivityId
     );
 
     if (!post) return;
-
     card.addEventListener("click", function (event) {
 
         if (
