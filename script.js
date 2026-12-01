@@ -6147,12 +6147,16 @@ function setupSocialCommentsRealtime() {
 function hidePATRIODXSplash() {
     const splash = document.getElementById("patriodxSplash");
 
-    if (!splash) return;
+    if (!splash) {
+        document.body.classList.remove("patriodx-splash-active");
+        return;
+    }
 
     splash.classList.add("is-hidden");
 
     setTimeout(() => {
         splash.remove();
+        document.body.classList.remove("patriodx-splash-active");
     }, 500);
 }
 // =========================================================
@@ -20790,7 +20794,7 @@ async function processPendingSignupProfile() {
                 await supabaseClient
                     .from("profiles")
                     .select("id")
-                    .ilike("username", username)
+                    .eq("username", username)
                     .limit(1);
 
             if (usernameError) throw usernameError;

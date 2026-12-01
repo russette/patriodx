@@ -1157,8 +1157,8 @@ const redirectUrl =
     }
 
 });
-// PATRIODX: CREATE ACCOUNT ON STEP ONE.
-form.addEventListener("submit", async function (event) {
+// PATRIODX: VALIDATE ACCOUNT DETAILS BEFORE ONBOARDING.
+form.addEventListener("submit", function (event) {
     if (!isSignUp) return;
 
     event.preventDefault();
@@ -1166,56 +1166,30 @@ form.addEventListener("submit", async function (event) {
 
     if (signupStep !== 1) return;
 
-    const email = document.getElementById("email").value.trim();
+    const email =
+        document.getElementById("email").value.trim();
+
     const password = passwordInput.value;
 
     if (!email || !password) {
-        showMessage("Enter your email and password.", "error");
+        showMessage(
+            "Enter your email and password.",
+            "error"
+        );
         return;
     }
 
     if (password.length < 6) {
-        showMessage("Password must contain at least 6 characters.", "error");
+        showMessage(
+            "Password must contain at least 6 characters.",
+            "error"
+        );
         return;
     }
 
-    submitButton.disabled = true;
-    submitButton.textContent = "Creating account...";
+    signupUserEmail = email;
 
-    try {
-        const emailRedirectTo = new URL(
-            "auth.html",
-            window.location.href
-        ).href;
-
-        const { data, error } = await supabaseClient.auth.signUp({
-            email,
-            password,
-            options: {
-                emailRedirectTo
-            }
-        });
-
-        if (error) throw error;
-
-        if (!data.user) {
-            throw new Error("Account creation could not be confirmed.");
-        }
-
-        signupUserId = data.user.id;
-        signupUserEmail = email;
-
-        showSignupStep(2);
-
-    } catch (error) {
-        showMessage(
-            error.message || "Could not create your account.",
-            "error"
-        );
-    } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = "Create Account";
-    }
+    showSignupStep(2);
 }, true);
 /* =========================================
    PATRIODX MULTI-PAGE SIGNUP NAVIGATION
@@ -1289,123 +1263,155 @@ document.querySelectorAll("[data-signup-back]")
     });
 
 
-// FINAL PROFILE VALIDATION AND SAVE.
+// FINAL PROFILE VALIDATION AND ACCOUNT CREATION.
 document.getElementById("signupCompleteButton")
     .addEventListener("click", async function () {
-
         const fullName =
             document.getElementById("name").value.trim();
 
         const username =
             usernameInput.value.trim().toLowerCase();
 
-        const bio =
-            bioInput.value.trim();
+        const bio = bioInput.value.trim();
+
+        const email =
+            document.getElementById("email").value.trim();
+
+        const password = passwordInput.value;
+
+        if (!email || !password) {
+            showMessage("Enter your email and password.", "error");
+            showSignupStep(1);
+            return;
+        }
+
+        if (!signupBirthday) {
+            showMessage("Please enter your birthday.", "error");
+            showSignupStep(2);
+            return;
+        }
 
         if (!fullName) {
             showMessage("Please enter your full name.", "error");
             return;
         }
 
-        if (username.length < 3) {
+        if (username.length < 3 || !/^[a-z0-9_]+$/.test(username)) {
             showMessage(
-                "Username must contain at least 3 characters.",
+                "Choose a valid username using letters, numbers and underscores.",
                 "error"
             );
             return;
         }
 
-        if (!/^[a-z0-9_]+$/.test(username)) {
-            showMessage(
-                "Username can only contain letters, numbers and underscores.",
-                "error"
-            );
-            return;
-        }
-// Require a confirmed availability check.
-if (
-    !usernameIsAvailable ||
-    checkedUsername !== username
-) {
+        if (!usernameIsAvailable || checkedUsername !== username) {
+            await checkSignupUsername();
 
-    await checkSignupUsername();
-
-    if (
-        !usernameIsAvailable ||
-        checkedUsername !== username
-    ) {
-        showMessage(
-            "Please choose an available username before continuing.",
-            "error"
-        );
-
-        usernameInput.focus();
-        return;
-    }
-}
-        if (!signupUserId || !signupBirthday) {
-            showMessage(
-                "Your signup session is incomplete. Please restart signup.",
-                "error"
-            );
-            return;
+            if (!usernameIsAvailable || checkedUsername !== username) {
+                showMessage(
+                    "Please choose an available username.",
+                    "error"
+                );
+                usernameInput.focus();
+                return;
+            }
         }
 
         const button = this;
 
         button.disabled = true;
-        button.textContent = "Saving profile...";
+        button.textContent = "Creating account...";
 
         try {
-            const pendingProfile = {
-                full_name: fullName,
-                username: username,
-                bio: bio,
-                birthday: signupBirthday,
-                avatar: signupAvatarData || "",
-                savedAt: Date.now()
-            };
+            const emailRedirectTo = new URL(
+                "auth.html",
+                window.location.href
+            ).href;
 
-            localStorage.setItem(
-                `patriodxPendingOnboarding:${signupUserId}`,
-                JSON.stringify(pendingProfile)
-            );
+            const { data, error } =
+                await supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        emailRedirectTo,
+                        data: {
+                            full_name: fullName,
+                            display_name: fullName,
+                            username,
+                            bio,
+                            birthday: signupBirthday
+                        }
+                    }
+                });
 
-            // Preserve compatibility with the existing
-            // PATRIODX pending-avatar mechanism.
-            if (signupAvatarData) {
-                localStorage.setItem(
-                    `patriodxPendingSignupProfile:${signupUserId}`,
-                    JSON.stringify({
-                        avatar: signupAvatarData,
-                        savedAt: Date.now()
-                    })
+            if (error) throw error;
+
+            if (!data.user) {
+                throw new Error(
+                    "Account creation could not be confirmed."
                 );
             }
 
-            const {
-                data: sessionData,
-                error: sessionError
-            } = await supabaseClient.auth.getSession();
+            signupUserId = data.user.id;
+            signupUserEmail = email;
 
-            if (sessionError) throw sessionError;
+            // Save onboarding information for same-device
+            // photo processing after authentication.
+            const pendingProfile = {
+                full_name: fullName,
+                username,
+                bio,
+                birthday: signupBirthday,
+                savedAt: Date.now()
+            };
 
-            if (sessionData.session) {
+            try {
+                localStorage.setItem(
+                    `patriodxPendingOnboarding:${signupUserId}`,
+                    JSON.stringify(pendingProfile)
+                );
 
-                const { error } =
-                    await supabaseClient.auth.updateUser({
-                        data: {
-                            full_name: fullName,
-                            username: username,
-                            bio: bio,
-                            birthday: signupBirthday
-                        }
-                    });
+                if (signupAvatarData) {
+                    localStorage.setItem(
+                        `patriodxPendingSignupProfile:${signupUserId}`,
+                        JSON.stringify({
+                            avatar: signupAvatarData,
+                            savedAt: Date.now()
+                        })
+                    );
+                }
+            } catch (storageError) {
+                console.warn(
+                    "PATRIODX temporary onboarding storage failed:",
+                    storageError
+                );
+            }
 
-                if (error) throw error;
+            if (data.session) {
+                // Save the new account identity.
+try {
+    const storageKey = "patriodxSavedAccountEmails";
 
+    const savedEmails = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+    );
+
+    if (!savedEmails.includes(email)) {
+        savedEmails.push(email);
+
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify(savedEmails)
+        );
+    }
+} catch (storageError) {
+    console.warn(
+        "Could not save account identity:",
+        storageError
+    );
+}
                 showMessage(
-                    "Your account details have been saved. Opening PATRIODX...",
+                    "Your account has been created. Opening PATRIODX...",
                     "success"
                 );
 
@@ -1414,15 +1420,18 @@ if (
             }
 
             showMessage(
-                "Your account details are saved on this device. Please confirm your email. Then return here to finish your profile.",
+                "Your account has been created! Please check your email to confirm your account. Your profile details have been submitted.",
                 "success"
             );
 
         } catch (error) {
+            console.error("PATRIODX signup failed:", error);
+
             showMessage(
-                error.message || "Could not save your profile.",
+                error.message || "Could not create your account.",
                 "error"
             );
+
         } finally {
             button.disabled = false;
             button.textContent = "Complete profile";
@@ -1728,67 +1737,35 @@ try {
 
 });
 
-
 /* =====================================
-   PASSWORD RECOVERY EVENT
-   ===================================== */
+   PASSWORD RECOVERY AND EMAIL CONFIRMATION
+===================================== */
 
-supabaseClient.auth.onAuthStateChange(
-    (event, session) => {
+supabaseClient.auth.onAuthStateChange((event, session) => {
+
+    console.log("Supabase Auth Event:", event);
+
+    // Preserve password recovery.
+    if (event === "PASSWORD_RECOVERY") {
+        showResetForm();
+        return;
+    }
+
+    // Email confirmation or successful sign-in.
+    // Profile details are already saved by the database trigger.
+    if (event === "SIGNED_IN" && session?.user?.id) {
 
         console.log(
-            "Supabase Auth Event:",
-            event
+            "PATRIODX authentication successful:",
+            session.user.id
         );
 
-
-        if (event === "PASSWORD_RECOVERY") {
-
-            showResetForm();
-
-        }
-if (event === "SIGNED_IN" && session?.user?.id) {
-    const userId = session.user.id;
-    const storageKey =
-        `patriodxPendingOnboarding:${userId}`;
-
-    const pendingData =
-        localStorage.getItem(storageKey);
-
-    if (pendingData) {
-        setTimeout(async () => {
-            try {
-                const onboarding = JSON.parse(pendingData);
-
-                const { error } =
-                    await supabaseClient.auth.updateUser({
-                        data: {
-                            full_name: onboarding.full_name || "",
-                            username: onboarding.username || "",
-                            bio: onboarding.bio || ""
-                        }
-                    });
-
-                if (error) throw error;
-
-                window.location.replace("index.html");
-
-            } catch (error) {
-                console.error(
-                    "PATRIODX onboarding completion failed:",
-                    error
-                );
-
-                showMessage(
-                    "Your email is confirmed, but your profile setup could not finish. Please try signing in again.",
-                    "error"
-                );
-            }
-        }, 0);
+setTimeout(() => {
+    window.location.replace("index.html");
+}, 0);
     }
-}
-    }
-);
+
+});
 
 
 /* =====================================

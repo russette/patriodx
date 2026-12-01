@@ -64,18 +64,41 @@
         background: #0b1120;
     }
 
-    #patriodxSplash {
-        position: fixed;
-        inset: 0;
-        z-index: 999999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #f8f9fc;
-        opacity: 1;
-        visibility: visible;
-        transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
+#patriodxSplash {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fc;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#patriodxSplash img {
+    display: block;
+    width: min(68vw, 320px);
+    max-width: 320px;
+    max-height: 28vh;
+    height: auto;
+    object-fit: contain;
+}
+
+#patriodxSplash.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Keep mobile navigation hidden until the splash is completely gone */
+body.patriodx-splash-active #mobileBottomNav {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
 </style>
 </head>
 
@@ -91,13 +114,16 @@
     window.patriodxSplashTimer = setTimeout(() => {
         const splash = document.getElementById("patriodxSplash");
 
-       if (splash) {
-    splash.classList.add("is-hidden");
+        if (splash) {
+            splash.classList.add("is-hidden");
 
-    document.body.classList.remove("patriodx-splash-active");
-
-    setTimeout(() => splash.remove(), 500);
-}
+            setTimeout(() => {
+                splash.remove();
+                document.body.classList.remove("patriodx-splash-active");
+            }, 500);
+        } else {
+            document.body.classList.remove("patriodx-splash-active");
+        }
     }, 4000);
 </script>
 <!-- =========================================================
