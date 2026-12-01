@@ -24807,6 +24807,275 @@ function closeOwnProfileAccountSwitcher() {
 
     window.scrollTo({ top: 0, behavior: "instant" });
 }
+// =========================================================
+// PATRIODX SETTINGS — CATEGORY PAGE NAVIGATION
+// =========================================================
+
+let patriodxSettingsInitialized = false;
+
+function setupPATRIODXSettings() {
+    const account = document.getElementById("account");
+
+    if (!account) return;
+
+    if (!patriodxSettingsInitialized) {
+        const heading = account.querySelector(":scope > .section-heading");
+
+        if (!heading) return;
+
+        const originalChildren = [
+            ...account.children
+        ].filter(element => element !== heading);
+
+        const shell = document.createElement("div");
+        shell.id = "patriodxSettingsShell";
+
+        const landing = document.createElement("div");
+        landing.id = "patriodxSettingsLanding";
+
+        const pages = document.createElement("div");
+        pages.id = "patriodxSettingsPages";
+
+        shell.appendChild(heading);
+        shell.appendChild(landing);
+        shell.appendChild(pages);
+
+        account.appendChild(shell);
+
+        const categories = [
+            {
+                id: "account",
+                title: "Account",
+                description: "Email, password, profile and account access.",
+                icon: "user-round",
+                match: ["changeEmailButton", "addAccountButton", "settingsLogoutButton"]
+            },
+            {
+                id: "appearance",
+                title: "Appearance",
+                description: "Dark mode and text size.",
+                icon: "palette",
+                match: ["settingsDarkModeToggle"]
+            },
+            {
+                id: "privacy",
+                title: "Privacy",
+                description: "Control who can interact with you.",
+                icon: "shield-check",
+                match: ["accountPrivacyButton"]
+            },
+            {
+                id: "social",
+                title: "Social",
+                description: "Connections, blocked users and sharing.",
+                icon: "users",
+                match: ["followersButton"]
+            },
+            {
+                id: "stories",
+                title: "Stories",
+                description: "Story privacy and your archive.",
+                icon: "circle-play",
+                match: ["storyPrivacyButton"]
+            },
+            {
+                id: "language",
+                title: "Language & Translation",
+                description: "Choose your preferred language.",
+                icon: "languages",
+                match: ["settingsLanguageSelector"]
+            },
+            {
+                id: "notifications",
+                title: "Notifications",
+                description: "Manage notification preferences and sounds.",
+                icon: "bell",
+                match: ["notificationSettingsButton"]
+            },
+            {
+                id: "help",
+                title: "Help & Support",
+                description: "Get help or report a problem.",
+                icon: "life-buoy",
+                match: ["reportProblemButton"]
+            },
+            {
+                id: "subscription",
+                title: "Business & Subscription",
+                description: "Manage your plan, business and usage.",
+                icon: "briefcase-business",
+                match: ["proUpgradeButton", "accountProductsUsage"]
+            },
+            {
+                id: "data",
+                title: "Business Data",
+                description: "Export, import and manage your business data.",
+                icon: "database",
+                match: ["backupFileInput"]
+            },
+            {
+                id: "danger",
+                title: "Account & Data Removal",
+                description: "Manage permanent account and data removal.",
+                icon: "triangle-alert",
+                match: ["deleteAccount"]
+            }
+        ];
+
+        const pageElements = {};
+
+        categories.forEach(category => {
+            const page = document.createElement("section");
+
+            page.className = "patriodx-settings-page";
+            page.dataset.settingsPage = category.id;
+            page.hidden = true;
+
+            const pageHeader = document.createElement("div");
+            pageHeader.className = "patriodx-settings-page-header";
+
+            const back = document.createElement("button");
+            back.type = "button";
+            back.className = "patriodx-settings-back";
+            back.innerHTML =
+                '<i data-lucide="arrow-left"></i><span>Settings</span>';
+
+            back.addEventListener("click", () => {
+                history.back();
+            });
+
+            const title = document.createElement("h3");
+            title.textContent = category.title;
+
+            pageHeader.append(back, title);
+
+            const description = document.createElement("p");
+            description.className = "patriodx-settings-page-description";
+            description.textContent = category.description;
+
+            const content = document.createElement("div");
+            content.className = "patriodx-settings-page-content";
+
+            page.append(pageHeader, description, content);
+            pages.appendChild(page);
+
+            pageElements[category.id] = content;
+
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "patriodx-settings-category";
+
+            card.innerHTML = `
+                <span class="patriodx-settings-category-icon">
+                    <i data-lucide="${category.icon}"></i>
+                </span>
+                <span class="patriodx-settings-category-text">
+                    <strong>${category.title}</strong>
+                    <small>${category.description}</small>
+                </span>
+                <i data-lucide="chevron-right"
+                   class="patriodx-settings-chevron"></i>
+            `;
+
+            card.addEventListener("click", () => {
+                openPATRIODXSettingsPage(category.id);
+            });
+
+            landing.appendChild(card);
+        });
+
+        // Move existing settings content into its matching page.
+        originalChildren.forEach(element => {
+            const matchingCategory = categories.find(category =>
+                category.match.some(id =>
+                    element.id === id ||
+                    element.querySelector(`#${id}`)
+                )
+            );
+
+            const destination =
+                pageElements[matchingCategory?.id || "data"];
+
+            destination.appendChild(element);
+        });
+
+        // Remove the duplicate shortcut to the Notifications timeline.
+       const notificationShortcut = [
+    ...account.querySelectorAll(".settings-tile")
+].find(button =>
+    (button.getAttribute("onclick") || "")
+        .includes("scrollToSection('notifications')")
+);
+
+notificationShortcut?.remove();
+
+        patriodxSettingsInitialized = true;
+    }
+
+    renderPATRIODXSettingsView(
+        history.state?.settingsView || "home"
+    );
+}
+
+function renderPATRIODXSettingsView(view = "home") {
+    const landing =
+        document.getElementById("patriodxSettingsLanding");
+
+    const pages =
+        document.getElementById("patriodxSettingsPages");
+
+    if (!landing || !pages) return;
+
+    landing.hidden = view !== "home";
+
+    pages.querySelectorAll("[data-settings-page]").forEach(page => {
+        page.hidden = page.dataset.settingsPage !== view;
+    });
+
+    const heading =
+        document.querySelector("#patriodxSettingsShell > .section-heading");
+
+    if (heading) {
+        heading.hidden = view !== "home";
+    }
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+}
+
+function openPATRIODXSettingsPage(page) {
+    history.pushState(
+        {
+            ...(history.state || {}),
+            page: "account",
+            settingsView: page
+        },
+        "",
+        "#account"
+    );
+
+    renderPATRIODXSettingsView(page);
+
+    window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: "instant"
+    });
+}
+
+// Restore Settings when browser Back moves between settings pages.
+window.addEventListener("popstate", event => {
+    if (
+        window.location.hash.replace("#", "") !== "account"
+    ) {
+        return;
+    }
+
+    renderPATRIODXSettingsView(
+        event.state?.settingsView || "home"
+    );
+});
 function navigatePATRIODX(page, options = {}) {
 if (
     page !== "messaging" &&
@@ -25024,7 +25293,7 @@ if (appearance) {
 
         /* Show Settings cards */
 
-        document
+          document
             .querySelectorAll(
                 "#account .settings-card"
             )
@@ -25033,6 +25302,8 @@ if (appearance) {
                 patriodxShow(element);
 
             });
+
+        setupPATRIODXSettings();
 
     }
 
