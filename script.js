@@ -919,55 +919,49 @@ function restorePATRIODXSearchState() {
 // PATRIODX — OPEN EXISTING SEARCH FOR A HASHTAG
 // =========================================================
 function openPATRIODXHashtagSearch(tag) {
-    const panel = document.getElementById("globalSearchPanel");
-    const input = document.getElementById("globalSearchInput");
-    const results = document.getElementById("globalSearchResults");
-    const discovery = document.getElementById("patriodxSearchDiscovery");
+    const searchButton =
+        document.getElementById("headerSearchButton");
 
-    if (!panel || !input || !results) return;
+    const searchPanel =
+        document.getElementById("globalSearchPanel");
 
-    const cleanTag = String(tag || "").replace(/^#/, "").trim();
+    const searchInput =
+        document.getElementById("globalSearchInput");
 
-    if (!/^[\p{L}\p{N}_]{1,50}$/u.test(cleanTag)) return;
+    if (!searchButton || !searchPanel || !searchInput) {
+        console.error("PATRIODX: Existing Search elements not found.");
+        return;
+    }
+
+    const cleanTag = String(tag || "")
+        .replace(/^#/, "")
+        .trim();
+
+    if (!/^[\p{L}\p{N}_]{1,50}$/u.test(cleanTag)) {
+        return;
+    }
 
     const query = "#" + cleanTag;
 
-    if (window.getComputedStyle(panel).display === "none") {
-        window.patriodxSearchBackgroundScrollY = window.scrollY;
+    const searchIsOpen =
+        window.getComputedStyle(searchPanel).display !== "none";
+
+    // If Search is closed, open it through the EXISTING
+    // Search button and let its normal opener handle everything.
+    if (!searchIsOpen) {
+        window.patriodxPendingSearchQuery = query;
+        searchButton.click();
+        return;
     }
 
-    panel.style.display = "block";
-    input.value = query;
+    // If Search is already open, reuse its existing input.
+    searchInput.value = query;
 
-    if (discovery) {
-        discovery.style.display = "none";
-    }
+    searchInput.dispatchEvent(
+        new Event("input", { bubbles: true })
+    );
 
-    results.style.display = "block";
-    results.innerHTML = `
-        <div class="global-search-empty">
-            Searching for ${safe(query)}...
-        </div>
-    `;
-
-    document.documentElement.classList.add("patriodx-search-open");
-    document.body.classList.add("patriodx-search-open");
-
-    panel.scrollTop = 0;
-
-    if (typeof lucide !== "undefined") {
-        lucide.createIcons();
-    }
-
-    Promise.resolve(performGlobalSearch(query)).catch(error => {
-        console.error("PATRIODX hashtag search failed:", error);
-
-        results.innerHTML = `
-            <div class="global-search-empty">
-                Could not load hashtag results. Please try again.
-            </div>
-        `;
-    });
+    searchInput.focus({ preventScroll: true });
 }
 // =========================================================
 // PATRIODX - MOBILE SCROLL-AWARE HEADER
