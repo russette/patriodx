@@ -302,21 +302,20 @@ await loadPublicProfile(profile.id);
 // PATRIODX — GLOBAL HASHTAG CLICK HANDLER
 // =========================================================
 
-document.addEventListener("click", function(event) {
-
-    const hashtag = event.target.closest(
-        ".patriodx-hashtag-link"
+window.addEventListener("click", function(event) {
+    const hashtag = event.composedPath().find(element =>
+        element instanceof Element &&
+        element.matches(".patriodx-hashtag-link")
     );
 
     if (!hashtag) return;
 
     event.preventDefault();
     event.stopPropagation();
-    event.stopImmediatePropagation();
 
-    const tag = hashtag.dataset.hashtag;
+    const tag = hashtag.getAttribute("data-hashtag");
 
-    if (tag) {
+    if (tag && typeof openPATRIODXHashtagSearch === "function") {
         openPATRIODXHashtagSearch(tag);
     }
 
