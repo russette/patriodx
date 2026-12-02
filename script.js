@@ -4315,53 +4315,43 @@ async function startPATRIODXLive() {
 // =========================================================
 // CHANGE PASSWORD
 // =========================================================
-// =========================================================
-// CHANGE PASSWORD
-// =========================================================
-
 function changePassword() {
-
-    const modal = document.getElementById("changePasswordModal");
-
-   if (!modal) {
-    showPATRIODXToast(
-        "Password settings are unavailable right now.",
-        "error"
-    );
-    return;
-}
 
     document.getElementById("newPassword").value = "";
     document.getElementById("confirmPassword").value = "";
 
-    const message = document.getElementById("changePasswordMessage");
+    const message = document.getElementById(
+        "changePasswordMessage"
+    );
 
     if (message) {
         message.textContent = "";
         message.style.display = "none";
     }
 
-    modal.style.display = "flex";
-
-    if (typeof lucide !== "undefined") {
-        lucide.createIcons();
-    }
+    openPATRIODXSettingsDetail("change-password");
 
     setTimeout(() => {
         document.getElementById("newPassword")?.focus();
     }, 100);
 }
 
-
 function closeChangePasswordModal() {
 
-    const modal = document.getElementById("changePasswordModal");
-
-    if (!modal) {
+    if (
+        history.state?.settingsDetail === "change-password"
+    ) {
+        history.back();
         return;
     }
 
-    modal.style.display = "none";
+    const modal = document.getElementById(
+        "changePasswordModal"
+    );
+
+    if (modal) {
+        modal.style.display = "none";
+    }
 }
 
 
@@ -24964,7 +24954,6 @@ renderPATRIODXSettingsView(
     history.state?.settingsDetail || history.state?.settingsView || "home"
 );
 }
-
 function renderPATRIODXSettingsView(view = "home") {
     const landing = document.getElementById(
         "patriodxSettingsLanding"
@@ -24976,31 +24965,26 @@ function renderPATRIODXSettingsView(view = "home") {
 
     if (!landing || !pages) return;
 
-    const isDetail = [
+    const detailPages = [
         "change-email",
         "change-password"
-    ].includes(view);
+    ];
 
+    const isDetail = detailPages.includes(view);
+
+    // Show the category list only on the Settings landing page.
     landing.hidden = view !== "home";
 
+    // Show exactly one category page, or none when a detail page is open.
     pages.querySelectorAll("[data-settings-page]").forEach(page => {
-        page.hidden = page.dataset.settingsPage !==
-            (isDetail ? "account" : view);
+        page.hidden = isDetail ||
+            page.dataset.settingsPage !== view;
     });
 
-    const accountContent = pages.querySelector(
-        '[data-settings-page="account"] .patriodx-settings-page-content'
-    );
-
-    if (accountContent) {
-        [...accountContent.children].forEach(element => {
-            if (element.matches("[data-settings-detail]")) {
-                element.hidden = element.dataset.settingsDetail !== view;
-            } else {
-                element.hidden = isDetail;
-            }
-        });
-    }
+    // Show exactly one independent detail page.
+    pages.querySelectorAll("[data-settings-detail]").forEach(page => {
+        page.hidden = page.dataset.settingsDetail !== view;
+    });
 
     const heading = document.querySelector(
         "#patriodxSettingsShell > .section-heading"
@@ -25021,11 +25005,11 @@ let patriodxAccountDetailsInitialized = false;
 function setupPATRIODXAccountDetailPages() {
     if (patriodxAccountDetailsInitialized) return;
 
-    const accountPage = document.querySelector(
-        '#patriodxSettingsPages [data-settings-page="account"] .patriodx-settings-page-content'
-    );
+  const pages = document.getElementById(
+    "patriodxSettingsPages"
+);
 
-    if (!accountPage) return;
+if (!pages) return;
 
     const emailPage = document.createElement("section");
     emailPage.className = "patriodx-settings-detail";
@@ -25077,34 +25061,35 @@ function setupPATRIODXAccountDetailPages() {
             Create a new secure password for your PATRIODX account.
         </p>
 
-        <form id="patriodxChangePasswordForm" class="settings-card">
-            <label for="patriodxNewPassword">New password</label>
-            <input
-                type="password"
-                id="patriodxNewPassword"
-                minlength="8"
-                maxlength="72"
-                autocomplete="new-password"
-                required
-            >
+       <form id="patriodxChangePasswordForm" class="settings-card">
 
-            <label for="patriodxConfirmPassword">Confirm new password</label>
-            <input
-                type="password"
-                id="patriodxConfirmPassword"
-                minlength="8"
-                maxlength="72"
-                autocomplete="new-password"
-                required
-            >
+    <label for="patriodxNewPassword">New password</label>
+    <input
+        type="password"
+        id="patriodxNewPassword"
+        minlength="8"
+        maxlength="72"
+        autocomplete="new-password"
+        required
+    >
 
-            <button type="submit" class="primary-btn">
-                Update Password
-            </button>
-        </form>
-    `;
+    <label for="patriodxConfirmPassword">Confirm new password</label>
+    <input
+        type="password"
+        id="patriodxConfirmPassword"
+        minlength="8"
+        maxlength="72"
+        autocomplete="new-password"
+        required
+    >
 
-    accountPage.append(emailPage, passwordPage);
+    <button type="submit" class="primary-btn">
+        Update Password
+    </button>
+
+</form>
+`;
+pages.append(emailPage, passwordPage);
 
     emailPage.querySelector(".patriodx-settings-back")
         .addEventListener("click", () => history.back());
@@ -25112,94 +25097,57 @@ function setupPATRIODXAccountDetailPages() {
     passwordPage.querySelector(".patriodx-settings-back")
         .addEventListener("click", () => history.back());
 
-    document.getElementById("patriodxChangeEmailForm")
-        .addEventListener("submit", async event => {
-            event.preventDefault();
+   document
+    .getElementById("patriodxChangeEmailForm")
+    .addEventListener("submit", async event => {
 
-            const email = document.getElementById(
-                "patriodxNewEmail"
-            ).value.trim();
+        event.preventDefault();
 
-            if (!currentUser || !email) return;
+        if (!currentUser) {
+            showPATRIODXToast(
+                "Please log in again.",
+                "warning"
+            );
+            return;
+        }
 
-            const { error } = await supabaseClient.auth.updateUser({
-                email
+        const newEmail = document
+            .getElementById("patriodxNewEmail")
+            .value;
+
+        if (!newEmail) return;
+
+        const email = newEmail.trim();
+
+        if (!email.includes("@")) {
+            showPATRIODXToast(
+                "Please enter a valid email address.",
+                "warning"
+            );
+            return;
+        }
+
+        const { error } =
+            await supabaseClient.auth.updateUser({
+                email: email
             });
 
-            if (error) {
-                console.error("Email update error:", error);
-
-                showPATRIODXToast(
-                    error.message || "Could not update your email.",
-                    "error"
-                );
-
-                return;
-            }
+        if (error) {
+            console.error(error);
 
             showPATRIODXToast(
-                "Confirmation email sent to your new address.",
-                "success"
+                "Could not change your email. Please try again.",
+                "error"
             );
 
-            document.getElementById(
-                "patriodxChangeEmailForm"
-            ).reset();
-        });
+            return;
+        }
 
-    document.getElementById("patriodxChangePasswordForm")
-        .addEventListener("submit", async event => {
-            event.preventDefault();
-
-            const password = document.getElementById(
-                "patriodxNewPassword"
-            ).value;
-
-            const confirmation = document.getElementById(
-                "patriodxConfirmPassword"
-            ).value;
-
-            if (password.length < 8) {
-                showPATRIODXToast(
-                    "Password must contain at least 8 characters.",
-                    "warning"
-                );
-                return;
-            }
-
-            if (password !== confirmation) {
-                showPATRIODXToast(
-                    "Passwords do not match.",
-                    "warning"
-                );
-                return;
-            }
-
-            const { error } = await supabaseClient.auth.updateUser({
-                password
-            });
-
-            if (error) {
-                console.error("Password update error:", error);
-
-                showPATRIODXToast(
-                    error.message || "Could not update your password.",
-                    "error"
-                );
-
-                return;
-            }
-
-            document.getElementById(
-                "patriodxChangePasswordForm"
-            ).reset();
-
-            showPATRIODXToast(
-                "Your password has been updated successfully.",
-                "success"
-            );
-        });
-
+        showPATRIODXToast(
+            "A confirmation email has been sent to your new email address.",
+            "success"
+        );
+    });
     patriodxAccountDetailsInitialized = true;
 }
 function openPATRIODXSettingsPage(page) {
@@ -25250,7 +25198,9 @@ window.addEventListener("popstate", event => {
     }
 
     renderPATRIODXSettingsView(
-        event.state?.settingsView || "home"
+        event.state?.settingsDetail ||
+        event.state?.settingsView ||
+        "home"
     );
 });
 function navigatePATRIODX(page, options = {}) {
