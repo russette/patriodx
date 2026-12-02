@@ -204,18 +204,32 @@ function safe(value) {
         .replace(/'/g, "&#039;");
 }
 function renderClickableMentions(content) {
-    return safe(content).replace(
-        /(^|[\s(])@([A-Za-z0-9_.-]{2,30})\b/g,
-        function (match, prefix, username) {
-            return prefix +
-                `<a href="#" class="patriodx-mention-link"
-                    data-mention-username="${username}"
-                    style="color:var(--primary-color, #6366f1);
-                           font-weight:600;
-                           text-decoration:none;">
-                    @${username}</a>`;
-        }
-    );
+    return safe(content)
+        .replace(
+            /(^|[^\p{L}\p{N}_])#([\p{L}\p{N}_]{1,50})(?![\p{L}\p{N}_])/gu,
+            function (match, prefix, hashtag) {
+                return prefix +
+                    `<a href="#"
+                        class="patriodx-hashtag-link"
+                        data-hashtag="${hashtag}"
+                        style="color:var(--primary-color, #6366f1);
+                               font-weight:600;
+                               text-decoration:none;">
+                        #${hashtag}</a>`;
+            }
+        )
+        .replace(
+            /(^|[\s(])@([A-Za-z0-9_.-]{2,30})\b/g,
+            function (match, prefix, username) {
+                return prefix +
+                    `<a href="#" class="patriodx-mention-link"
+                        data-mention-username="${username}"
+                        style="color:var(--primary-color, #6366f1);
+                               font-weight:600;
+                               text-decoration:none;">
+                        @${username}</a>`;
+            }
+        );
 }
 document.addEventListener("click", async function (event) {
     const mention = event.target.closest(".patriodx-mention-link");
@@ -284,6 +298,29 @@ await loadPublicProfile(profile.id);
         );
     }
 });
+// =========================================================
+// PATRIODX — GLOBAL HASHTAG CLICK HANDLER
+// =========================================================
+
+document.addEventListener("click", function(event) {
+
+    const hashtag = event.target.closest(
+        ".patriodx-hashtag-link"
+    );
+
+    if (!hashtag) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    const tag = hashtag.dataset.hashtag;
+
+    if (tag) {
+        openPATRIODXHashtagSearch(tag);
+    }
+
+}, true);
 function todayString() {
     return new Date().toISOString().split("T")[0];
 }
@@ -812,6 +849,156 @@ function restorePATRIODXSearchState() {
         }
     });
 }
+// =========================================================
+// PATRIODX — OPEN SEARCH FOR A HASHTAG
+// =========================================================
+
+function openPATRIODXHashtagSearch(tag) {
+
+    const panel = document.getElementById(
+        "globalSearchPanel"
+    );
+
+    const input = document.getElementById(
+        "globalSearchInput"
+    );
+
+    const results = document.getElementById(
+        "globalSearchResults"
+    );
+
+    const discovery = document.getElementById(
+        "patriodxSearchDiscovery"
+    );
+
+    if (!panel || !input || !results) return;
+
+    const wasAlreadyOpen =
+        panel.style.display !== "none" &&
+        window.getComputedStyle(panel).display !== "none";
+
+    window.patriodxHashtagPreviousState = {
+        wasOpen: wasAlreadyOpen,
+        inputValue: input.value,
+        resultsHTML: results.innerHTML,
+        resultsDisplay: results.style.display,
+        discoveryDisplay: discovery?.style.display || "none",
+        panelScrollTop: panel.scrollTop,
+        backgroundScrollY: window.scrollY
+    };
+
+    if (!wasAlreadyOpen) {
+        window.patriodxSearchBackgroundScrollY =
+            window.scrollY;
+    }
+
+    history.pushState(
+        {
+            ...(history.state || {}),
+            patriodxHashtagSearch: true
+        },
+        "",
+        window.location.href
+    );
+
+    window.patriodxHashtagSearchHistoryActive = true;
+
+    panel.style.display = "block";
+
+    input.value = "#" + tag;
+
+    if (discovery) {
+        discovery.style.display = "none";
+    }
+
+    results.style.display = "block";
+    results.innerHTML = `
+        <div class="global-search-empty">
+            Searching for #${safe(tag)}...
+        </div>
+    `;
+
+    document.documentElement.classList.add(
+        "patriodx-search-open"
+    );
+
+    document.body.classList.add(
+        "patriodx-search-open"
+    );
+
+    performGlobalSearch("#" + tag);
+
+    if (typeof lucide !== "undefined") {
+        lucide.createIcons();
+    }
+}
+
+
+// Restore the exact previous screen when Back closes hashtag Search.
+window.addEventListener("popstate", function(event) {
+
+    if (!window.patriodxHashtagSearchHistoryActive) {
+        return;
+    }
+
+    window.patriodxHashtagSearchHistoryActive = false;
+
+    const previous = window.patriodxHashtagPreviousState;
+
+    const panel = document.getElementById(
+        "globalSearchPanel"
+    );
+
+    const input = document.getElementById(
+        "globalSearchInput"
+    );
+
+    const results = document.getElementById(
+        "globalSearchResults"
+    );
+
+    const discovery = document.getElementById(
+        "patriodxSearchDiscovery"
+    );
+
+    if (previous?.wasOpen) {
+
+        panel.style.display = "block";
+        input.value = previous.inputValue;
+        results.innerHTML = previous.resultsHTML;
+        results.style.display = previous.resultsDisplay;
+
+        if (discovery) {
+            discovery.style.display =
+                previous.discoveryDisplay;
+        }
+
+        panel.scrollTop = previous.panelScrollTop;
+
+    } else {
+
+        panel.style.display = "none";
+
+        document.documentElement.classList.remove(
+            "patriodx-search-open"
+        );
+
+        document.body.classList.remove(
+            "patriodx-search-open"
+        );
+
+        window.scrollTo({
+            top: previous?.backgroundScrollY || 0,
+            left: 0,
+            behavior: "instant"
+        });
+    }
+
+    window.patriodxHashtagPreviousState = null;
+
+    event.stopImmediatePropagation();
+
+});
 // =========================================================
 // PATRIODX - MOBILE SCROLL-AWARE HEADER
 // =========================================================
@@ -28059,6 +28246,139 @@ async function renderPATRIODXSearchDiscovery() {
         lucide.createIcons();
     }
 }
+// =========================================================
+// PATRIODX — SEARCH POSTS BY EXACT HASHTAG
+// =========================================================
+
+async function performPATRIODXHashtagSearch(tag, results) {
+
+    const escapedTag = tag.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+    );
+
+    const exactHashtag = new RegExp(
+        `(^|[^\\p{L}\\p{N}_])#${escapedTag}(?![\\p{L}\\p{N}_])`,
+        "iu"
+    );
+
+    const { data: posts, error } = await supabaseClient
+        .from("posts")
+        .select("*")
+        .ilike("content", `%#${tag}%`)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+    if (error) {
+        console.error("Hashtag search failed:", error);
+
+        results.innerHTML = `
+            <div class="global-search-empty">
+                Could not search this hashtag. Please try again.
+            </div>
+        `;
+
+        return;
+    }
+
+    const matchingPosts = (posts || []).filter(post =>
+        exactHashtag.test(post.content || "")
+    );
+
+    if (!matchingPosts.length) {
+        results.innerHTML = `
+            <div class="global-search-empty">
+                No posts found for #${safe(tag)}.
+            </div>
+        `;
+
+        return;
+    }
+
+    const userIds = [
+        ...new Set(matchingPosts.map(post => post.user_id))
+    ].filter(Boolean);
+
+    const { data: profiles, error: profileError } =
+        await supabaseClient
+            .from("profiles")
+            .select("id, username, display_name, avatar_url")
+            .in("id", userIds);
+
+    if (profileError) {
+        console.error("Hashtag author loading failed:", profileError);
+    }
+
+    const profileMap = new Map(
+        (profiles || []).map(profile => [
+            String(profile.id),
+            profile
+        ])
+    );
+
+    results.innerHTML = `
+        <div class="patriodx-hashtag-results-heading">
+            <strong>#${safe(tag)}</strong>
+            <span>${matchingPosts.length} posts</span>
+        </div>
+
+        ${matchingPosts.map(post => {
+
+            const profile = profileMap.get(
+                String(post.user_id)
+            );
+
+            const name =
+                profile?.display_name ||
+                profile?.username ||
+                "PATRIODX User";
+
+            const avatar = profile?.avatar_url
+                ? `<img src="${safe(profile.avatar_url)}" alt="">`
+                : `<span>${safe(name.charAt(0).toUpperCase())}</span>`;
+
+            return `
+                <article
+                    class="global-search-result patriodx-hashtag-result"
+                    data-discovery-post="${safe(post.id)}"
+                    role="button"
+                    tabindex="0"
+                >
+
+                    <span class="global-search-result-avatar">
+                        ${avatar}
+                    </span>
+
+                    <span class="global-search-result-content">
+
+                        <strong class="global-search-result-name">
+                            ${safe(name)}
+                        </strong>
+
+                        <small class="global-search-result-username">
+                            ${profile?.username
+                                ? "@" + safe(profile.username)
+                                : ""}
+                        </small>
+
+                        <span class="patriodx-hashtag-result-content">
+                            ${renderClickableMentions(post.content || "")}
+                        </span>
+
+                    </span>
+
+                </article>
+            `;
+
+        }).join("")}
+    `;
+
+    results.style.display = "block";
+
+    if (typeof lucide !== "undefined") {
+        lucide.createIcons();
+    }
+}
 async function performGlobalSearch(query) {
 
     const results =
@@ -28069,7 +28389,18 @@ async function performGlobalSearch(query) {
     if (!results || !currentUser) {
         return;
     }
+const hashtagMatch = String(query)
+    .trim()
+    .match(/^#([\p{L}\p{N}_]{1,50})$/u);
 
+if (hashtagMatch) {
+    await performPATRIODXHashtagSearch(
+        hashtagMatch[1],
+        results
+    );
+
+    return;
+}
     const cleanQuery =
         query.replace(/[%_]/g, "");
 
