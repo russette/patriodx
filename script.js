@@ -697,9 +697,10 @@ function setupNavigation() {
 
     return;
 }
-/* =========================================================
-   HEADER SEARCH
-========================================================= */
+// =========================================================
+// PATRIODX — HEADER SEARCH
+// =========================================================
+
 function setupHeaderSearch() {
     const searchButton = document.getElementById("headerSearchButton");
     const searchPanel = document.getElementById("globalSearchPanel");
@@ -709,10 +710,15 @@ function setupHeaderSearch() {
     if (!searchButton || !searchPanel || !searchInput || !closeButton) return;
 
     searchButton.addEventListener("click", async function() {
-        window.patriodxSearchBackgroundScrollY = window.scrollY;
+
+        const pendingQuery = window.patriodxPendingSearchQuery || "";
+
+        window.patriodxPendingSearchQuery = null;
+
+        lockPATRIODXSearchBackground();
 
         searchPanel.style.display = "block";
-        searchInput.value = "";
+        searchInput.value = pendingQuery;
 
         const discovery = document.getElementById("patriodxSearchDiscovery");
         const results = document.getElementById("globalSearchResults");
@@ -722,18 +728,26 @@ function setupHeaderSearch() {
             results.style.display = "none";
         }
 
-        if (discovery) discovery.style.display = "block";
-
-        document.documentElement.classList.add("patriodx-search-open");
-        document.body.classList.add("patriodx-search-open");
+        if (discovery) {
+            discovery.style.display = "block";
+        }
 
         if (typeof renderPATRIODXSearchDiscovery === "function") {
             await renderPATRIODXSearchDiscovery();
         }
 
-        // Do not autofocus: Discover must appear before Recent searches.
+        // Run the existing search after Discover finishes rendering.
+        if (pendingQuery && searchPanel.style.display !== "none") {
+            searchInput.dispatchEvent(
+                new Event("input", { bubbles: true })
+            );
 
-        if (typeof lucide !== "undefined") lucide.createIcons();
+            searchInput.focus({ preventScroll: true });
+        }
+
+        if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+        }
     });
 
     closeButton.addEventListener("click", function(event) {
@@ -751,29 +765,82 @@ function setupHeaderSearch() {
             results.innerHTML = "";
         }
 
-        if (discovery) discovery.style.display = "none";
-
-        document.documentElement.classList.remove("patriodx-search-open");
-        document.body.classList.remove("patriodx-search-open");
+        if (discovery) {
+            discovery.style.display = "none";
+        }
 
         window.patriodxSearchReturnState = null;
 
-        window.scrollTo({
-            top: window.patriodxSearchBackgroundScrollY || 0,
-            left: 0,
-            behavior: "instant"
-        });
+        unlockPATRIODXSearchBackground();
     });
 }
-setupHeaderSearch();
 
-// ================================================
-// PATRIODX — SEARCH BACKGROUND UNLOCK
-// ================================================
+setupHeaderSearch();
+// =========================================================
+// PATRIODX — PRESERVE BACKGROUND SCROLL POSITION
+// =========================================================
+
+function lockPATRIODXSearchBackground() {
+
+    const body = document.body;
+
+    if (!body) return;
+
+    if (body.dataset.searchScrollLocked === "true") return;
+
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+
+    window.patriodxSearchBackgroundScrollY = scrollY;
+
+    window.patriodxSearchBodyStyles = {
+        position: body.style.position,
+        top: body.style.top,
+        left: body.style.left,
+        right: body.style.right,
+        width: body.style.width
+    };
+
+    body.dataset.searchScrollLocked = "true";
+
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+
+    document.documentElement.classList.add("patriodx-search-open");
+    body.classList.add("patriodx-search-open");
+}
 
 function unlockPATRIODXSearchBackground() {
+
+    const body = document.body;
+
+    if (!body) return;
+
+    const scrollY = window.patriodxSearchBackgroundScrollY || 0;
+    const previousStyles = window.patriodxSearchBodyStyles;
+
     document.documentElement.classList.remove("patriodx-search-open");
-    document.body.classList.remove("patriodx-search-open");
+    body.classList.remove("patriodx-search-open");
+
+    if (previousStyles) {
+        body.style.position = previousStyles.position;
+        body.style.top = previousStyles.top;
+        body.style.left = previousStyles.left;
+        body.style.right = previousStyles.right;
+        body.style.width = previousStyles.width;
+    }
+
+    delete body.dataset.searchScrollLocked;
+
+    window.patriodxSearchBodyStyles = null;
+
+    window.scrollTo({
+        top: scrollY,
+        left: 0,
+        behavior: "instant"
+    });
 }
 
 // ================================================
@@ -852,36 +919,43 @@ function restorePATRIODXSearchState() {
 // =========================================================
 // PATRIODX — OPEN EXISTING SEARCH FOR A HASHTAG
 // =========================================================
+// =========================================================
+// PATRIODX — OPEN EXISTING SEARCH FOR A HASHTAG
+// =========================================================
 
 function openPATRIODXHashtagSearch(tag) {
 
-    const searchButton = document.getElementById(
-        "headerSearchButton"
-    );
-
-    const searchPanel = document.getElementById(
-        "globalSearchPanel"
-    );
-
-    const input = document.getElementById(
-        "globalSearchInput"
-    );
+    const searchButton = document.getElementById("headerSearchButton");
+    const searchPanel = document.getElementById("globalSearchPanel");
+    const input = document.getElementById("globalSearchInput");
 
     if (!searchPanel || !input) return;
+
+    const cleanTag = String(tag)
+        .replace(/^#/, "")
+        .trim();
+
+    if (!/^[\p{L}\p{N}_]{1,50}$/u.test(cleanTag)) return;
+
+    const query = "#" + cleanTag;
 
     const searchIsOpen =
         window.getComputedStyle(searchPanel).display !== "none";
 
-    // Use the existing Search opener.
     if (!searchIsOpen) {
 
         if (!searchButton) return;
 
+        // The existing Search opener will use this query.
+        window.patriodxPendingSearchQuery = query;
+
         searchButton.click();
+
+        return;
     }
 
-    // Use the existing Search input and input handler.
-    input.value = "#" + tag;
+    // Search is already open: reuse its existing input.
+    input.value = query;
 
     input.dispatchEvent(
         new Event("input", { bubbles: true })
