@@ -850,12 +850,16 @@ function restorePATRIODXSearchState() {
     });
 }
 // =========================================================
-// PATRIODX — OPEN SEARCH FOR A HASHTAG
+// PATRIODX — OPEN EXISTING SEARCH FOR A HASHTAG
 // =========================================================
 
 function openPATRIODXHashtagSearch(tag) {
 
-    const panel = document.getElementById(
+    const searchButton = document.getElementById(
+        "headerSearchButton"
+    );
+
+    const searchPanel = document.getElementById(
         "globalSearchPanel"
     );
 
@@ -863,142 +867,28 @@ function openPATRIODXHashtagSearch(tag) {
         "globalSearchInput"
     );
 
-    const results = document.getElementById(
-        "globalSearchResults"
-    );
+    if (!searchPanel || !input) return;
 
-    const discovery = document.getElementById(
-        "patriodxSearchDiscovery"
-    );
+    const searchIsOpen =
+        window.getComputedStyle(searchPanel).display !== "none";
 
-    if (!panel || !input || !results) return;
+    // Use the existing Search opener.
+    if (!searchIsOpen) {
 
-    const wasAlreadyOpen =
-        panel.style.display !== "none" &&
-        window.getComputedStyle(panel).display !== "none";
+        if (!searchButton) return;
 
-    window.patriodxHashtagPreviousState = {
-        wasOpen: wasAlreadyOpen,
-        inputValue: input.value,
-        resultsHTML: results.innerHTML,
-        resultsDisplay: results.style.display,
-        discoveryDisplay: discovery?.style.display || "none",
-        panelScrollTop: panel.scrollTop,
-        backgroundScrollY: window.scrollY
-    };
-
-    if (!wasAlreadyOpen) {
-        window.patriodxSearchBackgroundScrollY =
-            window.scrollY;
+        searchButton.click();
     }
 
-    history.pushState(
-        {
-            ...(history.state || {}),
-            patriodxHashtagSearch: true
-        },
-        "",
-        window.location.href
-    );
-
-    window.patriodxHashtagSearchHistoryActive = true;
-
-    panel.style.display = "block";
-
+    // Use the existing Search input and input handler.
     input.value = "#" + tag;
 
-    if (discovery) {
-        discovery.style.display = "none";
-    }
-
-    results.style.display = "block";
-    results.innerHTML = `
-        <div class="global-search-empty">
-            Searching for #${safe(tag)}...
-        </div>
-    `;
-
-    document.documentElement.classList.add(
-        "patriodx-search-open"
+    input.dispatchEvent(
+        new Event("input", { bubbles: true })
     );
 
-    document.body.classList.add(
-        "patriodx-search-open"
-    );
-
-    performGlobalSearch("#" + tag);
-
-    if (typeof lucide !== "undefined") {
-        lucide.createIcons();
-    }
+    input.focus({ preventScroll: true });
 }
-
-
-// Restore the exact previous screen when Back closes hashtag Search.
-window.addEventListener("popstate", function(event) {
-
-    if (!window.patriodxHashtagSearchHistoryActive) {
-        return;
-    }
-
-    window.patriodxHashtagSearchHistoryActive = false;
-
-    const previous = window.patriodxHashtagPreviousState;
-
-    const panel = document.getElementById(
-        "globalSearchPanel"
-    );
-
-    const input = document.getElementById(
-        "globalSearchInput"
-    );
-
-    const results = document.getElementById(
-        "globalSearchResults"
-    );
-
-    const discovery = document.getElementById(
-        "patriodxSearchDiscovery"
-    );
-
-    if (previous?.wasOpen) {
-
-        panel.style.display = "block";
-        input.value = previous.inputValue;
-        results.innerHTML = previous.resultsHTML;
-        results.style.display = previous.resultsDisplay;
-
-        if (discovery) {
-            discovery.style.display =
-                previous.discoveryDisplay;
-        }
-
-        panel.scrollTop = previous.panelScrollTop;
-
-    } else {
-
-        panel.style.display = "none";
-
-        document.documentElement.classList.remove(
-            "patriodx-search-open"
-        );
-
-        document.body.classList.remove(
-            "patriodx-search-open"
-        );
-
-        window.scrollTo({
-            top: previous?.backgroundScrollY || 0,
-            left: 0,
-            behavior: "instant"
-        });
-    }
-
-    window.patriodxHashtagPreviousState = null;
-
-    event.stopImmediatePropagation();
-
-});
 // =========================================================
 // PATRIODX - MOBILE SCROLL-AWARE HEADER
 // =========================================================
