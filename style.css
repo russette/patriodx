@@ -27943,10 +27943,6 @@ body.patriodx-search-open {
     overscroll-behavior: none !important;
 }
 
-body.patriodx-search-open {
-    touch-action: none;
-}
-
 #globalSearchPanel {
     position: fixed !important;
     inset: 0 !important;
