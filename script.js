@@ -7421,14 +7421,23 @@ async function openPATRIODXComments(postId) {
     patriodxActiveCommentPostId = postId;
     window.currentProfileViewerPostId = postId;
         // Give mobile comments their own Back step.
-    const postViewer = document.getElementById("profilePostViewer");
+   const reelsViewer = document.getElementById("patriodxReelsViewer");
 
-    if (
-        window.matchMedia("(max-width: 768px)").matches &&
-        postViewer &&
-        postViewer.getAttribute("aria-hidden") !== "true" &&
-        !window.patriodxCommentsHistoryEntryActive
-    ) {
+const postViewerOpen = Boolean(
+    postViewer &&
+    postViewer.getAttribute("aria-hidden") !== "true"
+);
+
+const reelsViewerOpen = Boolean(
+    reelsViewer &&
+    reelsViewer.getAttribute("aria-hidden") !== "true"
+);
+
+if (
+    window.matchMedia("(max-width: 768px)").matches &&
+    (postViewerOpen || reelsViewerOpen) &&
+    !window.patriodxCommentsHistoryEntryActive
+) {
         history.pushState(
             {
                 ...(history.state || {}),
@@ -26065,6 +26074,530 @@ function restoreCommentPostViewer(savedState) {
         });
     });
 }
+/* =========================================================
+   PATRIODX REELS
+========================================================= */
+
+window.patriodxReelsHistoryEntryActive = false;
+window.patriodxReelsReturnScrollY = 0;
+window.patriodxReelsActivePostId = null;
+window.patriodxReelsObserver = null;
+window.patriodxReelsSoundEnabled = false;
+window.patriodxReelsPosts = [];
+
+function closePATRIODXReels(options = {}) {
+    const viewer = document.getElementById("patriodxReelsViewer");
+
+    if (!viewer || viewer.getAttribute("aria-hidden") === "true") {
+        return;
+    }
+
+    if (
+        window.patriodxReelsHistoryEntryActive &&
+        options.fromPopState !== true
+    ) {
+        history.back();
+        return;
+    }
+
+    window.patriodxReelsHistoryEntryActive = false;
+
+    if (window.patriodxReelsObserver) {
+        window.patriodxReelsObserver.disconnect();
+        window.patriodxReelsObserver = null;
+    }
+
+    viewer.querySelectorAll("video").forEach(video => {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+    });
+
+    viewer.setAttribute("aria-hidden", "true");
+    viewer.classList.remove("is-loading");
+
+    document.body.classList.remove("patriodx-reels-open");
+
+    const track = document.getElementById("patriodxReelsTrack");
+
+    if (track) {
+        track.innerHTML = "";
+        track.scrollTop = 0;
+    }
+
+    window.patriodxReelsActivePostId = null;
+    window.patriodxReelsPosts = [];
+
+       window.scrollTo({
+        top: window.patriodxReelsReturnScrollY || 0,
+        behavior: "instant"
+    });
+
+    // Re-observe feed videos so the visible background video can resume.
+    if (typeof observePATRIODXFeedVideos === "function") {
+        observePATRIODXFeedVideos(document);
+    }
+}
+async function openPATRIODXReels(postId) {
+   if (
+    !postId ||
+    typeof supabaseClient === "undefined" ||
+    !supabaseClient
+) {
+    return;
+}
+
+    const viewer = document.getElementById("patriodxReelsViewer");
+    const track = document.getElementById("patriodxReelsTrack");
+    const loading = document.getElementById("patriodxReelsLoading");
+
+    if (!viewer || !track) {
+        console.error("PATRIODX Reels viewer elements are missing.");
+        return;
+    }
+
+    if (viewer.getAttribute("aria-hidden") === "false") {
+        return;
+    }
+
+    window.patriodxReelsReturnScrollY = window.scrollY;
+    window.patriodxReelsActivePostId = postId;
+
+    if (window.matchMedia("(max-width: 768px)").matches) {
+        history.pushState(
+            { patriodxReelsViewer: true },
+            "",
+            window.location.href
+        );
+
+        window.patriodxReelsHistoryEntryActive = true;
+    }
+
+    viewer.setAttribute("aria-hidden", "false");
+    document.body.classList.add("patriodx-reels-open");
+// Pause all background videos while Reels is active.
+document.querySelectorAll("video").forEach(video => {
+    if (!video.closest("#patriodxReelsViewer")) {
+        video.pause();
+    }
+});
+    if (loading) {
+        loading.classList.add("is-visible");
+    }
+
+    track.innerHTML = "";
+
+    try {
+        const { data: selectedPost, error: selectedError } =
+            await supabaseClient
+                .from("posts")
+                .select("*")
+                .eq("id", postId)
+                .single();
+
+        if (selectedError || !selectedPost) {
+            throw selectedError || new Error("Video post not found.");
+        }
+// Keep the existing post/comments system pointed at this Reel.
+window.currentProfileViewerPostData = selectedPost;
+window.currentProfileViewerPostId = selectedPost.id;
+        const { data: videoPosts, error: videosError } =
+            await supabaseClient
+                .from("posts")
+                .select("*")
+                .not("video_url", "is", null)
+                .order("created_at", { ascending: false })
+                .limit(100);
+
+        if (videosError) {
+            throw videosError;
+        }
+
+        let posts = (videoPosts || []).filter(post =>
+            post.video_url && post.video_url.trim() !== ""
+        );
+
+        if (!posts.some(post => String(post.id) === String(postId))) {
+            posts.unshift(selectedPost);
+        }
+
+        const userIds = [
+            ...new Set(posts.map(post => post.user_id).filter(Boolean))
+        ];
+
+        let profilesById = {};
+
+        if (userIds.length) {
+            const { data: profiles } = await supabaseClient
+                .from("profiles")
+                .select(
+                    "id, username, display_name, avatar_url, is_verified"
+                )
+                .in("id", userIds);
+
+            (profiles || []).forEach(profile => {
+                profilesById[profile.id] = profile;
+            });
+        }
+
+        window.patriodxReelsPosts = posts;
+
+        posts.forEach(post => {
+            const profile = profilesById[post.user_id] || {};
+            const username = profile.username || "patriodx_user";
+            const displayName = profile.display_name || username;
+            const avatar = profile.avatar_url ||
+                "https://placehold.co/100x100?text=User";
+
+            const item = document.createElement("article");
+            item.className = "patriodx-reel-item";
+            item.dataset.postId = post.id;
+
+            const video = document.createElement("video");
+            video.className = "patriodx-reel-video";
+            video.src = post.video_url;
+            video.playsInline = true;
+            video.loop = true;
+            video.preload = "metadata";
+            video.muted = !window.patriodxReelsSoundEnabled;
+
+            const gradient = document.createElement("div");
+            gradient.className = "patriodx-reel-gradient";
+
+            const info = document.createElement("div");
+            info.className = "patriodx-reel-info";
+
+            const creator = document.createElement("a");
+            creator.className = "patriodx-reel-creator";
+            creator.href = "#";
+            creator.dataset.profileUserId = post.user_id || "";
+
+            const avatarImage = document.createElement("img");
+            avatarImage.className = "patriodx-reel-avatar";
+            avatarImage.src = avatar;
+            avatarImage.alt = "";
+
+            const creatorDetails = document.createElement("span");
+            creatorDetails.className = "patriodx-reel-creator-details";
+
+            const usernameElement = document.createElement("span");
+            usernameElement.className = "patriodx-reel-username";
+            usernameElement.textContent = "@" + username;
+
+            const displayNameElement = document.createElement("span");
+            displayNameElement.className = "patriodx-reel-display-name";
+            displayNameElement.textContent = displayName;
+
+            creatorDetails.append(usernameElement, displayNameElement);
+            creator.append(avatarImage, creatorDetails);
+
+            const caption = document.createElement("div");
+            caption.className = "patriodx-reel-caption";
+            caption.textContent = post.content || "";
+
+            info.append(creator, caption);
+
+            const actions = document.createElement("div");
+            actions.className = "patriodx-reel-actions";
+
+            const likeButton = document.createElement("button");
+            likeButton.type = "button";
+            likeButton.className = "patriodx-reel-action social-like-button";
+            likeButton.dataset.postId = post.id;
+            likeButton.innerHTML =
+                '<i data-lucide="heart"></i><span>' +
+                (post.likes_count || post.like_count || "") +
+                '</span>';
+likeButton.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    if (typeof likeSocialPost === "function") {
+        likeSocialPost(post.id);
+    }
+});
+            const commentButton = document.createElement("button");
+            commentButton.type = "button";
+            commentButton.className = "patriodx-reel-action";
+            commentButton.innerHTML =
+                '<i data-lucide="message-circle"></i><span>Comment</span>';
+
+            commentButton.addEventListener("click", event => {
+                event.stopPropagation();
+
+                if (typeof openPATRIODXComments === "function") {
+                    openPATRIODXComments(post.id);
+                }
+            });
+
+            const repostButton = document.createElement("button");
+            repostButton.type = "button";
+            repostButton.className = "patriodx-reel-action";
+            repostButton.dataset.postRepostButton = "";
+            repostButton.dataset.postId = post.id;
+            repostButton.innerHTML =
+                '<i data-lucide="repeat-2"></i><span>Repost</span>';
+
+            repostButton.addEventListener("click", event => {
+                event.stopPropagation();
+
+                if (typeof togglePostRepost === "function") {
+                    togglePostRepost(post.id);
+                }
+            });
+
+            const shareButton = document.createElement("button");
+            shareButton.type = "button";
+            shareButton.className = "patriodx-reel-action";
+            shareButton.innerHTML =
+                '<i data-lucide="send"></i><span>Share</span>';
+
+            shareButton.addEventListener("click", event => {
+                event.stopPropagation();
+
+                if (typeof shareSocialPost === "function") {
+                    shareSocialPost(post.id);
+                }
+            });
+
+            actions.append(
+                likeButton,
+                commentButton,
+                repostButton,
+                shareButton
+            );
+
+            const soundButton = document.createElement("button");
+            soundButton.type = "button";
+            soundButton.className = "patriodx-reel-sound";
+            soundButton.setAttribute("aria-label", "Toggle sound");
+            soundButton.innerHTML = window.patriodxReelsSoundEnabled
+                ? '<i data-lucide="volume-2"></i>'
+                : '<i data-lucide="volume-x"></i>';
+
+            soundButton.addEventListener("click", event => {
+                event.stopPropagation();
+
+                window.patriodxReelsSoundEnabled =
+                    !window.patriodxReelsSoundEnabled;
+
+                track.querySelectorAll("video").forEach(videoElement => {
+                    videoElement.muted =
+                        !window.patriodxReelsSoundEnabled;
+                });
+
+                soundButton.innerHTML =
+                    window.patriodxReelsSoundEnabled
+                        ? '<i data-lucide="volume-2"></i>'
+                        : '<i data-lucide="volume-x"></i>';
+
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            });
+
+            video.addEventListener("click", event => {
+                event.stopPropagation();
+
+                if (video.paused) {
+                    video.play().catch(() => {});
+                } else {
+                    video.pause();
+                }
+            });
+
+            item.append(
+                video,
+                gradient,
+                info,
+                actions,
+                soundButton
+            );
+
+            track.appendChild(item);
+        });
+
+        if (window.lucide) {
+            window.lucide.createIcons();
+        }
+
+        const selectedIndex = posts.findIndex(
+            post => String(post.id) === String(postId)
+        );
+
+        const selectedItem = track.children[selectedIndex];
+
+        if (selectedItem) {
+            selectedItem.scrollIntoView({
+                block: "start",
+                behavior: "instant"
+            });
+        }
+
+        setupPATRIODXReelsPlayback();
+
+        if (typeof refreshPostRepostButtons === "function") {
+            refreshPostRepostButtons(posts.map(post => post.id));
+        }
+
+    } catch (error) {
+        console.error("PATRIODX Reels error:", error);
+
+        closePATRIODXReels({
+            fromPopState: true
+        });
+
+    } finally {
+        if (loading) {
+            loading.classList.remove("is-visible");
+        }
+    }
+}
+
+
+function setupPATRIODXReelsPlayback() {
+    const track = document.getElementById("patriodxReelsTrack");
+
+    if (!track) {
+        return;
+    }
+
+    if (window.patriodxReelsObserver) {
+        window.patriodxReelsObserver.disconnect();
+    }
+
+    window.patriodxReelsObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            const video = entry.target.querySelector("video");
+
+            if (!video) {
+                return;
+            }
+
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+                track.querySelectorAll("video").forEach(otherVideo => {
+                    if (otherVideo !== video) {
+                        otherVideo.pause();
+                    }
+                });
+
+                video.muted = !window.patriodxReelsSoundEnabled;
+
+                video.play().catch(() => {});
+                window.patriodxReelsActivePostId =
+                    entry.target.dataset.postId;
+
+            } else {
+                video.pause();
+            }
+        });
+    }, {
+        root: track,
+        threshold: [0.25, 0.65, 0.9]
+    });
+
+    track.querySelectorAll(".patriodx-reel-item").forEach(item => {
+        window.patriodxReelsObserver.observe(item);
+    });
+}
+
+
+/* Open Reels when the actual video is clicked. */
+
+document.addEventListener("click", event => {
+    const video = event.target.closest("video");
+
+    if (!video || video.closest("#patriodxReelsViewer")) {
+        return;
+    }
+
+    const postCard = video.closest(
+        "[data-post-view-id], [data-post-id]"
+    );
+
+    if (!postCard) {
+        return;
+    }
+
+    const postId =
+        postCard.dataset.postViewId ||
+        postCard.dataset.postId;
+
+    if (!postId) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    openPATRIODXReels(postId);
+
+}, true);
+
+
+/* Close Reels button. */
+
+document.addEventListener("click", event => {
+    if (event.target.closest("#patriodxReelsClose")) {
+        closePATRIODXReels();
+    }
+});
+
+
+/* Desktop keyboard navigation. */
+
+document.addEventListener("keydown", event => {
+    const viewer = document.getElementById("patriodxReelsViewer");
+
+    if (!viewer || viewer.getAttribute("aria-hidden") !== "false") {
+        return;
+    }
+
+    const track = document.getElementById("patriodxReelsTrack");
+
+    if (event.key === "Escape") {
+        closePATRIODXReels();
+        return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        const items = [...track.querySelectorAll(".patriodx-reel-item")];
+
+        const currentIndex = items.findIndex(item =>
+            item.dataset.postId ===
+            String(window.patriodxReelsActivePostId)
+        );
+
+        const nextItem = items[currentIndex + direction];
+
+        if (nextItem) {
+            nextItem.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    }
+});
+
+
+/* Pause background feed videos while Reels is open. */
+
+document.addEventListener("play", event => {
+    const viewer = document.getElementById("patriodxReelsViewer");
+
+    if (
+        event.target instanceof HTMLVideoElement &&
+        viewer &&
+        viewer.getAttribute("aria-hidden") === "false" &&
+        !event.target.closest("#patriodxReelsViewer")
+    ) {
+        event.target.pause();
+    }
+}, true);
 function PATRIODXMobileProfileNavigationController(event) {
 
     if (!window.matchMedia("(max-width: 768px)").matches) {
@@ -26144,7 +26677,24 @@ if (commentsOpen) {
 
     return true;
 }
-  // 2. First Back: close the post and restore its origin.
+// 2. Close Reels after comments have closed.
+const reelsViewer = document.getElementById(
+    "patriodxReelsViewer"
+);
+
+const reelsOpen = Boolean(
+    reelsViewer &&
+    reelsViewer.getAttribute("aria-hidden") !== "true"
+);
+
+if (reelsOpen) {
+    closePATRIODXReels({
+        fromPopState: true
+    });
+
+    return true;
+}
+  // 3. First Back: close the post and restore its origin.
 if (viewerOpen) {
     closeProfilePostViewer({
         restoreOrigin: true

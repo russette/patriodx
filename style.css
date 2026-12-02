@@ -30107,3 +30107,317 @@ body.dark-mode .patriodx-settings-back {
         width: 100%;
     }
 }
+/* =========================================================
+   PATRIODX REELS VIEWER
+========================================================= */
+
+.patriodx-reels-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 100500;
+    display: none;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    isolation: isolate;
+}
+
+.patriodx-reels-viewer[aria-hidden="false"] {
+    display: flex;
+}
+
+.patriodx-reels-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+}
+
+.patriodx-reels-track::-webkit-scrollbar {
+    display: none;
+}
+
+.patriodx-reel-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+    background: #000;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+
+.patriodx-reel-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+.patriodx-reel-gradient {
+    position: absolute;
+    inset: 35% 0 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.12) 35%,
+        rgba(0, 0, 0, 0.78) 100%
+    );
+}
+
+.patriodx-reels-close {
+    position: absolute;
+    top: max(18px, env(safe-area-inset-top));
+    left: 18px;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.patriodx-reels-close svg {
+    width: 25px;
+    height: 25px;
+}
+
+.patriodx-reel-info {
+    position: absolute;
+    right: 82px;
+    bottom: max(28px, env(safe-area-inset-bottom));
+    left: 16px;
+    z-index: 3;
+    min-width: 0;
+    color: #fff;
+}
+
+.patriodx-reel-creator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-bottom: 12px;
+    color: #fff;
+    text-decoration: none;
+}
+
+.patriodx-reel-avatar {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.patriodx-reel-creator-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+}
+
+.patriodx-reel-username {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.patriodx-reel-display-name {
+    overflow: hidden;
+    font-size: 12px;
+    opacity: 0.8;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.patriodx-reel-caption {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #fff;
+}
+
+.patriodx-reel-actions {
+    position: absolute;
+    right: 14px;
+    bottom: max(30px, env(safe-area-inset-bottom));
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 23px;
+}
+
+.patriodx-reel-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 48px;
+    padding: 0;
+    border: 0;
+    color: #fff;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.patriodx-reel-action svg {
+    width: 27px;
+    height: 27px;
+    stroke-width: 2;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+}
+
+.patriodx-reel-action span {
+    font-size: 11px;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.patriodx-reel-action.is-liked {
+    color: #ff3040;
+}
+
+.patriodx-reel-action.is-liked svg {
+    fill: #ff3040;
+    stroke: #ff3040;
+}
+
+.patriodx-reel-sound {
+    position: absolute;
+    top: max(18px, env(safe-area-inset-top));
+    right: 18px;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+}
+
+.patriodx-reel-sound svg {
+    width: 21px;
+    height: 21px;
+}
+
+.patriodx-reels-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.patriodx-reels-loading.is-visible {
+    display: flex;
+}
+
+.patriodx-reels-spinner {
+    width: 38px;
+    height: 38px;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: patriodxReelsSpin 0.8s linear infinite;
+}
+
+@keyframes patriodxReelsSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Desktop: centered vertical Reels player */
+
+@media (min-width: 769px) {
+    .patriodx-reels-viewer {
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.96);
+    }
+
+    .patriodx-reels-track {
+        width: min(100%, 520px);
+        margin: 0 auto;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .patriodx-reel-item {
+        width: 100%;
+    }
+
+    .patriodx-reels-close {
+        left: max(24px, calc(50% - 340px));
+    }
+
+    .patriodx-reels-viewer .patriodx-reel-actions {
+        right: max(18px, calc(50% - 320px));
+    }
+}
+
+/* Mobile: edge-to-edge vertical Reels */
+
+@media (max-width: 768px) {
+    .patriodx-reels-viewer,
+    .patriodx-reels-track,
+    .patriodx-reel-item {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        min-height: 100dvh;
+    }
+
+    .patriodx-reel-video {
+        object-fit: cover;
+    }
+
+    .patriodx-reel-info {
+        bottom: max(25px, env(safe-area-inset-bottom));
+    }
+
+    .patriodx-reel-actions {
+        right: 12px;
+        gap: 21px;
+    }
+}
+
+/* Prevent background page scrolling while Reels is open */
+
+body.patriodx-reels-open {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
