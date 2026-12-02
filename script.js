@@ -707,7 +707,11 @@ function setupHeaderSearch() {
     const closeButton = document.getElementById("closeGlobalSearch");
 
     if (!searchButton || !searchPanel || !searchInput || !closeButton) return;
-
+// Keep the existing Search panel outside the transformed header.
+// This allows position:fixed to cover the actual phone screen.
+if (searchPanel.parentElement !== document.body) {
+    document.body.appendChild(searchPanel);
+}
     searchButton.addEventListener("click", async function() {
 
         const pendingQuery = window.patriodxPendingSearchQuery || "";
@@ -928,33 +932,27 @@ function openPATRIODXHashtagSearch(tag) {
     const searchInput =
         document.getElementById("globalSearchInput");
 
-    if (!searchButton || !searchPanel || !searchInput) {
-        console.error("PATRIODX: Existing Search elements not found.");
-        return;
-    }
+    if (!searchButton || !searchPanel || !searchInput) return;
 
     const cleanTag = String(tag || "")
         .replace(/^#/, "")
         .trim();
 
-    if (!/^[\p{L}\p{N}_]{1,50}$/u.test(cleanTag)) {
-        return;
-    }
+    if (!/^[\p{L}\p{N}_]{1,50}$/u.test(cleanTag)) return;
 
     const query = "#" + cleanTag;
 
     const searchIsOpen =
         window.getComputedStyle(searchPanel).display !== "none";
 
-    // If Search is closed, open it through the EXISTING
-    // Search button and let its normal opener handle everything.
     if (!searchIsOpen) {
+        // Let the EXISTING Search button open the full-screen Search.
         window.patriodxPendingSearchQuery = query;
         searchButton.click();
         return;
     }
 
-    // If Search is already open, reuse its existing input.
+    // Reuse the existing Search input if Search is already open.
     searchInput.value = query;
 
     searchInput.dispatchEvent(
