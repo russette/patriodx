@@ -30067,3 +30067,47 @@ body.dark-mode .patriodx-settings-back {
         font-size: 20px;
     }
 }
+.patriodx-settings-detail[hidden] {
+    display: none !important;
+}
+
+.patriodx-settings-detail {
+    animation: patriodxSettingsEnter .22s ease;
+}
+
+.patriodx-settings-detail .settings-card {
+    display: grid;
+    gap: 14px;
+    padding: 22px;
+}
+
+.patriodx-settings-detail label {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.patriodx-settings-detail input {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 10px;
+    background: var(--input-bg, #fff);
+    color: var(--text-color, #172033);
+}
+
+.patriodx-settings-detail .primary-btn {
+    width: fit-content;
+    min-height: 44px;
+    padding: 11px 20px;
+}
+
+@media (max-width: 600px) {
+    .patriodx-settings-detail .settings-card {
+        padding: 16px;
+    }
+
+    .patriodx-settings-detail .primary-btn {
+        width: 100%;
+    }
+}
