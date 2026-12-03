@@ -30421,3 +30421,10 @@ body.patriodx-reels-open {
     overflow: hidden !important;
     overscroll-behavior: none;
 }
+/* Hide PATRIODX bottom navigation inside Reels */
+body.patriodx-reels-open .mobile-bottom-nav,
+body.patriodx-reels-open #mobileBottomNav,
+body.patriodx-reels-open .bottom-navigation,
+body.patriodx-reels-open .app-bottom-nav {
+    display: none !important;
+}

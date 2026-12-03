@@ -7421,7 +7421,8 @@ async function openPATRIODXComments(postId) {
     patriodxActiveCommentPostId = postId;
     window.currentProfileViewerPostId = postId;
         // Give mobile comments their own Back step.
-   const reelsViewer = document.getElementById("patriodxReelsViewer");
+    const postViewer = document.getElementById("profilePostViewer");
+    const reelsViewer = document.getElementById("patriodxReelsViewer");
 
 const postViewerOpen = Boolean(
     postViewer &&
@@ -26240,9 +26241,28 @@ window.currentProfileViewerPostId = selectedPost.id;
             });
         }
 
-        window.patriodxReelsPosts = posts;
+      window.patriodxReelsPosts = posts;
 
-        posts.forEach(post => {
+// Get real repost counts from the existing repost table.
+const repostCountsByPostId = {};
+
+const { data: reelRepostRows, error: reelRepostError } =
+    await supabaseClient
+        .from("post_reposts")
+        .select("post_id")
+        .in("post_id", posts.map(post => post.id));
+
+if (reelRepostError) {
+    console.error("Could not load Reel repost counts:", reelRepostError);
+} else {
+    (reelRepostRows || []).forEach(row => {
+        const id = String(row.post_id);
+        repostCountsByPostId[id] =
+            (repostCountsByPostId[id] || 0) + 1;
+    });
+}
+
+posts.forEach(post => {
             const profile = profilesById[post.user_id] || {};
             const username = profile.username || "patriodx_user";
             const displayName = profile.display_name || username;
@@ -26320,9 +26340,10 @@ likeButton.addEventListener("click", event => {
             const commentButton = document.createElement("button");
             commentButton.type = "button";
             commentButton.className = "patriodx-reel-action";
-            commentButton.innerHTML =
-                '<i data-lucide="message-circle"></i><span>Comment</span>';
-
+           commentButton.innerHTML =
+    '<i data-lucide="message-circle"></i><span class="social-action-count">' +
+    formatPATRIODXCount(Number(post.comments) || 0) +
+    '</span>';
             commentButton.addEventListener("click", event => {
                 event.stopPropagation();
 
@@ -26333,12 +26354,16 @@ likeButton.addEventListener("click", event => {
 
             const repostButton = document.createElement("button");
             repostButton.type = "button";
-            repostButton.className = "patriodx-reel-action";
+            repostButton.className =
+    "patriodx-reel-action social-repost-button";
             repostButton.dataset.postRepostButton = "";
             repostButton.dataset.postId = post.id;
-            repostButton.innerHTML =
-                '<i data-lucide="repeat-2"></i><span>Repost</span>';
-
+           repostButton.innerHTML =
+    '<i data-lucide="repeat-2"></i><span class="social-action-count">' +
+    formatPATRIODXCount(
+        repostCountsByPostId[String(post.id)] || 0
+    ) +
+    '</span>';
             repostButton.addEventListener("click", event => {
                 event.stopPropagation();
 
@@ -26350,8 +26375,8 @@ likeButton.addEventListener("click", event => {
             const shareButton = document.createElement("button");
             shareButton.type = "button";
             shareButton.className = "patriodx-reel-action";
-            shareButton.innerHTML =
-                '<i data-lucide="send"></i><span>Share</span>';
+shareButton.innerHTML =
+    '<i data-lucide="send"></i>';
 
             shareButton.addEventListener("click", event => {
                 event.stopPropagation();
@@ -26436,7 +26461,15 @@ likeButton.addEventListener("click", event => {
         }
 
         setupPATRIODXReelsPlayback();
+// Start the selected Reel immediately, muted for autoplay compatibility.
+const selectedVideo = selectedItem?.querySelector("video");
 
+if (selectedVideo) {
+    selectedVideo.muted = true;
+    selectedVideo.play().catch(error => {
+        console.warn("Reels autoplay was prevented:", error);
+    });
+}
         if (typeof refreshPostRepostButtons === "function") {
             refreshPostRepostButtons(posts.map(post => post.id));
         }
