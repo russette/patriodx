@@ -30428,3 +30428,77 @@ body.patriodx-reels-open .bottom-navigation,
 body.patriodx-reels-open .app-bottom-nav {
     display: none !important;
 }
+/* =========================================================
+   PATRIODX REELS — ACTION BUTTON POLISH
+   Supports Like, Comment and Repost actions.
+========================================================= */
+
+.patriodx-reels-viewer .patriodx-reel-action {
+    min-width: 52px;
+    min-height: 48px;
+    gap: 5px;
+    touch-action: manipulation;
+}
+
+.patriodx-reels-viewer .patriodx-reel-action .social-action-count,
+.patriodx-reels-viewer .patriodx-reel-action .social-repost-count {
+    display: block !important;
+    min-height: 12px;
+    font-size: 11px !important;
+    line-height: 1.2;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+.patriodx-reels-viewer .patriodx-reel-action .social-action-label {
+    display: block;
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 500;
+    color: #fff;
+    white-space: nowrap;
+}
+
+/* Active Like state — JavaScript uses .liked. */
+.patriodx-reels-viewer .social-like-button.liked {
+    color: #ff3040 !important;
+}
+
+.patriodx-reels-viewer .social-like-button.liked svg {
+    fill: #ff3040 !important;
+    stroke: #ff3040 !important;
+}
+
+/* Active Repost state. */
+.patriodx-reels-viewer .social-repost-button.is-reposted {
+    color: #34d399 !important;
+}
+
+.patriodx-reels-viewer .social-repost-button.is-reposted svg {
+    color: #34d399 !important;
+    stroke: #34d399 !important;
+}
+
+/* Keep action buttons accessible and responsive. */
+.patriodx-reels-viewer .patriodx-reel-action:focus-visible,
+.patriodx-reels-viewer .patriodx-reel-sound:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+}
+
+@media (max-width: 768px) {
+    .patriodx-reels-viewer .patriodx-reel-actions {
+        right: 12px;
+        gap: 21px;
+    }
+
+    .patriodx-reels-viewer .patriodx-reel-action svg {
+        width: 27px;
+        height: 27px;
+    }
+}
+
+/* END PATRIODX REELS ACTION BUTTON POLISH */

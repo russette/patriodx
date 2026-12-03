@@ -12583,11 +12583,12 @@ async function likeSocialPost(postId) {
             );
 
             button.title = liked ? "Unlike" : "Like";
-const label = button.querySelector("span");
 
-if (label) {
-    label.textContent = liked ? "Liked" : "Like";
-}
+            const label = button.querySelector(".social-action-label");
+
+            if (label) {
+                label.textContent = liked ? "Liked" : "Like";
+            }
             if (liked) {
                 button.classList.remove("is-animating");
 
@@ -12741,7 +12742,7 @@ async function refreshSocialPostStats(postId) {
 
         // Update Like and Comment counts inside post action buttons.
         document.querySelectorAll(
-            ".social-post-actions-bar button[data-post-id]"
+            ".social-post-actions-bar button[data-post-id], .patriodx-reel-actions button[data-post-id]"
         ).forEach(button => {
             if (String(button.dataset.postId) !== String(postId)) {
                 return;
@@ -14963,7 +14964,7 @@ async function refreshBothPostStats(postId) {
 
         // Update Like and Comment counts inside post action buttons.
         document.querySelectorAll(
-            ".social-post-actions-bar button[data-post-id]"
+            ".social-post-actions-bar button[data-post-id], .patriodx-reel-actions button[data-post-id]"
         ).forEach(button => {
             if (String(button.dataset.postId) !== String(postId)) {
                 return;
@@ -26189,26 +26190,35 @@ document.querySelectorAll("video").forEach(video => {
     track.innerHTML = "";
 
     try {
-        const { data: selectedPost, error: selectedError } =
-            await supabaseClient
+        const [
+            { data: selectedPost, error: selectedError },
+            { data: videoPosts, error: videosError }
+        ] = await Promise.all([
+            supabaseClient
                 .from("posts")
                 .select("*")
                 .eq("id", postId)
-                .single();
+                .single(),
 
-        if (selectedError || !selectedPost) {
-            throw selectedError || new Error("Video post not found.");
-        }
-// Keep the existing post/comments system pointed at this Reel.
-window.currentProfileViewerPostData = selectedPost;
-window.currentProfileViewerPostId = selectedPost.id;
-        const { data: videoPosts, error: videosError } =
-            await supabaseClient
+            supabaseClient
                 .from("posts")
                 .select("*")
                 .not("video_url", "is", null)
                 .order("created_at", { ascending: false })
-                .limit(100);
+                .limit(100)
+        ]);
+
+        if (selectedError || !selectedPost) {
+            throw selectedError || new Error("Video post not found.");
+        }
+
+        if (videosError) {
+            throw videosError;
+        }
+
+// Keep the existing post/comments system pointed at this Reel.
+window.currentProfileViewerPostData = selectedPost;
+window.currentProfileViewerPostId = selectedPost.id;
 
         if (videosError) {
             throw videosError;
@@ -26243,23 +26253,50 @@ window.currentProfileViewerPostId = selectedPost.id;
 
       window.patriodxReelsPosts = posts;
 
-// Get real repost counts from the existing repost table.
+// Load Reel repost counts and the latest reposter.
 const repostCountsByPostId = {};
+const repostByPostId = {};
 
 const { data: reelRepostRows, error: reelRepostError } =
     await supabaseClient
         .from("post_reposts")
-        .select("post_id")
-        .in("post_id", posts.map(post => post.id));
+        .select("post_id, user_id, created_at")
+        .in("post_id", posts.map(post => post.id))
+        .order("created_at", { ascending: false });
 
 if (reelRepostError) {
-    console.error("Could not load Reel repost counts:", reelRepostError);
+    console.error("Could not load Reel reposts:", reelRepostError);
 } else {
     (reelRepostRows || []).forEach(row => {
         const id = String(row.post_id);
+
         repostCountsByPostId[id] =
             (repostCountsByPostId[id] || 0) + 1;
+
+        if (row.user_id && !repostByPostId[id]) {
+            repostByPostId[id] = row.user_id;
+        }
     });
+
+    const reposterIds = [
+        ...new Set(Object.values(repostByPostId))
+    ].filter(id => !profilesById[id]);
+
+    if (reposterIds.length) {
+        const { data: reposterProfiles, error: reposterError } =
+            await supabaseClient
+                .from("profiles")
+                .select("id, username")
+                .in("id", reposterIds);
+
+        if (reposterError) {
+            console.error("Could not load reposter profiles:", reposterError);
+        } else {
+            (reposterProfiles || []).forEach(profile => {
+                profilesById[profile.id] = profile;
+            });
+        }
+    }
 }
 
 posts.forEach(post => {
@@ -26278,7 +26315,8 @@ posts.forEach(post => {
             video.src = post.video_url;
             video.playsInline = true;
             video.loop = true;
-            video.preload = "metadata";
+            video.preload =
+                String(post.id) === String(postId) ? "auto" : "none";
             video.muted = !window.patriodxReelsSoundEnabled;
 
             const gradient = document.createElement("div");
@@ -26315,6 +26353,21 @@ posts.forEach(post => {
             caption.className = "patriodx-reel-caption";
             caption.textContent = post.content || "";
 
+            const reposterId = repostByPostId[String(post.id)];
+            const reposterProfile = reposterId
+                ? profilesById[reposterId]
+                : null;
+
+            if (reposterProfile?.username) {
+                const attribution = document.createElement("div");
+                attribution.className = "patriodx-reel-repost-label";
+                attribution.textContent =
+                    "Reposted by @" +
+                    reposterProfile.username.replace(/^@/, "");
+
+                info.appendChild(attribution);
+            }
+
             info.append(creator, caption);
 
             const actions = document.createElement("div");
@@ -26325,9 +26378,13 @@ posts.forEach(post => {
             likeButton.className = "patriodx-reel-action social-like-button";
             likeButton.dataset.postId = post.id;
             likeButton.innerHTML =
-                '<i data-lucide="heart"></i><span>' +
-                (post.likes_count || post.like_count || "") +
-                '</span>';
+                '<i data-lucide="heart"></i>' +
+                '<span class="social-action-count" data-action-count="likes">' +
+                formatPATRIODXCount(
+                    Number(post.likes_count || post.like_count || 0)
+                ) +
+                '</span>' +
+                '<span class="social-action-label">Like</span>';
 likeButton.addEventListener("click", event => {
     event.preventDefault();
     event.stopPropagation();
@@ -26340,12 +26397,17 @@ likeButton.addEventListener("click", event => {
             const commentButton = document.createElement("button");
             commentButton.type = "button";
             commentButton.className = "patriodx-reel-action";
-           commentButton.innerHTML =
-    '<i data-lucide="message-circle"></i><span class="social-action-count">' +
-    formatPATRIODXCount(Number(post.comments) || 0) +
-    '</span>';
+            commentButton.dataset.postId = post.id;
+            commentButton.innerHTML =
+                '<i data-lucide="message-circle"></i>' +
+                '<span class="social-action-count" data-action-count="comments">' +
+                formatPATRIODXCount(Number(post.comments) || 0) +
+                '</span>';
+
             commentButton.addEventListener("click", event => {
+                event.preventDefault();
                 event.stopPropagation();
+                event.stopImmediatePropagation();
 
                 if (typeof openPATRIODXComments === "function") {
                     openPATRIODXComments(post.id);
@@ -26359,11 +26421,11 @@ likeButton.addEventListener("click", event => {
             repostButton.dataset.postRepostButton = "";
             repostButton.dataset.postId = post.id;
            repostButton.innerHTML =
-    '<i data-lucide="repeat-2"></i><span class="social-action-count">' +
-    formatPATRIODXCount(
-        repostCountsByPostId[String(post.id)] || 0
-    ) +
-    '</span>';
+                '<i data-lucide="repeat-2"></i><span class="social-repost-count">' +
+                formatPATRIODXCount(
+                    repostCountsByPostId[String(post.id)] || 0
+                ) +
+                '</span>';
             repostButton.addEventListener("click", event => {
                 event.stopPropagation();
 
@@ -26412,10 +26474,16 @@ shareButton.innerHTML =
                         !window.patriodxReelsSoundEnabled;
                 });
 
-                soundButton.innerHTML =
-                    window.patriodxReelsSoundEnabled
+                track.querySelectorAll(".patriodx-reel-sound").forEach(button => {
+                    button.setAttribute(
+                        "aria-pressed",
+                        String(window.patriodxReelsSoundEnabled)
+                    );
+
+                    button.innerHTML = window.patriodxReelsSoundEnabled
                         ? '<i data-lucide="volume-2"></i>'
                         : '<i data-lucide="volume-x"></i>';
+                });
 
                 if (window.lucide) {
                     window.lucide.createIcons();
@@ -26460,12 +26528,47 @@ shareButton.innerHTML =
             });
         }
 
+        const reelPostIds = posts.map(post => String(post.id));
+
+        void updateSocialLikeButtons(reelPostIds).catch(error => {
+            console.error("Could not initialize Reel Like states:", error);
+        });
+
+        void getSocialCountsBatch(reelPostIds)
+            .then(countsMap => {
+                track.querySelectorAll(
+                    ".patriodx-reel-action[data-post-id]"
+                ).forEach(button => {
+                    const counts = countsMap.get(
+                        String(button.dataset.postId)
+                    );
+
+                    if (!counts) return;
+
+                    const count = button.querySelector("[data-action-count]");
+
+                    if (!count) return;
+
+                    if (count.dataset.actionCount === "likes") {
+                        count.textContent = formatPATRIODXCount(counts.likes);
+                    }
+
+                    if (count.dataset.actionCount === "comments") {
+                        count.textContent = formatPATRIODXCount(counts.comments);
+                    }
+                });
+            })
+            .catch(error => {
+                console.error("Could not load Reel counts:", error);
+            });
+
         setupPATRIODXReelsPlayback();
+
 // Start the selected Reel immediately, muted for autoplay compatibility.
 const selectedVideo = selectedItem?.querySelector("video");
 
 if (selectedVideo) {
-    selectedVideo.muted = true;
+    selectedVideo.muted = !window.patriodxReelsSoundEnabled;
     selectedVideo.play().catch(error => {
         console.warn("Reels autoplay was prevented:", error);
     });
