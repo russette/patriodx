@@ -544,7 +544,11 @@ const business = businesses?.[0] || null;
         }
 
 loadPlan();
-
+if (
+    typeof setupPATRIODXIncomingCallListener === "function"
+) {
+    setupPATRIODXIncomingCallListener();
+}
 // Update Business & Subscription settings
 const accountBusinessName =
     document.getElementById("accountBusinessName");
@@ -7363,12 +7367,25 @@ async function openPATRIODXComments(postId) {
             if (!userId) return;
 
             event.preventDefault();
-            event.stopPropagation();
+event.stopPropagation();
 
-            const sourceComments = document.getElementById(
-                "profilePostViewerComments"
-            );
+// If these comments belong to an open Reel,
+// preserve the Reel instead of forwarding to the post viewer.
+const reelsViewer = document.getElementById(
+    "patriodxReelsViewer"
+);
 
+if (
+    reelsViewer &&
+    reelsViewer.getAttribute("aria-hidden") === "false"
+) {
+    void openPATRIODXProfileFromReel(userId);
+    return;
+}
+
+const sourceComments = document.getElementById(
+    "profilePostViewerComments"
+);
             if (!sourceComments) return;
 
             const sourceLink = Array.from(
@@ -7404,11 +7421,6 @@ async function openPATRIODXComments(postId) {
     if (commentAvatar && sourceAvatar) {
         commentAvatar.innerHTML = sourceAvatar.innerHTML;
     }
-
-    if (typeof lucide !== "undefined") {
-        lucide.createIcons();
-    }
-
     // Preserve the previous page's scroll state only on first opening.
     if (!sheet.classList.contains("is-open")) {
         window.patriodxCommentsPreviousOverflow =
@@ -7454,7 +7466,17 @@ if (
     sheet.classList.remove("is-expanded", "keyboard-open");
     sheet.classList.add("is-open");
     sheet.setAttribute("aria-hidden", "false");
-
+// Render icons only after the comments sheet is visible.
+try {
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+} catch (error) {
+    console.warn(
+        "Comments sheet opened, but icon rendering failed:",
+        error
+    );
+}
     document.body.classList.add("patriodx-comments-active");
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
@@ -7504,9 +7526,16 @@ if (loaded === false) {
             )
         );
 
-        if (typeof lucide !== "undefined") {
-            lucide.createIcons();
-        }
+        try {
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+} catch (iconError) {
+    console.warn(
+        "Comments loaded, but icon rendering failed:",
+        iconError
+    );
+}
 } catch (error) {
     // Ignore errors from an older post request.
     if (
@@ -7641,19 +7670,55 @@ function restorePATRIODXCommentScroll(container, state) {
 }
 async function refreshPATRIODXCommentsSurface(postId) {
     const commentsSheetList = document.getElementById(
-    "patriodxCommentsList"
-);
+        "patriodxCommentsList"
+    );
 
-const sheetScrollState = capturePATRIODXCommentScroll(
-    commentsSheetList
-);
-  await refreshProfilePostViewer(postId, {
-    commentsOnly: true,
-    forceRefresh: true
-});
+    // Preserve the user's current position in the comments.
+    const sheetScrollState = capturePATRIODXCommentScroll(
+        commentsSheetList
+    );
+// Consume the anchor once so a failed or later refresh
+// cannot accidentally reuse an old comment position.
+const replyAnchorId = window.patriodxCommentScrollAnchorId;
+window.patriodxCommentScrollAnchorId = null;
+    // Preserve every expanded reply thread.
+    const expandedThreadIds = new Set();
+// A newly posted reply must remain visible under its parent.
+if (replyAnchorId) {
+    expandedThreadIds.add(String(replyAnchorId));
+}
+    if (commentsSheetList) {
+        commentsSheetList
+            .querySelectorAll(
+                ".social-comment-view-replies[aria-expanded='true']"
+            )
+            .forEach(toggle => {
+                const thread = toggle.closest(
+                    ".social-comment-thread"
+                );
+
+                if (thread?.dataset.commentId) {
+                    expandedThreadIds.add(
+                        String(thread.dataset.commentId)
+                    );
+                }
+            });
+    }
+
+    // Refresh the original comments renderer.
+    const refreshed = await refreshProfilePostViewer(postId, {
+        commentsOnly: true,
+        forceRefresh: true
+    });
+
+    // Do not replace comments if this request became outdated.
+    if (refreshed === false) {
+        return;
+    }
+
     if (
-        String(patriodxActiveCommentPostId) !==
-        String(postId)
+        String(patriodxActiveCommentPostId) !== String(postId) &&
+        commentsSheetList
     ) {
         return;
     }
@@ -7668,18 +7733,61 @@ const sheetScrollState = capturePATRIODXCommentScroll(
 
     if (!source || !target) return;
 
+    // Copy the newly rendered comments into the visible sheet.
     target.replaceChildren(
         ...Array.from(source.childNodes).map(node =>
             node.cloneNode(true)
         )
     );
-restorePATRIODXCommentScroll(
-    target,
-    sheetScrollState
-);
-    if (typeof lucide !== "undefined") {
-        lucide.createIcons();
+
+    // Restore previously expanded threads, including nested ones.
+    expandedThreadIds.forEach(commentId => {
+        const thread = Array.from(
+            target.querySelectorAll(
+                ".social-comment-thread[data-comment-id]"
+            )
+        ).find(item =>
+            String(item.dataset.commentId) === commentId
+        );
+
+        if (!thread) return;
+
+        const toggle = thread.querySelector(
+            ":scope > .social-comment-view-replies"
+        );
+
+        const replies = toggle?.nextElementSibling;
+
+        if (
+            !toggle ||
+            !replies ||
+            !replies.classList.contains("social-comment-replies")
+        ) {
+            return;
+        }
+
+        replies.hidden = false;
+
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.textContent = "Hide replies";
+    });
+
+    // Restore the user's position after the new comments are rendered.
+    restorePATRIODXCommentScroll(
+        target,
+        sheetScrollState
+    );
+
+   try {
+    if (window.lucide) {
+        window.lucide.createIcons();
     }
+} catch (iconError) {
+    console.warn(
+        "Comments refreshed, but icon rendering failed:",
+        iconError
+    );
+}
 }
 // ==========================================
 // COMMENTS SHEET INTERACTIONS
@@ -16643,8 +16751,36 @@ if (chatHeader) {
                     id="patriodxChatOnlineStatus"
                     class="patriodx-chat-online-status"
                 >Offline</small>
-            </div>
+                      </div>
 
+        </div>
+
+        <div class="chat-header-call-actions">
+            <button
+                type="button"
+                class="chat-call-button"
+                data-patriodx-call="voice"
+                data-conversation-id="${safe(conversationId)}"
+                data-peer-id="${safe(otherUserId || "")}"
+                data-peer-name="${safe(title)}"
+                aria-label="Start voice call"
+                title="Voice call"
+            >
+                <i data-lucide="phone"></i>
+            </button>
+
+            <button
+                type="button"
+                class="chat-call-button"
+                data-patriodx-call="video"
+                data-conversation-id="${safe(conversationId)}"
+                data-peer-id="${safe(otherUserId || "")}"
+                data-peer-name="${safe(title)}"
+                aria-label="Start video call"
+                title="Video call"
+            >
+                <i data-lucide="video"></i>
+            </button>
         </div>
     `;
 
@@ -18065,40 +18201,244 @@ async function getPATRIODXVoiceUrl(storagePath) {
     return url;
 }
 
+function formatPATRIODXVoiceTime(seconds) {
+    if (!Number.isFinite(seconds)) return "0:00";
+
+    const value = Math.max(0, Math.floor(seconds));
+    const minutes = Math.floor(value / 60);
+    const remaining = value % 60;
+
+    return `${minutes}:${String(remaining).padStart(2, "0")}`;
+}
+
+function createPATRIODXVoicePlayer(url) {
+    const player = document.createElement("div");
+    player.className = "patriodx-voice-player";
+
+    const audio = document.createElement("audio");
+    audio.preload = "metadata";
+    audio.src = url;
+    audio.setAttribute("aria-label", "Voice message audio");
+
+    const playButton = document.createElement("button");
+    playButton.type = "button";
+    playButton.className = "patriodx-voice-play";
+    playButton.setAttribute("aria-label", "Play voice message");
+
+    const waveform = document.createElement("div");
+    waveform.className = "patriodx-voice-waveform";
+    waveform.setAttribute("role", "slider");
+    waveform.setAttribute("tabindex", "0");
+    waveform.setAttribute("aria-label", "Voice message playback position");
+    waveform.setAttribute("aria-valuemin", "0");
+    waveform.setAttribute("aria-valuemax", "100");
+    waveform.setAttribute("aria-valuenow", "0");
+
+    const bars = [];
+
+    for (let i = 0; i < 42; i++) {
+        const bar = document.createElement("span");
+        bar.className = "patriodx-voice-bar";
+
+        const height =
+            20 + Math.abs(Math.sin(i * 2.17) * 75);
+
+        bar.style.height = `${height}%`;
+
+        waveform.appendChild(bar);
+        bars.push(bar);
+    }
+
+    const time = document.createElement("span");
+    time.className = "patriodx-voice-time";
+    time.textContent = "0:00";
+
+    player.append(playButton, waveform, time, audio);
+
+    function updatePlayButton(playing) {
+        playButton.innerHTML = playing
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>';
+
+        playButton.setAttribute(
+            "aria-label",
+            playing ? "Pause voice message" : "Play voice message"
+        );
+    }
+
+    function updateProgress() {
+        const duration = audio.duration || 0;
+        const current = audio.currentTime || 0;
+
+        const progress = duration > 0
+            ? current / duration
+            : 0;
+
+        const percentage = Math.round(progress * 100);
+
+        waveform.setAttribute(
+            "aria-valuenow",
+            String(percentage)
+        );
+
+        bars.forEach((bar, index) => {
+            bar.classList.toggle(
+                "is-played",
+                index / bars.length <= progress
+            );
+        });
+
+        time.textContent = duration > 0
+            ? formatPATRIODXVoiceTime(current)
+            : "0:00";
+    }
+
+    playButton.addEventListener("click", async () => {
+        try {
+            if (audio.paused) {
+                if (
+                    window.patriodxActiveVoiceAudio &&
+                    window.patriodxActiveVoiceAudio !== audio
+                ) {
+                    window.patriodxActiveVoiceAudio.pause();
+                }
+
+                window.patriodxActiveVoiceAudio = audio;
+
+                await audio.play();
+            } else {
+                audio.pause();
+            }
+        } catch (error) {
+            console.error("Voice playback failed:", error);
+
+            showPATRIODXToast(
+                "Could not play this voice message.",
+                "error"
+            );
+        }
+    });
+
+    function seekToPointer(event) {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
+            return;
+        }
+
+        const rect = waveform.getBoundingClientRect();
+
+        const position = Math.min(
+            1,
+            Math.max(0, (event.clientX - rect.left) / rect.width)
+        );
+
+        audio.currentTime = position * audio.duration;
+        updateProgress();
+    }
+
+    waveform.addEventListener("click", seekToPointer);
+
+    waveform.addEventListener("keydown", event => {
+        if (!Number.isFinite(audio.duration)) return;
+
+        if (event.key === "ArrowRight") {
+            event.preventDefault();
+            audio.currentTime = Math.min(
+                audio.duration,
+                audio.currentTime + 5
+            );
+        }
+
+        if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            audio.currentTime = Math.max(
+                0,
+                audio.currentTime - 5
+            );
+        }
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+        time.textContent = formatPATRIODXVoiceTime(
+            audio.duration
+        );
+
+        waveform.setAttribute(
+            "aria-valuemax",
+            String(Math.round(audio.duration))
+        );
+    });
+
+    audio.addEventListener("timeupdate", updateProgress);
+
+    audio.addEventListener("play", () => {
+        updatePlayButton(true);
+    });
+
+    audio.addEventListener("pause", () => {
+        updatePlayButton(false);
+    });
+
+    audio.addEventListener("ended", () => {
+        audio.currentTime = 0;
+        updatePlayButton(false);
+        updateProgress();
+
+        if (window.patriodxActiveVoiceAudio === audio) {
+            window.patriodxActiveVoiceAudio = null;
+        }
+    });
+
+    audio.addEventListener("error", () => {
+        player.classList.add("is-unavailable");
+        time.textContent = "Unavailable";
+        playButton.disabled = true;
+    });
+
+    updatePlayButton(false);
+
+    return player;
+}
+
+
 async function attachPATRIODXVoicePlayer(row, message) {
     if (!row || !message?.attachment_url) return;
 
     const bubble = row.querySelector(".message-bubble");
     if (!bubble) return;
 
-    if (bubble.querySelector(".patriodx-voice-placeholder, .patriodx-voice-audio")) {
+    if (
+        bubble.querySelector(
+            ".patriodx-voice-placeholder, .patriodx-voice-player"
+        )
+    ) {
         return;
     }
 
     const placeholder = document.createElement("div");
-    placeholder.className = "patriodx-voice-placeholder patriodx-voice-loading";
-    placeholder.textContent = "Loading voice note…";
+
+    placeholder.className =
+        "patriodx-voice-placeholder patriodx-voice-loading";
+
+    placeholder.textContent = "Loading voice message…";
+
     bubble.insertBefore(placeholder, bubble.firstChild);
 
-    const url = await getPATRIODXVoiceUrl(message.attachment_url);
+    const url = await getPATRIODXVoiceUrl(
+        message.attachment_url
+    );
 
     if (!url || !row.isConnected || !placeholder.isConnected) {
         if (placeholder.isConnected) {
-            placeholder.textContent = "Voice note unavailable.";
+            placeholder.textContent = "Voice message unavailable.";
         }
+
         return;
     }
 
-    const audio = document.createElement("audio");
-    audio.className = "patriodx-voice-audio";
-    audio.controls = true;
-    audio.preload = "metadata";
-    audio.src = url;
-    audio.setAttribute("aria-label", "Voice message");
+    const player = createPATRIODXVoicePlayer(url);
 
-    placeholder.replaceWith(audio);
+    placeholder.replaceWith(player);
 }
-
 function setPATRIODXVoiceButtonIcon(button, recording = false) {
     if (!button) return;
 
@@ -18326,7 +18666,7 @@ window.cancelPATRIODXVoiceRecording = cancelPATRIODXVoiceRecording;
                 }
 
                 voiceButton.disabled = false;
-                voiceButton.textContent = "??";
+                setPATRIODXVoiceButtonIcon(voiceButton);
                 voiceButton.title = "Record voice note";
                 voiceButton.setAttribute("aria-label", "Record voice note");
 
@@ -18354,12 +18694,26 @@ window.cancelPATRIODXVoiceRecording = cancelPATRIODXVoiceRecording;
                 window.patriodxVoiceBlob = blob;
                 window.patriodxVoiceObjectUrl = URL.createObjectURL(blob);
 
-                panel.innerHTML =
-                    '<div class="patriodx-voice-preview">' +
-                        '<audio class="patriodx-voice-audio" controls preload="metadata" src="' +
-                            window.patriodxVoiceObjectUrl +
-                        '"></audio>' +
-                    '</div>' +
+               panel.innerHTML =
+    '<div class="patriodx-voice-preview">' +
+        '<div data-voice-preview-player></div>' +
+    '</div>' +
+    '<div class="patriodx-voice-preview-actions">' +
+        '<button type="button" data-voice-send>Send voice note</button>' +
+        '<button type="button" data-voice-cancel>Discard</button>' +
+    '</div>';
+
+const previewTarget = panel.querySelector(
+    "[data-voice-preview-player]"
+);
+
+if (previewTarget) {
+    previewTarget.replaceWith(
+        createPATRIODXVoicePlayer(
+            window.patriodxVoiceObjectUrl
+        )
+    );
+}
                     '<div class="patriodx-voice-preview-actions">' +
                         '<button type="button" data-voice-send>Send voice note</button>' +
                         '<button type="button" data-voice-cancel>Discard</button>' +
@@ -20029,7 +20383,1796 @@ if (typeof lucide !== "undefined") {
 
 window.loadPATRIODXCallHistory = loadPATRIODXCallHistory;
 
+/* =========================================================
+   PATRIODX — CALL ENGINE: START, RECEIVE AND CALL STATUS
+========================================================= */
 
+window.patriodxCallState = window.patriodxCallState || {
+    call: null,
+    statusChannel: null,
+    incomingChannel: null,
+    incomingTimer: null,
+       statusTimer: null,
+    reconnectTimer: null,
+    localStream: null,
+    remoteStream: null,
+    peerConnection: null,
+    signalingChannel: null,
+    startedAt: null,
+    durationTimer: null,
+    muted: false,
+    cameraEnabled: true
+};
+
+const patriodxCallState = window.patriodxCallState;
+
+/* =========================================================
+   PATRIODX — WEBRTC MEDIA AND PRIVATE SIGNALING
+========================================================= */
+
+function getPATRIODXCallIceServers() {
+    const configured = window.PATRIODX_WEBRTC_ICE_SERVERS;
+
+    if (Array.isArray(configured) && configured.length) {
+        return configured;
+    }
+
+    return [
+        {
+            urls: "stun:stun.l.google.com:19302"
+        }
+    ];
+}
+
+
+async function preparePATRIODXCallMedia(callType) {
+    if (patriodxCallState.localStream) {
+        return patriodxCallState.localStream;
+    }
+
+  if (!window.isSecureContext) {
+    throw new Error(
+        "Calls require a secure connection. Open PATRIODX using HTTPS or the installed app."
+    );
+}
+
+if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error(
+        "This browser does not support microphone and camera access. Try an updated browser."
+    );
+}
+    const constraints = {
+        audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+        },
+        video: callType === "video"
+            ? {
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                frameRate: { ideal: 30, max: 30 }
+            }
+            : false
+    };
+
+    const stream = await navigator.mediaDevices.getUserMedia(
+        constraints
+    );
+
+    patriodxCallState.localStream = stream;
+
+    const localVideo = document.getElementById(
+        "patriodxLocalVideo"
+    );
+
+    if (localVideo && callType === "video") {
+        localVideo.srcObject = stream;
+
+        await localVideo.play().catch(() => {});
+         document.getElementById("patriodxCallMedia")
+            ?.classList.add("has-local-video");
+    }
+
+    return stream;
+}
+function getPATRIODXCallErrorMessage(error, callType = "voice") {
+    const videoCall = callType === "video";
+
+    switch (error?.name) {
+        case "NotAllowedError":
+        case "PermissionDeniedError":
+        case "SecurityError":
+            return videoCall
+                ? "Camera or microphone access was denied. Allow both permissions in your browser settings and try again."
+                : "Microphone access was denied. Allow microphone permission in your browser settings and try again.";
+
+        case "NotFoundError":
+        case "DevicesNotFoundError":
+            return videoCall
+                ? "No suitable camera or microphone was found. Connect or enable your devices and try again."
+                : "No microphone was found. Connect or enable a microphone and try again.";
+
+        case "NotReadableError":
+        case "TrackStartError":
+            return videoCall
+                ? "Your camera or microphone may already be in use by another application. Close other apps using them and try again."
+                : "Your microphone may already be in use by another application. Close other apps using it and try again.";
+
+        case "OverconstrainedError":
+            return "Your camera or microphone does not support the requested settings.";
+
+        case "AbortError":
+            return "Access to your camera or microphone was interrupted. Please try again.";
+
+        default:
+            return error?.message ||
+                "Could not access your microphone or camera. Check your device permissions and try again.";
+    }
+}
+
+async function setupPATRIODXCallSignaling(callId) {
+    if (
+        patriodxCallState.signalingChannel &&
+        patriodxCallState.call?.id === callId
+    ) {
+        return patriodxCallState.signalingChannel;
+    }
+
+    if (patriodxCallState.signalingChannel) {
+        await supabaseClient.removeChannel(
+            patriodxCallState.signalingChannel
+        );
+
+        patriodxCallState.signalingChannel = null;
+    }
+
+    const channel = supabaseClient.channel(
+        `patriodx-call:${callId}`,
+        {
+            config: {
+                private: true,
+                broadcast: {
+                    self: false,
+                    ack: true
+                }
+            }
+        }
+    );
+
+    channel.on(
+        "broadcast",
+        { event: "webrtc-signal" },
+        async message => {
+            const signal = message?.payload || message;
+
+            if (
+                !signal ||
+                signal.callId !== callId ||
+                signal.to !== currentUser?.id ||
+                signal.from === currentUser?.id
+            ) {
+                return;
+            }
+
+            try {
+                await handlePATRIODXWebRTCSignal(signal);
+            } catch (error) {
+                console.error(
+                    "PATRIODX signaling error:",
+                    error
+                );
+
+                showPATRIODXToast(
+                    "The call connection encountered a problem.",
+                    "error"
+                );
+            }
+        }
+    );
+
+    try {
+    await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+            reject(
+                new Error("Call signaling connection timed out.")
+            );
+        }, 12000);
+
+        channel.subscribe(status => {
+            if (status === "SUBSCRIBED") {
+                clearTimeout(timeout);
+                resolve();
+            }
+
+                       if (
+                status === "CHANNEL_ERROR" ||
+                status === "TIMED_OUT" ||
+                status === "CLOSED"
+            ) {
+                clearTimeout(timeout);
+
+                reject(
+                    new Error(
+                        "Could not connect to call signaling."
+                    )
+                );
+            }
+        });
+    });
+} catch (error) {
+    try {
+        await supabaseClient.removeChannel(channel);
+    } catch (cleanupError) {
+        console.warn(
+            "Could not remove failed call signaling channel:",
+            cleanupError
+        );
+    }
+
+    throw error;
+}
+
+    patriodxCallState.signalingChannel = channel;
+
+    return channel;
+}
+
+
+async function sendPATRIODXWebRTCSignal(kind, data) {
+    const call = patriodxCallState.call;
+    const channel = patriodxCallState.signalingChannel;
+
+    if (!call || !channel || !currentUser?.id) {
+        throw new Error("Call signaling is not ready.");
+    }
+
+    const recipientId = call.outgoing
+        ? call.callee_id
+        : call.caller_id;
+
+    const result = await channel.send({
+        type: "broadcast",
+        event: "webrtc-signal",
+        payload: {
+            callId: call.id,
+            from: currentUser.id,
+            to: recipientId,
+            kind,
+            data
+        }
+    });
+
+    if (result !== "ok") {
+        throw new Error(
+            "Could not send call connection data."
+        );
+    }
+}
+
+async function playPATRIODXRemoteMedia(element) {
+    if (!element) return;
+
+    try {
+        await element.play();
+    } catch (error) {
+        console.warn(
+            "PATRIODX remote media autoplay was blocked:",
+            error
+        );
+
+        updatePATRIODXCallStatus(
+            "Tap the call screen to enable audio"
+        );
+
+        const overlay = document.querySelector(
+            ".patriodx-call-overlay"
+        );
+
+        if (!overlay || overlay.dataset.audioRetryBound === "true") {
+            return;
+        }
+
+        overlay.dataset.audioRetryBound = "true";
+
+        overlay.addEventListener("click", async () => {
+            const remoteVideo = document.getElementById(
+                "patriodxRemoteVideo"
+            );
+
+            const remoteAudio = document.getElementById(
+                "patriodxRemoteAudio"
+            );
+
+            for (const media of [remoteVideo, remoteAudio]) {
+                if (media?.srcObject) {
+                    try {
+                        await media.play();
+                    } catch (retryError) {
+                        console.warn(
+                            "PATRIODX media playback retry failed:",
+                            retryError
+                        );
+                    }
+                }
+            }
+
+            delete overlay.dataset.audioRetryBound;
+
+            if (patriodxCallState.peerConnection?.connectionState === "connected") {
+                updatePATRIODXCallStatus("Connected");
+            }
+        }, { once: true });
+    }
+}
+async function createPATRIODXPeerConnection() {
+    if (patriodxCallState.peerConnection) {
+        return patriodxCallState.peerConnection;
+    }
+
+    const stream = patriodxCallState.localStream;
+
+    if (!stream) {
+        throw new Error("Your microphone or camera is not ready.");
+    }
+
+    const peer = new RTCPeerConnection({
+        iceServers: getPATRIODXCallIceServers()
+    });
+
+    patriodxCallState.peerConnection = peer;
+    patriodxCallState.pendingIceCandidates = [];
+
+    stream.getTracks().forEach(track => {
+        peer.addTrack(track, stream);
+    });
+
+    peer.onicecandidate = event => {
+        if (!event.candidate) return;
+
+        sendPATRIODXWebRTCSignal(
+            "ice-candidate",
+            event.candidate.toJSON()
+        ).catch(error => {
+            console.error(
+                "Could not send ICE candidate:",
+                error
+            );
+        });
+    };
+
+    peer.ontrack = event => {
+        let remoteStream = event.streams?.[0];
+
+        if (!remoteStream) {
+            if (!patriodxCallState.remoteStream) {
+                patriodxCallState.remoteStream =
+                    new MediaStream();
+            }
+
+            remoteStream = patriodxCallState.remoteStream;
+
+            if (
+                !remoteStream.getTracks().some(
+                    track => track.id === event.track.id
+                )
+            ) {
+                remoteStream.addTrack(event.track);
+            }
+        }
+
+        patriodxCallState.remoteStream = remoteStream;
+
+        const callType = patriodxCallState.call?.call_type;
+
+        if (callType === "video") {
+            const remoteVideo = document.getElementById(
+                "patriodxRemoteVideo"
+            );
+
+            if (remoteVideo) {
+                remoteVideo.srcObject = remoteStream;
+               playPATRIODXRemoteMedia(remoteVideo);
+            }
+
+            document.getElementById("patriodxCallMedia")
+                ?.classList.add("has-remote-video");
+
+        } else {
+            const remoteAudio = document.getElementById(
+                "patriodxRemoteAudio"
+            );
+
+            if (remoteAudio) {
+                remoteAudio.srcObject = remoteStream;
+               playPATRIODXRemoteMedia(remoteAudio);
+            }
+        }
+
+     updatePATRIODXCallStatus(
+    peer.connectionState === "connected"
+        ? "Connected"
+        : "Connecting media…"
+);
+    };
+
+    peer.onconnectionstatechange = () => {
+        const state = peer.connectionState;
+
+if (state === "connected") {
+    updatePATRIODXCallStatus("Connected");
+    if (patriodxCallState.reconnectTimer) {
+        clearTimeout(patriodxCallState.reconnectTimer);
+        patriodxCallState.reconnectTimer = null;
+    }
+    if (!patriodxCallState.startedAt) {
+        startPATRIODXCallDuration();
+    }
+}
+
+              if (state === "disconnected" || state === "failed") {
+            updatePATRIODXCallStatus(
+                "Connection interrupted — reconnecting…"
+            );
+
+            if (patriodxCallState.reconnectTimer) {
+                clearTimeout(
+                    patriodxCallState.reconnectTimer
+                );
+            }
+
+            const interruptedCallId =
+                patriodxCallState.call?.id;
+
+            patriodxCallState.reconnectTimer = setTimeout(
+                async () => {
+                    const currentCall = patriodxCallState.call;
+
+                    if (
+                        !currentCall ||
+                        currentCall.id !== interruptedCallId ||
+                        peer.connectionState === "connected"
+                    ) {
+                        return;
+                    }
+
+                    updatePATRIODXCallStatus(
+                        "Connection lost"
+                    );
+
+                    try {
+                        await supabaseClient.rpc(
+                            "patriodx_end_call",
+                            {
+                                p_call_id: interruptedCallId
+                            }
+                        );
+                    } catch (error) {
+                        console.error(
+                            "Could not end disconnected call:",
+                            error
+                        );
+                    }
+
+                    if (
+                        patriodxCallState.call?.id ===
+                        interruptedCallId
+                    ) {
+                        await finishPATRIODXCallUI();
+                    }
+
+                    showPATRIODXToast(
+                        "The call ended because the connection could not recover.",
+                        "error"
+                    );
+                },
+                20000
+            );
+        }
+    };
+
+    return peer;
+}
+
+
+async function handlePATRIODXWebRTCSignal(signal) {
+    const peer = await createPATRIODXPeerConnection();
+
+    if (signal.kind === "offer") {
+        if (patriodxCallState.call?.outgoing) return;
+
+        await peer.setRemoteDescription(
+            new RTCSessionDescription(signal.data)
+        );
+
+        const queued =
+            patriodxCallState.pendingIceCandidates || [];
+
+        for (const candidate of queued) {
+            await peer.addIceCandidate(
+                new RTCIceCandidate(candidate)
+            );
+        }
+
+        patriodxCallState.pendingIceCandidates = [];
+
+        const answer = await peer.createAnswer();
+
+        await peer.setLocalDescription(answer);
+
+        await sendPATRIODXWebRTCSignal(
+            "answer",
+            peer.localDescription.toJSON()
+        );
+
+        return;
+    }
+
+    if (signal.kind === "answer") {
+        if (!patriodxCallState.call?.outgoing) return;
+
+        if (peer.signalingState !== "have-local-offer") {
+            return;
+        }
+
+        await peer.setRemoteDescription(
+            new RTCSessionDescription(signal.data)
+        );
+
+        const queued =
+            patriodxCallState.pendingIceCandidates || [];
+
+        for (const candidate of queued) {
+            await peer.addIceCandidate(
+                new RTCIceCandidate(candidate)
+            );
+        }
+
+        patriodxCallState.pendingIceCandidates = [];
+
+        return;
+    }
+
+    if (signal.kind === "ice-candidate") {
+        const candidate = new RTCIceCandidate(signal.data);
+
+        if (peer.remoteDescription) {
+            await peer.addIceCandidate(candidate);
+        } else {
+            patriodxCallState.pendingIceCandidates.push(
+                signal.data
+            );
+        }
+    }
+}
+
+
+async function connectPATRIODXWebRTC() {
+    const call = patriodxCallState.call;
+
+    if (!call || call.status !== "accepted") {
+        return;
+    }
+
+    await setupPATRIODXCallSignaling(call.id);
+
+    const peer = await createPATRIODXPeerConnection();
+
+    // Only the person who initiated the call creates the offer.
+    if (!call.outgoing) {
+        return;
+    }
+
+    if (peer.signalingState !== "stable") {
+        return;
+    }
+
+    const offer = await peer.createOffer();
+
+    await peer.setLocalDescription(offer);
+
+    await sendPATRIODXWebRTCSignal(
+        "offer",
+        peer.localDescription.toJSON()
+    );
+}
+/* =========================================================
+   PATRIODX — LIVE CALL MEDIA CONTROLS
+========================================================= */
+
+function togglePATRIODXCallMute(button) {
+    const stream = patriodxCallState.localStream;
+
+    if (!stream) return;
+
+    patriodxCallState.muted = !patriodxCallState.muted;
+
+    stream.getAudioTracks().forEach(track => {
+        track.enabled = !patriodxCallState.muted;
+    });
+
+    if (button) {
+        button.classList.toggle(
+            "is-active",
+            patriodxCallState.muted
+        );
+
+        button.innerHTML = patriodxCallState.muted
+            ? '<i data-lucide="mic-off"></i><span>Unmute</span>'
+            : '<i data-lucide="mic"></i><span>Mute</span>';
+
+        button.setAttribute(
+            "aria-label",
+            patriodxCallState.muted
+                ? "Unmute microphone"
+                : "Mute microphone"
+        );
+
+        if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+        }
+    }
+}
+
+
+function togglePATRIODXCallCamera(button) {
+    const track = patriodxCallState.localStream
+        ?.getVideoTracks()[0];
+
+    if (!track) return;
+
+    patriodxCallState.cameraEnabled = !track.enabled;
+    track.enabled = patriodxCallState.cameraEnabled;
+
+    if (button) {
+        button.classList.toggle(
+            "is-active",
+            !patriodxCallState.cameraEnabled
+        );
+
+        button.innerHTML = patriodxCallState.cameraEnabled
+            ? '<i data-lucide="video"></i><span>Camera off</span>'
+            : '<i data-lucide="video-off"></i><span>Camera on</span>';
+
+        button.setAttribute(
+            "aria-label",
+            patriodxCallState.cameraEnabled
+                ? "Turn camera off"
+                : "Turn camera on"
+        );
+
+        if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+        }
+    }
+}
+
+
+async function switchPATRIODXCallCamera(button) {
+    const call = patriodxCallState.call;
+    const stream = patriodxCallState.localStream;
+    const peer = patriodxCallState.peerConnection;
+
+    if (!call || call.call_type !== "video" || !stream || !peer) {
+        return;
+    }
+
+    const oldTrack = stream.getVideoTracks()[0];
+
+    if (!oldTrack) {
+        showPATRIODXToast(
+            "Your camera is not available.",
+            "error"
+        );
+        return;
+    }
+
+    const nextFacing =
+        patriodxCallState.cameraFacingMode === "environment"
+            ? "user"
+            : "environment";
+
+    try {
+        const cameraStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: {
+                    ideal: nextFacing
+                },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        });
+
+        const newTrack = cameraStream.getVideoTracks()[0];
+
+        if (!newTrack) {
+            throw new Error("No camera was found.");
+        }
+
+        newTrack.enabled = oldTrack.enabled;
+
+        const sender = peer.getSenders().find(
+            item => item.track?.kind === "video"
+        );
+
+        if (!sender) {
+            newTrack.stop();
+
+            throw new Error(
+                "The video connection is not ready."
+            );
+        }
+
+        await sender.replaceTrack(newTrack);
+
+        stream.removeTrack(oldTrack);
+        stream.addTrack(newTrack);
+
+        oldTrack.stop();
+
+        const localVideo = document.getElementById(
+            "patriodxLocalVideo"
+        );
+
+        if (localVideo) {
+            localVideo.srcObject = stream;
+            await localVideo.play().catch(() => {});
+        }
+
+        patriodxCallState.cameraFacingMode = nextFacing;
+
+    } catch (error) {
+        console.error(
+            "PATRIODX camera switch failed:",
+            error
+        );
+
+        showPATRIODXToast(
+            "Could not switch cameras on this device.",
+            "error"
+        );
+    }
+}
+
+/* =========================================================
+   END WEBRTC MEDIA AND SIGNALING
+========================================================= */
+/* ---------------------------------------------------------
+   CALL SCREEN
+--------------------------------------------------------- */
+
+function renderPATRIODXCallScreen({
+    name,
+    status,
+    callType,
+    incoming = false
+}) {
+    let overlay = document.getElementById(
+        "patriodxActiveCallOverlay"
+    );
+
+    if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "patriodxActiveCallOverlay";
+        overlay.className = "patriodx-call-overlay";
+
+        document.body.appendChild(overlay);
+    }
+
+    overlay.innerHTML = `
+        <section class="patriodx-call-card">
+
+            <div class="patriodx-call-type">
+                <i data-lucide="${
+                    callType === "video" ? "video" : "phone"
+                }"></i>
+                ${callType === "video" ? "Video call" : "Voice call"}
+            </div>
+
+            <div class="patriodx-call-avatar">
+                <i data-lucide="user-round"></i>
+            </div>
+
+            <h2>${safe(name || "PATRIODX User")}</h2>
+
+            <p
+                class="patriodx-call-status"
+                id="patriodxCallStatusText"
+            >${safe(status)}</p>
+
+                       <div
+                class="patriodx-call-media"
+                id="patriodxCallMedia"
+                data-call-type="${callType}"
+            >
+                <video
+                    id="patriodxRemoteVideo"
+                    autoplay
+                    playsinline
+                ></video>
+
+                <video
+                    id="patriodxLocalVideo"
+                    autoplay
+                    muted
+                    playsinline
+                ></video>
+
+                <audio
+                    id="patriodxRemoteAudio"
+                    autoplay
+                ></audio>
+
+                <div
+                    class="patriodx-call-audio-placeholder"
+                    id="patriodxCallAudioPlaceholder"
+                >
+                    <i data-lucide="user-round"></i>
+                    <span>Connecting audio…</span>
+                </div>
+            </div>
+
+            <div
+                class="patriodx-call-duration"
+                id="patriodxCallDuration"
+            ></div>
+
+            ${
+                incoming
+                    ? `
+                        <div class="patriodx-incoming-actions">
+
+                            <button
+                                type="button"
+                                class="patriodx-call-action accept"
+                                data-call-action="accept"
+                            >
+                                <i data-lucide="phone"></i>
+                                <span>Accept</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                class="patriodx-call-action decline"
+                                data-call-action="decline"
+                            >
+                                <i data-lucide="phone-off"></i>
+                                <span>Decline</span>
+                            </button>
+
+                        </div>
+                    `
+                                       : `
+                        <div class="patriodx-call-actions">
+
+                            <button
+                                type="button"
+                                class="patriodx-call-action"
+                                data-call-action="mute"
+                                aria-label="Mute microphone"
+                            >
+                                <i data-lucide="mic"></i>
+                                <span>Mute</span>
+                            </button>
+
+                            ${
+                                callType === "video"
+                                    ? `
+                                        <button
+                                            type="button"
+                                            class="patriodx-call-action"
+                                            data-call-action="camera"
+                                            aria-label="Turn camera off"
+                                        >
+                                            <i data-lucide="video"></i>
+                                            <span>Camera off</span>
+                                        </button>
+                                        <button
+    type="button"
+    class="patriodx-call-action"
+    data-call-action="switch-camera"
+    aria-label="Switch camera"
+>
+    <i data-lucide="switch-camera"></i>
+    <span>Switch</span>
+</button>
+                                    `
+                                    : ""
+                            }
+
+                            <button
+                                type="button"
+                                class="patriodx-call-action decline"
+                                data-call-action="hangup"
+                                aria-label="End call"
+                            >
+                                <i data-lucide="phone-off"></i>
+                                <span>End call</span>
+                            </button>
+
+                        </div>
+                    `
+            }
+
+        </section>
+    `;
+
+    if (typeof lucide !== "undefined") {
+        lucide.createIcons();
+    }
+}
+
+
+function updatePATRIODXCallStatus(status) {
+    const element = document.getElementById(
+        "patriodxCallStatusText"
+    );
+
+    if (element) {
+        element.textContent = status;
+    }
+}
+
+
+function closePATRIODXCallScreen() {
+    document.getElementById(
+        "patriodxActiveCallOverlay"
+    )?.remove();
+}
+
+
+function clearPATRIODXCallTimers() {
+        if (patriodxCallState.reconnectTimer) {
+        clearTimeout(patriodxCallState.reconnectTimer);
+        patriodxCallState.reconnectTimer = null;
+    }
+    if (patriodxCallState.incomingTimer) {
+        clearTimeout(patriodxCallState.incomingTimer);
+        patriodxCallState.incomingTimer = null;
+    }
+    if (patriodxCallState.statusTimer) {
+        clearTimeout(patriodxCallState.statusTimer);
+        patriodxCallState.statusTimer = null;
+    }
+
+    if (patriodxCallState.durationTimer) {
+        clearInterval(patriodxCallState.durationTimer);
+        patriodxCallState.durationTimer = null;
+    }
+}
+
+
+function startPATRIODXCallDuration() {
+    patriodxCallState.startedAt = Date.now();
+
+    const display = document.getElementById(
+        "patriodxCallDuration"
+    );
+
+    function update() {
+        if (!display) return;
+
+        const elapsed = Math.floor(
+            (Date.now() - patriodxCallState.startedAt) / 1000
+        );
+
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+
+        display.textContent =
+            `${minutes}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    update();
+
+    patriodxCallState.durationTimer = setInterval(
+        update,
+        1000
+    );
+}
+
+
+/* ---------------------------------------------------------
+   CALL STATUS REALTIME
+--------------------------------------------------------- */
+async function subscribePATRIODXCallStatus(callId) {
+    if (!callId) {
+        throw new Error("A call ID is required for call-status updates.");
+    }
+
+    if (patriodxCallState.statusChannel) {
+        await supabaseClient.removeChannel(
+            patriodxCallState.statusChannel
+        );
+
+        patriodxCallState.statusChannel = null;
+    }
+
+    const channel = supabaseClient
+        .channel(`patriodx-call-status:${callId}`)
+        .on(
+            "postgres_changes",
+            {
+                event: "UPDATE",
+                schema: "public",
+                table: "patriodx_calls",
+                filter: `id=eq.${callId}`
+            },
+            payload => {
+                const call = payload.new;
+
+                if (
+                    !patriodxCallState.call ||
+                    patriodxCallState.call.id !== callId
+                ) {
+                    return;
+                }
+
+                patriodxCallState.call.status = call.status;
+
+                if (call.status === "accepted") {
+                    updatePATRIODXCallStatus(
+                        "Call accepted — connecting…"
+                    );
+
+                    if (patriodxCallState.call.outgoing) {
+                        connectPATRIODXWebRTC().catch(error => {
+                            console.error(
+                                "PATRIODX WebRTC connection failed:",
+                                error
+                            );
+
+                            updatePATRIODXCallStatus(
+                                "Unable to connect"
+                            );
+                        });
+                    }
+
+                    return;
+                }
+
+                if (call.status === "declined") {
+                    showPATRIODXToast(
+                        "The call was declined.",
+                        "info"
+                    );
+
+                    finishPATRIODXCallUI();
+                    return;
+                }
+
+                if (call.status === "cancelled") {
+                    showPATRIODXToast(
+                        "The call was cancelled.",
+                        "info"
+                    );
+
+                    finishPATRIODXCallUI();
+                    return;
+                }
+
+                if (call.status === "missed") {
+                    showPATRIODXToast(
+                        "You missed a call.",
+                        "info"
+                    );
+
+                    finishPATRIODXCallUI();
+                    return;
+                }
+
+                if (call.status === "ended") {
+                    finishPATRIODXCallUI();
+                }
+            }
+        );
+
+    patriodxCallState.statusChannel = channel;
+
+    try {
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                reject(
+                    new Error(
+                        "Call-status connection timed out."
+                    )
+                );
+            }, 12000);
+
+            channel.subscribe(status => {
+                if (status === "SUBSCRIBED") {
+                    clearTimeout(timeout);
+                    resolve();
+                    return;
+                }
+
+                if (
+                    status === "CHANNEL_ERROR" ||
+                    status === "TIMED_OUT" ||
+                    status === "CLOSED"
+                ) {
+                    clearTimeout(timeout);
+
+                    reject(
+                        new Error(
+                            "Could not connect to call-status updates."
+                        )
+                    );
+                }
+            });
+        });
+    } catch (error) {
+        if (patriodxCallState.statusChannel === channel) {
+            patriodxCallState.statusChannel = null;
+        }
+
+        try {
+            await supabaseClient.removeChannel(channel);
+        } catch (cleanupError) {
+            console.warn(
+                "Could not remove failed call-status channel:",
+                cleanupError
+            );
+        }
+
+        throw error;
+    }
+
+    return channel;
+}
+/* ---------------------------------------------------------
+   FINISH CALL UI
+--------------------------------------------------------- */
+
+async function finishPATRIODXCallUI() {
+    clearPATRIODXCallTimers();
+// Close the WebRTC connection.
+if (patriodxCallState.peerConnection) {
+    patriodxCallState.peerConnection.ontrack = null;
+    patriodxCallState.peerConnection.onicecandidate = null;
+    patriodxCallState.peerConnection.close();
+    patriodxCallState.peerConnection = null;
+}
+
+// Stop the microphone and camera.
+if (patriodxCallState.localStream) {
+    patriodxCallState.localStream
+        .getTracks()
+        .forEach(track => track.stop());
+
+    patriodxCallState.localStream = null;
+}
+
+// Release remote media.
+patriodxCallState.remoteStream = null;
+
+const remoteVideo = document.getElementById(
+    "patriodxRemoteVideo"
+);
+
+if (remoteVideo) {
+    remoteVideo.srcObject = null;
+}
+
+const remoteAudio = document.getElementById(
+    "patriodxRemoteAudio"
+);
+
+if (remoteAudio) {
+    remoteAudio.srcObject = null;
+}
+
+// Remove the private signaling channel.
+if (patriodxCallState.signalingChannel) {
+    await supabaseClient.removeChannel(
+        patriodxCallState.signalingChannel
+    );
+
+    patriodxCallState.signalingChannel = null;
+}
+
+patriodxCallState.pendingIceCandidates = [];
+patriodxCallState.muted = false;
+patriodxCallState.cameraEnabled = true;
+patriodxCallState.cameraFacingMode = "user";
+    if (patriodxCallState.statusChannel) {
+        await supabaseClient.removeChannel(
+            patriodxCallState.statusChannel
+        );
+
+        patriodxCallState.statusChannel = null;
+    }
+
+    closePATRIODXCallScreen();
+
+    patriodxCallState.call = null;
+    patriodxCallState.startedAt = null;
+
+    if (
+        typeof loadPATRIODXCallHistory === "function"
+    ) {
+        loadPATRIODXCallHistory();
+    }
+}
+
+
+/* ---------------------------------------------------------
+   START OUTGOING CALL
+--------------------------------------------------------- */
+
+async function startPATRIODXCall(
+    conversationId,
+    calleeId,
+    callType,
+    peerName
+) {
+    if (!currentUser?.id) {
+        showPATRIODXToast(
+            "Please sign in before making a call.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (!conversationId || !calleeId) {
+        showPATRIODXToast(
+            "The conversation recipient could not be identified.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (patriodxCallState.call) {
+        showPATRIODXToast(
+            "You already have an active call.",
+            "info"
+        );
+
+        return;
+    }
+
+       try {
+        // Request microphone and camera before creating the call.
+        await preparePATRIODXCallMedia(callType);
+
+        const { data: callId, error } =
+            await supabaseClient.rpc(
+                "patriodx_start_call",
+                {
+                    p_conversation_id: conversationId,
+                    p_callee_id: calleeId,
+                    p_call_type: callType
+                }
+            );
+
+        if (error) throw error;
+
+        patriodxCallState.call = {
+            id: callId,
+            conversation_id: conversationId,
+            caller_id: currentUser.id,
+            callee_id: calleeId,
+            call_type: callType,
+            peer_name: peerName,
+            status: "ringing",
+            outgoing: true
+        };
+
+              renderPATRIODXCallScreen({
+            name: peerName,
+            status: "Calling…",
+            callType
+        });
+
+        // Attach the caller's camera preview after rendering.
+        const localVideo = document.getElementById(
+            "patriodxLocalVideo"
+        );
+
+        if (localVideo && patriodxCallState.localStream) {
+            localVideo.srcObject = patriodxCallState.localStream;
+
+            localVideo.play().catch(error => {
+                console.warn(
+                    "Local camera preview could not autoplay:",
+                    error
+                );
+            });
+        }
+
+        await subscribePATRIODXCallStatus(callId);
+
+        // The recipient has 45 seconds to answer.
+        patriodxCallState.statusTimer = setTimeout(
+            async () => {
+                if (
+                    patriodxCallState.call?.id !== callId ||
+                    patriodxCallState.call.status !== "ringing"
+                ) {
+                    return;
+                }
+
+                try {
+                    await supabaseClient.rpc(
+                        "patriodx_cancel_call",
+                        {
+                            p_call_id: callId
+                        }
+                    );
+                } catch (error) {
+                    console.error(
+                        "Could not cancel unanswered call:",
+                        error
+                    );
+                }
+            },
+            45000
+        );
+
+       } catch (error) {
+        console.error(
+            "PATRIODX outgoing call error:",
+            error
+        );
+
+        const failedCall = patriodxCallState.call;
+
+        // Cancel the database call if it was created but is still ringing.
+        if (
+            failedCall?.outgoing &&
+            failedCall.status === "ringing"
+        ) {
+            try {
+                const { error: cancelError } =
+                    await supabaseClient.rpc(
+                        "patriodx_cancel_call",
+                        {
+                            p_call_id: failedCall.id
+                        }
+                    );
+
+                if (cancelError) throw cancelError;
+            } catch (cancelError) {
+                console.error(
+                    "Could not cancel failed outgoing call:",
+                    cancelError
+                );
+            }
+        }
+
+        // Close the call screen and release call resources.
+        if (
+            failedCall &&
+            patriodxCallState.call?.id === failedCall.id
+        ) {
+            try {
+                await finishPATRIODXCallUI();
+            } catch (cleanupError) {
+                console.error(
+                    "Outgoing call cleanup failed:",
+                    cleanupError
+                );
+            }
+        } else if (patriodxCallState.localStream) {
+            patriodxCallState.localStream
+                .getTracks()
+                .forEach(track => track.stop());
+
+            patriodxCallState.localStream = null;
+        }
+
+        showPATRIODXToast(
+            getPATRIODXCallErrorMessage(error, callType),
+            "error"
+        );
+    }
+}
+
+
+/* ---------------------------------------------------------
+   RECEIVE INCOMING CALL
+--------------------------------------------------------- */
+
+async function showPATRIODXIncomingCall(call) {
+    if (!call || !currentUser?.id) return;
+
+    if (patriodxCallState.call) {
+        return;
+    }
+
+    const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("display_name, username")
+        .eq("id", call.caller_id)
+        .maybeSingle();
+
+    if (error) {
+        console.error(
+            "Could not load incoming caller:",
+            error
+        );
+    }
+
+    const peerName =
+        profile?.display_name ||
+        profile?.username ||
+        "PATRIODX User";
+
+    patriodxCallState.call = {
+        id: call.id,
+        conversation_id: call.conversation_id,
+        caller_id: call.caller_id,
+        callee_id: call.callee_id,
+        call_type: call.call_type,
+        peer_name: peerName,
+        status: "ringing",
+        outgoing: false
+    };
+
+    renderPATRIODXCallScreen({
+        name: peerName,
+        status: "Incoming call…",
+        callType: call.call_type,
+        incoming: true
+    });
+
+    await subscribePATRIODXCallStatus(call.id);
+
+    patriodxCallState.incomingTimer = setTimeout(
+        async () => {
+            if (
+                patriodxCallState.call?.id !== call.id ||
+                patriodxCallState.call.status !== "ringing"
+            ) {
+                return;
+            }
+
+            try {
+                await supabaseClient.rpc(
+                    "patriodx_mark_call_missed",
+                    {
+                        p_call_id: call.id
+                    }
+                );
+            } catch (error) {
+                console.error(
+                    "Could not mark call as missed:",
+                    error
+                );
+            }
+        },
+        45000
+    );
+}
+
+
+/* ---------------------------------------------------------
+   INCOMING CALL LISTENER
+--------------------------------------------------------- */
+
+async function setupPATRIODXIncomingCallListener() {
+    if (!currentUser?.id) return;
+
+    if (patriodxCallState.incomingChannel) {
+        await supabaseClient.removeChannel(
+            patriodxCallState.incomingChannel
+        );
+
+        patriodxCallState.incomingChannel = null;
+    }
+
+    const channel = supabaseClient
+        .channel(`patriodx-incoming-calls:${currentUser.id}`)
+        .on(
+            "postgres_changes",
+            {
+                event: "INSERT",
+                schema: "public",
+                table: "patriodx_calls",
+                filter: `callee_id=eq.${currentUser.id}`
+            },
+            payload => {
+                if (payload.new?.status === "ringing") {
+                    showPATRIODXIncomingCall(
+                        payload.new
+                    );
+                }
+            }
+        )
+        .subscribe(status => {
+            if (
+                status === "CHANNEL_ERROR" ||
+                status === "TIMED_OUT"
+            ) {
+                console.error(
+                    "PATRIODX incoming call listener:",
+                    status
+                );
+            }
+        });
+
+    patriodxCallState.incomingChannel = channel;
+}
+
+
+/* ---------------------------------------------------------
+   ACCEPT, DECLINE AND END CALL
+--------------------------------------------------------- */
+
+async function respondPATRIODXCall(action) {
+    const call = patriodxCallState.call;
+
+    if (!call) return;
+
+    try {
+       if (action === "accept" || action === "decline") {
+
+    // Prepare microphone, camera and signaling BEFORE accepting.
+    if (action === "accept") {
+        try {
+            await preparePATRIODXCallMedia(call.call_type);
+
+            await setupPATRIODXCallSignaling(call.id);
+
+            await createPATRIODXPeerConnection();
+
+               } catch (mediaError) {
+            console.error(
+                "PATRIODX call media preparation failed:",
+                mediaError
+            );
+
+            // Close any partially created WebRTC connection.
+            if (patriodxCallState.peerConnection) {
+                patriodxCallState.peerConnection.close();
+                patriodxCallState.peerConnection = null;
+            }
+
+            // Stop microphone and camera tracks.
+            if (patriodxCallState.localStream) {
+                patriodxCallState.localStream
+                    .getTracks()
+                    .forEach(track => track.stop());
+
+                patriodxCallState.localStream = null;
+            }
+
+            // Remove the private signaling channel.
+            if (patriodxCallState.signalingChannel) {
+                await supabaseClient.removeChannel(
+                    patriodxCallState.signalingChannel
+                );
+
+                patriodxCallState.signalingChannel = null;
+            }
+
+            patriodxCallState.pendingIceCandidates = [];
+            patriodxCallState.remoteStream = null;
+
+            showPATRIODXToast(
+                getPATRIODXCallErrorMessage(
+                    mediaError,
+                    call.call_type
+                ),
+                "error"
+            );
+
+            return;
+        }
+    }
+
+    const { error } = await supabaseClient.rpc(
+        "patriodx_respond_to_call",
+        {
+            p_call_id: call.id,
+            p_action: action
+        }
+    );
+
+    if (error) throw error;
+
+            if (action === "decline") {
+                await finishPATRIODXCallUI();
+                return;
+            }
+
+            clearPATRIODXCallTimers();
+
+            call.status = "accepted";
+
+                     renderPATRIODXCallScreen({
+                name: call.peer_name,
+                status: "Connecting…",
+                callType: call.call_type
+            });
+
+            // Attach the recipient's camera after rendering the call screen.
+            const localVideo = document.getElementById(
+                "patriodxLocalVideo"
+            );
+
+            if (localVideo && patriodxCallState.localStream) {
+                localVideo.srcObject = patriodxCallState.localStream;
+
+                localVideo.play().catch(error => {
+                    console.warn(
+                        "Recipient camera preview could not autoplay:",
+                        error
+                    );
+                });
+            }
+
+            await subscribePATRIODXCallStatus(call.id);
+
+return;
+        }
+
+        if (action === "hangup") {
+            if (call.status === "ringing" && call.outgoing) {
+                const { error } = await supabaseClient.rpc(
+                    "patriodx_cancel_call",
+                    {
+                        p_call_id: call.id
+                    }
+                );
+
+                if (error) throw error;
+
+            } else if (call.status === "ringing") {
+                const { error } = await supabaseClient.rpc(
+                    "patriodx_respond_to_call",
+                    {
+                        p_call_id: call.id,
+                        p_action: "decline"
+                    }
+                );
+
+                if (error) throw error;
+
+            } else if (call.status === "accepted") {
+                const { error } = await supabaseClient.rpc(
+                    "patriodx_end_call",
+                    {
+                        p_call_id: call.id
+                    }
+                );
+
+                if (error) throw error;
+            }
+
+            await finishPATRIODXCallUI();
+        }
+
+    } catch (error) {
+        console.error(
+            "PATRIODX call action failed:",
+            error
+        );
+
+        // Clean up resources if accepting the incoming call failed.
+        if (action === "accept") {
+            if (call.status === "accepted") {
+                // The call was accepted, but a later setup step failed.
+                try {
+                    await supabaseClient.rpc(
+                        "patriodx_end_call",
+                        { p_call_id: call.id }
+                    );
+                } catch (endError) {
+                    console.error(
+                        "Could not end failed incoming call:",
+                        endError
+                    );
+                }
+
+                try {
+                    await finishPATRIODXCallUI();
+                } catch (cleanupError) {
+                    console.error(
+                        "Incoming call cleanup failed:",
+                        cleanupError
+                    );
+                }
+            } else {
+                // The call is still ringing; release partially prepared media.
+                if (patriodxCallState.peerConnection) {
+                    patriodxCallState.peerConnection.close();
+                    patriodxCallState.peerConnection = null;
+                }
+
+                if (patriodxCallState.localStream) {
+                    patriodxCallState.localStream
+                        .getTracks()
+                        .forEach(track => track.stop());
+
+                    patriodxCallState.localStream = null;
+                }
+
+                if (patriodxCallState.signalingChannel) {
+                    try {
+                        await supabaseClient.removeChannel(
+                            patriodxCallState.signalingChannel
+                        );
+                    } catch (channelError) {
+                        console.warn(
+                            "Could not remove call signaling channel:",
+                            channelError
+                        );
+                    }
+
+                    patriodxCallState.signalingChannel = null;
+                }
+
+                patriodxCallState.pendingIceCandidates = [];
+                patriodxCallState.remoteStream = null;
+            }
+        }
+
+        showPATRIODXToast(
+            error.message || "Could not complete that call action.",
+            "error"
+        );
+    }
+}
+
+
+/* ---------------------------------------------------------
+   CALL BUTTONS
+--------------------------------------------------------- */
+
+document.addEventListener("click", async event => {
+    const startButton = event.target.closest(
+        "[data-patriodx-call]"
+    );
+
+    if (startButton) {
+        event.preventDefault();
+
+        await startPATRIODXCall(
+            startButton.dataset.conversationId,
+            startButton.dataset.peerId,
+            startButton.dataset.patriodxCall,
+            startButton.dataset.peerName
+        );
+
+        return;
+    }
+
+    const actionButton = event.target.closest(
+        "[data-call-action]"
+    );
+
+   if (actionButton) {
+    event.preventDefault();
+
+    const action = actionButton.dataset.callAction;
+
+    if (action === "mute") {
+        togglePATRIODXCallMute(actionButton);
+        return;
+    }
+
+    if (action === "camera") {
+        togglePATRIODXCallCamera(actionButton);
+        return;
+    }
+
+    if (action === "switch-camera") {
+        await switchPATRIODXCallCamera(actionButton);
+        return;
+    }
+
+    await respondPATRIODXCall(action);
+}
+});
+
+
+/* =========================================================
+   END PATRIODX CALL ENGINE — INITIAL CALL STATE LAYER
+========================================================= */
 /* =========================================================
    CALLS PAGE NAVIGATION
 ========================================================= */
@@ -27037,51 +29180,9 @@ window.currentProfileViewerPostId = selectedPost.id;
 
       window.patriodxReelsPosts = posts;
 
-// Load Reel repost counts and the latest reposter.
+// Repost metadata loads after the Reel cards are displayed.
 const repostCountsByPostId = {};
 const repostByPostId = {};
-
-const { data: reelRepostRows, error: reelRepostError } =
-    await supabaseClient
-        .from("post_reposts")
-        .select("post_id, user_id, created_at")
-        .in("post_id", posts.map(post => post.id))
-        .order("created_at", { ascending: false });
-
-if (reelRepostError) {
-    console.error("Could not load Reel reposts:", reelRepostError);
-} else {
-    (reelRepostRows || []).forEach(row => {
-        const id = String(row.post_id);
-
-        repostCountsByPostId[id] =
-            (repostCountsByPostId[id] || 0) + 1;
-
-        if (row.user_id && !repostByPostId[id]) {
-            repostByPostId[id] = row.user_id;
-        }
-    });
-
-    const reposterIds = [
-        ...new Set(Object.values(repostByPostId))
-    ].filter(id => !profilesById[id]);
-
-    if (reposterIds.length) {
-        const { data: reposterProfiles, error: reposterError } =
-            await supabaseClient
-                .from("profiles")
-                .select("id, username")
-                .in("id", reposterIds);
-
-        if (reposterError) {
-            console.error("Could not load reposter profiles:", reposterError);
-        } else {
-            (reposterProfiles || []).forEach(profile => {
-                profilesById[profile.id] = profile;
-            });
-        }
-    }
-}
 
 posts.forEach(post => {
             const profile = profilesById[post.user_id] || {};
@@ -27132,27 +29233,22 @@ posts.forEach(post => {
 
             creatorDetails.append(usernameElement, displayNameElement);
             creator.append(avatarImage, creatorDetails);
+creator.addEventListener("click", async event => {
+    event.preventDefault();
+    event.stopPropagation();
 
+    await openPATRIODXProfileFromReel(post.user_id);
+});
             const caption = document.createElement("div");
             caption.className = "patriodx-reel-caption";
             caption.textContent = post.content || "";
 
-            const reposterId = repostByPostId[String(post.id)];
-            const reposterProfile = reposterId
-                ? profilesById[reposterId]
-                : null;
+           const attribution = document.createElement("div");
+attribution.className = "patriodx-reel-repost-label";
+attribution.dataset.repostAttribution = "";
+attribution.hidden = true;
 
-            if (reposterProfile?.username) {
-                const attribution = document.createElement("div");
-                attribution.className = "patriodx-reel-repost-label";
-                attribution.textContent =
-                    "Reposted by @" +
-                    reposterProfile.username.replace(/^@/, "");
-
-                info.appendChild(attribution);
-            }
-
-            info.append(creator, caption);
+info.append(attribution, creator, caption);
 
             const actions = document.createElement("div");
             actions.className = "patriodx-reel-actions";
@@ -27360,7 +29456,92 @@ if (selectedVideo) {
         if (typeof refreshPostRepostButtons === "function") {
             refreshPostRepostButtons(posts.map(post => post.id));
         }
+// Load repost counts and attribution without delaying Reel playback.
+void (async () => {
+    try {
+        const { data: repostRows, error: repostError } =
+            await supabaseClient
+                .from("post_reposts")
+                .select("post_id, user_id, created_at")
+                .in("post_id", posts.map(post => post.id))
+                .order("created_at", { ascending: false });
 
+        if (repostError) throw repostError;
+
+        const countsById = {};
+        const latestReposterById = {};
+
+        (repostRows || []).forEach(row => {
+            const id = String(row.post_id);
+
+            countsById[id] = (countsById[id] || 0) + 1;
+
+            if (row.user_id && !latestReposterById[id]) {
+                latestReposterById[id] = row.user_id;
+            }
+        });
+
+        const reposterIds = [
+            ...new Set(Object.values(latestReposterById))
+        ].filter(id => !profilesById[id]);
+
+        if (reposterIds.length) {
+            const { data: reposterProfiles, error: profileError } =
+                await supabaseClient
+                    .from("profiles")
+                    .select("id, username")
+                    .in("id", reposterIds);
+
+            if (profileError) throw profileError;
+
+            (reposterProfiles || []).forEach(profile => {
+                profilesById[profile.id] = profile;
+            });
+        }
+
+        if (
+            viewer.getAttribute("aria-hidden") !== "false" ||
+            !track.isConnected
+        ) {
+            return;
+        }
+
+        posts.forEach(post => {
+            const id = String(post.id);
+
+            const item = Array.from(track.children).find(
+                reel => String(reel.dataset.postId) === id
+            );
+
+            if (!item) return;
+
+            const label = item.querySelector(
+                "[data-repost-attribution]"
+            );
+
+            const reposter = profilesById[latestReposterById[id]];
+
+            if (label && reposter?.username) {
+                label.textContent =
+                    "Reposted by @" +
+                    reposter.username.replace(/^@/, "");
+
+                label.hidden = false;
+            }
+
+            const count = item.querySelector(".social-repost-count");
+
+            if (count) {
+                count.textContent = formatPATRIODXCount(
+                    countsById[id] || 0
+                );
+            }
+        });
+
+    } catch (error) {
+        console.error("Could not load Reel repost information:", error);
+    }
+})();
     } catch (error) {
         console.error("PATRIODX Reels error:", error);
 
@@ -27518,14 +29699,315 @@ document.addEventListener("play", event => {
         event.target.pause();
     }
 }, true);
+// Preserve the active Reel when opening a creator's profile.
+async function openPATRIODXProfileFromReel(userId) {
+    if (!userId || !currentUser) return;
+
+    const viewer = document.getElementById("patriodxReelsViewer");
+    const track = document.getElementById("patriodxReelsTrack");
+
+    if (
+        !viewer ||
+        !track ||
+        viewer.getAttribute("aria-hidden") !== "false"
+    ) {
+        return;
+    }
+
+    // Prevent duplicate profile navigation.
+    if (window.patriodxReelProfileReturnState) return;
+
+    const activePostId = String(
+        window.patriodxReelsActivePostId || ""
+    );
+
+    const activeItem = Array.from(track.children).find(
+        item => String(item.dataset.postId) === activePostId
+    );
+
+    const activeVideo = activeItem?.querySelector("video");
+
+    const returnSection =
+        window.location.hash.replace("#", "").trim() || "social";
+
+    window.patriodxReelProfileReturnState = {
+        returnSection,
+        postId: activePostId,
+        scrollTop: track.scrollTop,
+        currentTime: activeVideo?.currentTime || 0,
+        wasPlaying: Boolean(activeVideo && !activeVideo.paused),
+        soundEnabled: Boolean(window.patriodxReelsSoundEnabled),
+        pageScrollY: window.patriodxReelsReturnScrollY || 0
+    };
+// Replace the comments history entry when opening a profile
+// from the Reel comments sheet. This prevents an extra Back step.
+const commentsSheet = document.getElementById(
+    "patriodxCommentsSheet"
+);
+
+const commentsSheetOpen = Boolean(
+    commentsSheet?.classList.contains("is-open")
+);
+
+const replaceCommentsHistoryEntry =
+    commentsSheetOpen &&
+    window.patriodxCommentsHistoryEntryActive;
+
+if (commentsSheetOpen) {
+    closePATRIODXComments({
+        fromPopState: true
+    });
+}
+
+const profileHistoryState = {
+    ...(history.state || {}),
+    patriodxCommentsSheet: false,
+    patriodxReelProfile: true
+};
+
+if (replaceCommentsHistoryEntry) {
+    history.replaceState(
+        profileHistoryState,
+        "",
+        "#profile"
+    );
+} else {
+    history.pushState(
+        profileHistoryState,
+        "",
+        "#profile"
+    );
+}
+    // Pause the Reel without removing its video source or DOM.
+    track.querySelectorAll("video").forEach(video => {
+        video.pause();
+    });
+
+    // Hide Reels instead of closing and destroying it.
+    viewer.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("patriodx-reels-open");
+
+    // Prepare the normal profile navigation return destination.
+    mobileProfileReturnSection = returnSection;
+    mobileProfileReturnScrollY = window.patriodxReelsReturnScrollY || 0;
+
+    window.patriodxPublicProfileReturnSection = returnSection;
+    window.patriodxPublicProfileReturnScrollY =
+        window.patriodxReelsReturnScrollY || 0;
+
+    if (String(userId) === String(currentUser.id)) {
+        document.body.classList.remove("mobile-public-profile-view");
+        viewedProfileUserId = null;
+
+        navigatePATRIODX("profile", {
+            preserveHistory: true,
+            preserveScroll: true
+        });
+
+        return;
+    }
+
+    window.patriodxChatProfileReturnConversationId = null;
+
+    try {
+        await loadPublicProfile(userId);
+    } catch (error) {
+        console.error(
+            "Could not open profile from Reel:",
+            error
+        );
+    }
+}
 function PATRIODXMobileProfileNavigationController(event) {
 
     if (!window.matchMedia("(max-width: 768px)").matches) {
         return false;
     }
+// Restore the exact Reel and comments sheet after leaving a profile.
+const reelReturn = window.patriodxReelCommentProfileReturnState;
 
+if (reelReturn) {
+    document.body.classList.remove("mobile-public-profile-view");
+
+    viewedProfileUserId = null;
+
+    navigatePATRIODX(reelReturn.sourceSection, {
+        preserveHistory: true,
+        preserveScroll: true
+    });
+
+    const reelsViewer = document.getElementById("patriodxReelsViewer");
+    const commentsSheet = document.getElementById("patriodxCommentsSheet");
+
+    const reelsTrack = document.getElementById("patriodxReelsTrack");
+    const commentsList = document.getElementById("patriodxCommentsList");
+
+    if (reelsViewer) {
+        reelsViewer.style.display = reelReturn.reelsDisplay;
+        reelsViewer.setAttribute("aria-hidden", "false");
+    }
+
+    document.body.classList.add("patriodx-reels-open");
+
+    if (commentsSheet) {
+        commentsSheet.style.display = reelReturn.commentsDisplay;
+        commentsSheet.classList.add("is-open");
+        commentsSheet.setAttribute("aria-hidden", "false");
+    }
+
+    document.body.classList.add("patriodx-comments-active");
+
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    requestAnimationFrame(() => {
+        if (reelsTrack) {
+            reelsTrack.scrollTop = reelReturn.reelScrollTop;
+        }
+
+        if (commentsList) {
+            commentsList.scrollTop = reelReturn.commentsScrollTop;
+        }
+
+        const activeItem = reelsTrack?.querySelector(
+            `.patriodx-reel-item[data-post-id="${CSS.escape(String(reelReturn.reelPostId))}"]`
+        );
+
+        const video = activeItem?.querySelector("video");
+
+        if (video) {
+            video.currentTime = reelReturn.reelVideoTime;
+
+            if (reelReturn.reelWasPlaying) {
+                video.play().catch(() => {});
+            }
+        }
+
+        if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+        }
+    });
+
+    window.patriodxReelCommentProfileReturnState = null;
+
+    return true;
+}
     const viewer = document.getElementById("profilePostViewer");
     const commentsSheet = document.getElementById("patriodxCommentsSheet");
+    // Return from a profile to the exact Reel that was already open.
+const reelProfileReturn =
+    window.patriodxReelProfileReturnState;
+
+if (reelProfileReturn) {
+    window.patriodxReelProfileReturnState = null;
+
+    document.body.classList.remove("mobile-public-profile-view");
+    viewedProfileUserId = null;
+
+    const publicCard = document.getElementById("publicProfileCard");
+    const publicPosts = document.getElementById(
+        "publicProfilePostsContainer"
+    );
+
+    publicCard?.style.setProperty("display", "none", "important");
+    publicPosts?.style.setProperty("display", "none", "important");
+
+    navigatePATRIODX(reelProfileReturn.returnSection, {
+        preserveHistory: true,
+        preserveScroll: true
+    });
+
+    requestAnimationFrame(() => {
+        const reelsViewer = document.getElementById(
+            "patriodxReelsViewer"
+        );
+
+        const reelsTrack = document.getElementById(
+            "patriodxReelsTrack"
+        );
+
+        if (!reelsViewer || !reelsTrack) return;
+
+        reelsViewer.setAttribute("aria-hidden", "false");
+        document.body.classList.add("patriodx-reels-open");
+
+        window.patriodxReelsSoundEnabled =
+            reelProfileReturn.soundEnabled;
+
+        window.patriodxReelsActivePostId =
+            reelProfileReturn.postId;
+
+        reelsTrack.scrollTop = reelProfileReturn.scrollTop;
+
+        const activeItem = Array.from(reelsTrack.children).find(
+            item =>
+                String(item.dataset.postId) ===
+                String(reelProfileReturn.postId)
+        );
+
+        const activeVideo = activeItem?.querySelector("video");
+
+        if (activeVideo) {
+            activeVideo.muted = !reelProfileReturn.soundEnabled;
+
+            const restorePlayback = () => {
+                try {
+                    activeVideo.currentTime =
+                        reelProfileReturn.currentTime;
+                } catch (error) {
+                    console.warn(
+                        "Could not restore Reel playback position:",
+                        error
+                    );
+                }
+
+                if (reelProfileReturn.wasPlaying) {
+                    activeVideo.play().catch(error => {
+                        console.warn(
+                            "Reel playback requires user interaction:",
+                            error
+                        );
+                    });
+                }
+            };
+
+            if (activeVideo.readyState >= 1) {
+                restorePlayback();
+            } else {
+                activeVideo.addEventListener(
+                    "loadedmetadata",
+                    restorePlayback,
+                    { once: true }
+                );
+            }
+        }
+
+        // Restore the sound icons to match the saved sound setting.
+        reelsViewer.querySelectorAll(".patriodx-reel-sound").forEach(button => {
+            button.setAttribute(
+                "aria-pressed",
+                String(reelProfileReturn.soundEnabled)
+            );
+
+            button.innerHTML = reelProfileReturn.soundEnabled
+                ? '<i data-lucide="volume-2"></i>'
+                : '<i data-lucide="volume-x"></i>';
+        });
+
+        if (window.lucide) {
+            window.lucide.createIcons();
+        }
+
+        setupPATRIODXReelsPlayback();
+
+        window.scrollTo({
+            top: reelProfileReturn.pageScrollY,
+            behavior: "instant"
+        });
+    });
+
+    return true;
+}
 // Return from a comment author's profile to the preserved post viewer.
 const commentProfileReturn =
     window.patriodxCommentProfileReturnState;
@@ -31791,7 +34273,7 @@ function appendCommentTree(
 
         repliesToggle.type = "button";
         repliesToggle.className = "social-comment-view-replies";
-
+repliesToggle.dataset.replyCount = String(directReplies.length);
         repliesToggle.textContent =
             `View ${directReplies.length} ${
                 directReplies.length === 1 ? "reply" : "replies"
@@ -31869,7 +34351,53 @@ if (!commentsContainer.dataset.profileNavigationBound) {
         const viewer = document.getElementById("profilePostViewer");
 
         if (!viewer) return;
+// Preserve the complete Reel and comments state when opening a profile.
+const reelsViewer = document.getElementById("patriodxReelsViewer");
+const commentsSheet = document.getElementById("patriodxCommentsSheet");
+const reelsTrack = document.getElementById("patriodxReelsTrack");
+const commentsList = document.getElementById("patriodxCommentsList");
 
+if (
+    reelsViewer &&
+    reelsViewer.getAttribute("aria-hidden") === "false" &&
+    commentsSheet?.classList.contains("is-open")
+) {
+    if (window.patriodxReelCommentProfileReturnState) return;
+
+    const activeVideo = reelsTrack?.querySelector(
+        `.patriodx-reel-item[data-post-id="${CSS.escape(String(window.patriodxReelsActivePostId))}"] video`
+    );
+
+    window.patriodxReelCommentProfileReturnState = {
+        userId,
+        sourceSection: window.location.hash.replace("#", "") || "social",
+        reelPostId: window.patriodxReelsActivePostId,
+        reelScrollTop: reelsTrack?.scrollTop || 0,
+        reelVideoTime: activeVideo?.currentTime || 0,
+        reelWasPlaying: Boolean(activeVideo && !activeVideo.paused),
+        commentsScrollTop: commentsList?.scrollTop || 0,
+        reelsDisplay: reelsViewer.style.display,
+        commentsDisplay: commentsSheet.style.display
+    };
+
+    history.pushState(
+        {
+            ...(history.state || {}),
+            patriodxReelCommentProfile: true
+        },
+        "",
+        "#profile"
+    );
+
+    reelsViewer.style.display = "none";
+    commentsSheet.style.display = "none";
+
+    if (typeof loadPublicProfile === "function") {
+        void loadPublicProfile(userId);
+    }
+
+    return;
+}
         // Prevent opening another profile while one is already open.
         if (window.patriodxCommentProfileReturnState) return;
 
@@ -32234,7 +34762,41 @@ document.addEventListener("click", async function (event) {
     const editButton = target.closest(".profile-comment-edit-button");
     const cancelButton = target.closest(".profile-comment-edit-cancel");
 const replyUsernameButton = target.closest(".social-comment-reply-username");
+// Handle reply expansion in cloned comments inside the comments sheet.
+const repliesToggle = target.closest(".social-comment-view-replies");
 
+if (
+    repliesToggle &&
+    repliesToggle.closest("#patriodxCommentsList")
+) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const replies = repliesToggle.nextElementSibling;
+
+    if (
+        replies &&
+        replies.classList.contains("social-comment-replies")
+    ) {
+        const expanded = !replies.hidden;
+        replies.hidden = expanded;
+
+        repliesToggle.setAttribute(
+            "aria-expanded",
+            String(!expanded)
+        );
+
+        const count = Number(
+            repliesToggle.dataset.replyCount || 0
+        );
+
+        repliesToggle.textContent = expanded
+            ? `View ${count} ${count === 1 ? "reply" : "replies"}`
+            : "Hide replies";
+    }
+
+    return;
+}
 if (replyUsernameButton) {
     const userId = replyUsernameButton.dataset.profileUserId;
 
@@ -32314,9 +34876,7 @@ if (replyUsernameButton) {
     }
 
     const commentId = likeButton.dataset.commentId;
-    window.patriodxCommentScrollAnchorId = commentId;
-    const postId = window.currentProfileViewerPostId;
-
+const postId = window.currentProfileViewerPostId;
     if (!commentId || !postId) return;
 
     likeButton.disabled = true;
@@ -32347,10 +34907,14 @@ if (replyUsernameButton) {
                     user_id: currentUser.id
                 });
 
-            if (error) throw error;
-        }
+           if (error) throw error;
+}
+
+window.patriodxCommentScrollAnchorId = commentId;
+
 invalidateProfileViewerCommentsCache(postId);
-       await refreshPATRIODXCommentsSurface(postId);
+
+await refreshPATRIODXCommentsSurface(postId);
 
     } catch (error) {
         console.error("PATRIODX: Could not update comment like:", error);
@@ -32395,17 +34959,20 @@ document.addEventListener("submit", async function (event) {
 
     try {
         if (isReplyForm) {
-            const parentCommentId = form.dataset.parentCommentId;
-window.patriodxCommentScrollAnchorId = parentCommentId;
-            if (!parentCommentId) {
-                throw new Error("The parent comment could not be found.");
-            }
+const parentCommentId = form.dataset.parentCommentId;
 
-         await createPATRIODXComment(
+if (!parentCommentId) {
+    throw new Error("The parent comment could not be found.");
+}
+
+await createPATRIODXComment(
     postId,
     content,
     parentCommentId
 );
+
+// Set the anchor only after the reply is successfully saved.
+window.patriodxCommentScrollAnchorId = parentCommentId;
 
 input.value = "";
 form.hidden = true;
@@ -32480,10 +35047,11 @@ void refreshBothPostStats(postId);
             "Could not save. " + error.message,
             "error"
         );
-    } finally {
-        button.disabled = false;
-        button.textContent = originalText;
-    }
+   } finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.textContent = originalText;
+}
 });
 // =========================================================
 // PATRIODX — MARKETPLACE FRAME INTEGRATION

@@ -30810,3 +30810,586 @@ body.dark-mode .calls-refresh-button {
     }
 
 }
+/* =========================================================
+   PATRIODX — VOICE MESSAGE PLAYER AND RECORD BUTTON
+========================================================= */
+
+#messaging .patriodx-voice-button {
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
+    min-height: 54px;
+    flex: 0 0 54px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#messaging .patriodx-voice-button svg {
+    width: 25px;
+    height: 25px;
+}
+
+#messaging .patriodx-voice-button:focus-visible,
+.patriodx-voice-play:focus-visible,
+.patriodx-voice-waveform:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+/* Voice message bubble */
+
+.patriodx-voice-player {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(340px, 100%);
+    min-width: 0;
+    padding: 12px;
+    border-radius: 16px;
+    background: #eff6ff;
+    color: #172554;
+}
+
+.patriodx-voice-player audio {
+    display: none;
+}
+
+/* Play button */
+
+.patriodx-voice-play {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.patriodx-voice-play svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+}
+
+/* Waveform */
+
+.patriodx-voice-waveform {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    height: 42px;
+    min-width: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.patriodx-voice-bar {
+    display: block;
+    width: 3px;
+    min-width: 2px;
+    max-height: 38px;
+    border-radius: 5px;
+    background: #93a4bd;
+    transition: background 0.12s ease;
+}
+
+.patriodx-voice-bar.is-played {
+    background: #2563eb;
+}
+
+/* Time */
+
+.patriodx-voice-time {
+    min-width: 36px;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.patriodx-voice-player.is-unavailable {
+    opacity: 0.6;
+}
+
+/* Preview */
+
+.patriodx-voice-preview {
+    width: 100%;
+    min-width: 0;
+}
+
+.patriodx-voice-preview .patriodx-voice-player {
+    width: 100%;
+    max-width: 100%;
+}
+
+/* Dark mode */
+
+body.dark-mode .patriodx-voice-player {
+    background: #1e293b;
+    color: #f8fafc;
+}
+
+body.dark-mode .patriodx-voice-bar {
+    background: #64748b;
+}
+
+body.dark-mode .patriodx-voice-bar.is-played {
+    background: #60a5fa;
+}
+
+body.dark-mode .patriodx-voice-time {
+    color: #cbd5e1;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    #messaging .patriodx-voice-button {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        min-height: 52px;
+        flex-basis: 52px;
+    }
+
+    .patriodx-voice-player {
+        width: 100%;
+        max-width: 100%;
+        gap: 9px;
+        padding: 10px;
+    }
+
+    .patriodx-voice-waveform {
+        gap: 2px;
+    }
+}
+
+@media (max-width: 380px) {
+    .patriodx-voice-player {
+        gap: 7px;
+        padding: 8px;
+    }
+
+    .patriodx-voice-play {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+    }
+
+    .patriodx-voice-bar {
+        width: 2px;
+    }
+}
+
+/* =========================================================
+   PATRIODX — CONVERSATION VOICE AND VIDEO CONTROLS
+========================================================= */
+
+.chat-header-call-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.chat-header-call-actions .chat-call-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 50%;
+    background: var(--card-bg, #ffffff);
+    color: var(--text-color, #1e293b);
+    box-shadow: none;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.chat-header-call-actions .chat-call-button:hover {
+    background: var(--input-bg, #f1f5f9);
+    border-color: #93c5fd;
+    color: #2563eb;
+    transform: none;
+    box-shadow: none;
+}
+
+.chat-header-call-actions .chat-call-button svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2;
+}
+
+.chat-header-call-actions .chat-call-button:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+body.dark-mode .chat-header-call-actions .chat-call-button {
+    background: var(--card-bg, #111827);
+    color: var(--text-color, #f8fafc);
+    border-color: var(--border-color, #374151);
+}
+
+body.dark-mode .chat-header-call-actions .chat-call-button:hover {
+    background: #1e293b;
+    color: #93c5fd;
+    border-color: #60a5fa;
+}
+
+@media (max-width: 768px) {
+    .chat-header-call-actions {
+        gap: 6px;
+    }
+
+    .chat-header-call-actions .chat-call-button {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        min-height: 42px;
+    }
+}
+
+@media (max-width: 380px) {
+    .chat-header-call-actions {
+        gap: 4px;
+    }
+
+    .chat-header-call-actions .chat-call-button {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        min-height: 38px;
+    }
+
+    .chat-header-call-actions .chat-call-button svg {
+        width: 17px;
+        height: 17px;
+    }
+}
+/* =========================================================
+   PATRIODX — ACTIVE AND INCOMING CALL SCREEN
+========================================================= */
+
+.patriodx-call-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.patriodx-call-card {
+    width: min(100%, 440px);
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 34px 24px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 26px;
+    background: var(--card-bg, #ffffff);
+    color: var(--text-color, #0f172a);
+    text-align: center;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+}
+
+.patriodx-call-type {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 28px;
+    color: var(--muted-text, #64748b);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.patriodx-call-type svg {
+    width: 17px;
+    height: 17px;
+}
+
+.patriodx-call-avatar {
+    width: 108px;
+    height: 108px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.patriodx-call-avatar svg {
+    width: 48px;
+    height: 48px;
+}
+
+.patriodx-call-card h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 750;
+}
+
+.patriodx-call-status {
+    margin: 10px 0 0;
+    color: var(--muted-text, #64748b);
+    font-size: 14px;
+}
+
+.patriodx-call-duration {
+    min-height: 22px;
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.patriodx-call-actions,
+.patriodx-incoming-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    width: 100%;
+    margin-top: 38px;
+}
+
+.patriodx-call-action {
+    min-width: 76px;
+    min-height: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px;
+    border: 0;
+    border-radius: 18px;
+    background: transparent;
+    color: var(--text-color, #0f172a);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.patriodx-call-action svg {
+    width: 25px;
+    height: 25px;
+}
+
+.patriodx-call-action.accept {
+    color: #ffffff;
+    background: #16a34a;
+}
+
+.patriodx-call-action.decline {
+    color: #ffffff;
+    background: #dc2626;
+}
+
+.patriodx-call-action:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 4px;
+}
+
+body.dark-mode .patriodx-call-card {
+    background: var(--card-bg, #111827);
+    color: var(--text-color, #f8fafc);
+    border-color: var(--border-color, #374151);
+}
+
+body.dark-mode .patriodx-call-avatar {
+    background: #1e3a8a;
+    color: #bfdbfe;
+}
+
+@media (max-width: 480px) {
+    .patriodx-call-overlay {
+        padding: 12px;
+    }
+
+    .patriodx-call-card {
+        width: 100%;
+        min-height: 360px;
+        padding: 28px 18px;
+        border-radius: 22px;
+    }
+
+    .patriodx-call-card h2 {
+        font-size: 21px;
+    }
+
+    .patriodx-incoming-actions {
+        gap: 36px;
+    }
+}
+/* =========================================================
+   PATRIODX — LIVE CALL MEDIA DISPLAY
+========================================================= */
+
+.patriodx-call-media {
+    position: relative;
+    display: none;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 420px;
+    overflow: hidden;
+    margin-top: 22px;
+    border-radius: 18px;
+    background: #0f172a;
+}
+
+.patriodx-call-media[data-call-type="video"] {
+    display: block;
+}
+
+.patriodx-call-media video {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #0f172a;
+}
+
+.patriodx-call-media video#patriodxRemoteVideo {
+    display: block;
+}
+
+.patriodx-call-media video#patriodxLocalVideo {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 2;
+    width: 27%;
+    height: 32%;
+    border: 2px solid #ffffff;
+    border-radius: 12px;
+    object-fit: cover;
+    background: #1e293b;
+}
+
+.patriodx-call-audio-placeholder {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 13px;
+}
+
+.patriodx-call-audio-placeholder svg {
+    width: 38px;
+    height: 38px;
+}
+
+.patriodx-call-media.has-remote-video
+.patriodx-call-audio-placeholder {
+    display: none;
+}
+
+.patriodx-call-media.has-local-video
+video#patriodxLocalVideo {
+    display: block;
+}
+
+.patriodx-call-media.has-remote-video
+video#patriodxRemoteVideo {
+    display: block;
+}
+
+.patriodx-call-actions {
+    flex-wrap: wrap;
+}
+
+.patriodx-call-action:not(.decline) {
+    background: var(--input-bg, #f1f5f9);
+    color: var(--text-color, #0f172a);
+}
+
+.patriodx-call-action.is-active {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+body.dark-mode .patriodx-call-action:not(.decline) {
+    background: #334155;
+    color: #f8fafc;
+}
+
+body.dark-mode .patriodx-call-action.is-active {
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+@media (max-width: 480px) {
+    .patriodx-call-media {
+        aspect-ratio: 3 / 4;
+        max-height: 52vh;
+    }
+
+    .patriodx-call-media video#patriodxLocalVideo {
+        width: 31%;
+        height: 25%;
+    }
+
+    .patriodx-call-actions {
+        gap: 12px;
+        margin-top: 26px;
+    }
+
+    .patriodx-call-action {
+        min-width: 68px;
+    }
+}
+/* Keep comments sheet above the Reels viewer */
+#patriodxCommentsSheet {
+    z-index: 101000 !important;
+}
+/* PATRIODX REELS — Larger sound control */
+.patriodx-reels-viewer .patriodx-reel-sound {
+    width: 54px;
+    height: 54px;
+    min-width: 54px;
+    min-height: 54px;
+    display: grid;
+    place-items: center;
+}
+
+.patriodx-reels-viewer .patriodx-reel-sound svg {
+    width: 27px;
+    height: 27px;
+}
