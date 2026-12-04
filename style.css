@@ -31393,3 +31393,155 @@ body.dark-mode .patriodx-call-action.is-active {
     width: 27px;
     height: 27px;
 }
+/* =========================================================
+   PATRIODX VOICE RECORDING INTERFACE POLISH
+========================================================= */
+
+#patriodxVoicePanel {
+    display: grid;
+    gap: 10px;
+}
+
+#patriodxVoicePanel[hidden] {
+    display: none !important;
+}
+
+#patriodxVoicePanel .patriodx-recording-status {
+    display: grid;
+    gap: 15px;
+    padding: 16px;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+}
+
+.patriodx-recording-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.patriodx-recording-label {
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.patriodx-recording-heading strong {
+    margin-left: auto;
+    color: #ef4444;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.patriodx-recording-dot {
+    flex: 0 0 11px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, .13);
+    animation: patriodxVoicePulse 1s infinite;
+}
+
+.patriodx-recording-waveform {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 46px;
+    padding: 0 12px;
+    border-radius: 11px;
+    background: #f1f5f9;
+}
+
+.patriodx-recording-waveform span {
+    width: 4px;
+    height: 10px;
+    border-radius: 5px;
+    background: #2563eb;
+    animation: patriodxRecordingWave .8s ease-in-out infinite alternate;
+}
+
+.patriodx-recording-waveform span:nth-child(3n) {
+    animation-delay: -.3s;
+}
+
+.patriodx-recording-waveform span:nth-child(3n + 1) {
+    animation-delay: -.55s;
+}
+
+@keyframes patriodxRecordingWave {
+    from { height: 7px; }
+    to { height: 34px; }
+}
+
+#patriodxVoicePanel .patriodx-voice-preview-actions {
+    display: flex;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+#patriodxVoicePanel .patriodx-voice-preview-actions button {
+    flex: 1;
+    min-height: 46px;
+    border-radius: 12px;
+    font-weight: 750;
+}
+
+#patriodxVoicePanel button[data-voice-stop],
+#patriodxVoicePanel button[data-voice-send] {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+#patriodxVoicePanel button[data-voice-cancel] {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+/* DARK MODE */
+
+body.dark-mode #patriodxVoicePanel .patriodx-recording-status,
+body.dark-mode #patriodxVoicePanel .patriodx-voice-preview,
+body.dark-mode #patriodxVoicePanel .patriodx-voice-preview-actions {
+    background: #111827;
+    color: #f8fafc;
+    border-color: #374151;
+}
+
+body.dark-mode .patriodx-recording-waveform {
+    background: #1e293b;
+}
+
+body.dark-mode .patriodx-recording-waveform span {
+    background: #60a5fa;
+}
+
+body.dark-mode #patriodxVoicePanel button[data-voice-cancel] {
+    background: #1f2937;
+    color: #f8fafc;
+    border-color: #475569;
+}
+
+@media (max-width: 600px) {
+    #patriodxVoicePanel .patriodx-recording-status {
+        padding: 14px;
+    }
+
+    #patriodxVoicePanel .patriodx-voice-preview-actions button {
+        min-height: 48px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .patriodx-recording-dot,
+    .patriodx-recording-waveform span {
+        animation: none;
+    }
+}
+
+/* END PATRIODX VOICE RECORDING INTERFACE POLISH */

@@ -18630,12 +18630,19 @@ window.cancelPATRIODXVoiceRecording = cancelPATRIODXVoiceRecording;
 
             showPanel(
                 '<div class="patriodx-recording-status">' +
-                    '<span class="patriodx-recording-dot" aria-hidden="true"></span>' +
-                    '<span>Recording</span> ' +
-                    '<strong data-voice-time>00:00</strong>' +
+                    '<div class="patriodx-recording-heading">' +
+                        '<span class="patriodx-recording-dot" aria-hidden="true"></span>' +
+                        '<span class="patriodx-recording-label">Recording</span>' +
+                        '<strong data-voice-time>00:00</strong>' +
+                    '</div>' +
+                    '<div class="patriodx-recording-waveform" aria-hidden="true">' +
+                        '<span></span><span></span><span></span><span></span>' +
+                        '<span></span><span></span><span></span><span></span>' +
+                        '<span></span><span></span><span></span><span></span>' +
+                    '</div>' +
                 '</div>' +
                 '<div class="patriodx-voice-preview-actions">' +
-                    '<button type="button" data-voice-stop>Stop recording</button>' +
+                    '<button type="button" data-voice-stop>Stop &amp; preview</button>' +
                     '<button type="button" data-voice-cancel>Cancel</button>' +
                 '</div>'
             );
