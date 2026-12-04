@@ -30502,3 +30502,139 @@ body.patriodx-reels-open .app-bottom-nav {
 }
 
 /* END PATRIODX REELS ACTION BUTTON POLISH */
+
+/* =========================================================
+   PATRIODX VOICE NOTES — COMPOSER AND PLAYER
+========================================================= */
+
+.patriodx-voice-button {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 50%;
+    background: var(--card-bg, #fff);
+    color: var(--text-color, #1f2937);
+    cursor: pointer;
+}
+
+.patriodx-voice-button:hover:not(:disabled) {
+    background: var(--hover-bg, #f3f4f6);
+}
+
+.patriodx-voice-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.patriodx-voice-panel {
+    width: 100%;
+    margin: 0 0 10px;
+}
+
+.patriodx-voice-panel[hidden] {
+    display: none !important;
+}
+
+.patriodx-recording-status,
+.patriodx-voice-preview-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 14px;
+    background: var(--card-bg, #fff);
+}
+
+.patriodx-recording-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ef4444;
+    animation: patriodxVoicePulse 1s infinite;
+}
+
+@keyframes patriodxVoicePulse {
+    50% { opacity: .35; }
+}
+
+.patriodx-recording-status button,
+.patriodx-voice-preview-actions button {
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--primary-color, #2563eb);
+    color: #fff;
+    cursor: pointer;
+}
+
+.patriodx-recording-status button:last-child,
+.patriodx-voice-preview-actions button:last-child {
+    background: var(--hover-bg, #e5e7eb);
+    color: var(--text-color, #1f2937);
+}
+
+.patriodx-voice-preview {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 14px;
+    background: var(--card-bg, #fff);
+}
+
+.patriodx-voice-preview audio,
+.patriodx-voice-message audio,
+.patriodx-voice-audio {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    min-height: 40px;
+}
+
+.patriodx-voice-message {
+    width: min(320px, 100%);
+    margin: 7px 0;
+}
+
+.patriodx-voice-loading {
+    padding: 10px;
+    font-size: 13px;
+    opacity: .7;
+}
+
+@media (max-width: 768px) {
+    #messaging .patriodx-voice-button {
+        width: 42px;
+        height: 42px;
+        flex-basis: 42px;
+    }
+
+    .patriodx-voice-preview audio,
+    .patriodx-voice-message audio,
+    .patriodx-voice-audio {
+        max-width: 100%;
+    }
+
+    .patriodx-voice-preview-actions button,
+    .patriodx-recording-status button {
+        min-height: 40px;
+    }
+}
+
+body.dark-mode .patriodx-voice-preview,
+body.dark-mode .patriodx-recording-status,
+body.dark-mode .patriodx-voice-preview-actions,
+body.dark-mode .patriodx-voice-button {
+    background: var(--card-bg, #1f2937);
+    border-color: var(--border-color, #374151);
+    color: var(--text-color, #f9fafb);
+}
+
+/* END PATRIODX VOICE NOTES */
