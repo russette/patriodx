@@ -2742,25 +2742,36 @@ body.patriodx-splash-active #mobileBottomNav {
 <div class="messaging-layout">
 
 
-    <!-- CONVERSATIONS -->
+  <!-- CONVERSATIONS -->
 
-    <div class="chart-card conversations-card">
+<div class="chart-card conversations-card">
 
-        <div class="messaging-card-header">
+    <div class="messaging-card-header">
 
-            <h3>
-                Conversations
-            </h3>
+    <h3>Conversations</h3>
 
-            <button
-                type="button"
-                id="newConversationButton"
-                class="messaging-new-button"
-            >
-                + New
-            </button>
+    <div class="messaging-header-actions">
 
-        </div>
+        <button
+            type="button"
+            id="openCallsPageButton"
+            class="messaging-calls-button"
+        >
+            <i data-lucide="phone"></i>
+            <span>Calls</span>
+        </button>
+
+        <button
+            type="button"
+            id="newConversationButton"
+            class="messaging-new-button"
+        >
+            + New
+        </button>
+
+    </div>
+
+</div>
 <div class="messaging-people-search">
     <i data-lucide="search"></i>
     <input
@@ -2872,6 +2883,65 @@ body.patriodx-splash-active #mobileBottomNav {
 
 </div>
 
+
+</section>
+<!-- =========================================================
+     PATRIODX CALLS
+========================================================= -->
+
+<section id="calls" class="section calls-page">
+
+    <div class="calls-page-shell">
+
+        <header class="calls-page-header">
+
+            <button
+                type="button"
+                id="callsBackButton"
+                class="calls-back-button"
+            >
+                <i data-lucide="arrow-left"></i>
+                <span>Messages</span>
+            </button>
+
+            <h2>Calls</h2>
+
+            <p>Your recent voice and video call activity.</p>
+
+        </header>
+
+        <div class="chart-card calls-history-card">
+
+            <div class="calls-history-heading">
+
+                <div>
+                    <h3>Recent calls</h3>
+                    <p>Your latest incoming and outgoing calls.</p>
+                </div>
+
+                <button
+                    type="button"
+                    id="callsRefreshButton"
+                    class="calls-refresh-button"
+                >
+                    <i data-lucide="refresh-cw"></i>
+                    Refresh
+                </button>
+
+            </div>
+
+            <div id="callsHistoryList" class="calls-history-list">
+
+                <div class="messaging-empty-state">
+                    <div><i data-lucide="phone"></i></div>
+                    <p>Your call history will appear here.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
 
 </section>
 <!-- =========================================================

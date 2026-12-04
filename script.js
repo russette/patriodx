@@ -18099,6 +18099,14 @@ async function attachPATRIODXVoicePlayer(row, message) {
     placeholder.replaceWith(audio);
 }
 
+function setPATRIODXVoiceButtonIcon(button, recording = false) {
+    if (!button) return;
+
+    button.innerHTML = recording
+        ? '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>'
+        : '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10v2a7 7 0 0 0 14 0v-2"></path><path d="M12 19v3"></path><path d="M8 22h8"></path></svg>';
+}
+
 function cancelPATRIODXVoiceRecording() {
     window.patriodxVoiceSessionId += 1;
     window.patriodxVoiceCancelled = true;
@@ -18142,7 +18150,7 @@ function cancelPATRIODXVoiceRecording() {
     const button = document.getElementById("patriodxVoiceButton");
     if (button) {
         button.disabled = false;
-        button.textContent = "??";
+        setPATRIODXVoiceButtonIcon(button);
         button.setAttribute("aria-label", "Record voice note");
         button.title = "Record voice note";
     }
@@ -18158,7 +18166,7 @@ window.cancelPATRIODXVoiceRecording = cancelPATRIODXVoiceRecording;
     voiceButton.type = "button";
     voiceButton.id = "patriodxVoiceButton";
     voiceButton.className = "patriodx-voice-button";
-    voiceButton.textContent = "🎙";
+    setPATRIODXVoiceButtonIcon(voiceButton);
     voiceButton.title = "Record voice note";
     voiceButton.setAttribute("aria-label", "Record voice note");
 
@@ -18167,7 +18175,12 @@ window.cancelPATRIODXVoiceRecording = cancelPATRIODXVoiceRecording;
     panel.className = "patriodx-voice-panel";
     panel.hidden = true;
 
-    messageForm.insertBefore(voiceButton, messageInput);
+    const sendButton = messageForm.querySelector("#messageSendButton");
+    if (sendButton) {
+        messageForm.insertBefore(voiceButton, sendButton);
+    } else {
+        messageForm.appendChild(voiceButton);
+    }
     messageForm.insertAdjacentElement("afterend", panel);
 
     function showPanel(html) {
@@ -18374,7 +18387,7 @@ window.cancelPATRIODXVoiceRecording = cancelPATRIODXVoiceRecording;
             );
 
             voiceButton.disabled = false;
-            voiceButton.textContent = "■";
+            setPATRIODXVoiceButtonIcon(voiceButton, true);
             voiceButton.title = "Stop recording";
             voiceButton.setAttribute("aria-label", "Stop recording");
         } catch (error) {
@@ -19817,7 +19830,250 @@ if (
 
 }
 
+/* =========================================================
+   PATRIODX CALL HISTORY
+========================================================= */
 
+let patriodxCallsHistoryRequestId = 0;
+
+async function loadPATRIODXCallHistory() {
+
+    const list = document.getElementById("callsHistoryList");
+
+    if (!list || !currentUser?.id) return;
+
+    const requestId = ++patriodxCallsHistoryRequestId;
+
+    list.innerHTML = `
+        <div class="messaging-empty-state">
+            <div><i data-lucide="loader-circle"></i></div>
+            <p>Loading call history...</p>
+        </div>
+    `;
+
+    if (typeof lucide !== "undefined") {
+        lucide.createIcons();
+    }
+
+    try {
+
+        const { data: calls, error } = await supabaseClient
+            .from("patriodx_calls")
+            .select(`
+                id,
+                conversation_id,
+                caller_id,
+                callee_id,
+                call_type,
+                status,
+                created_at,
+                answered_at,
+                ended_at
+            `)
+            .or(
+                `caller_id.eq.${currentUser.id},callee_id.eq.${currentUser.id}`
+            )
+            .order("created_at", { ascending: false })
+            .limit(50);
+
+        if (error) throw error;
+
+        if (
+            requestId !== patriodxCallsHistoryRequestId ||
+            !list.isConnected
+        ) return;
+
+        if (!calls || !calls.length) {
+
+            list.innerHTML = `
+                <div class="messaging-empty-state">
+                    <div><i data-lucide="phone"></i></div>
+                    <h3>No calls yet</h3>
+                    <p>Your call history will appear here.</p>
+                </div>
+            `;
+
+if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+}
+            return;
+        }
+
+        const peerIds = [
+            ...new Set(
+                calls.map(call =>
+                    call.caller_id === currentUser.id
+                        ? call.callee_id
+                        : call.caller_id
+                ).filter(Boolean)
+            )
+        ];
+
+        const { data: profiles, error: profileError } =
+            await supabaseClient
+                .from("profiles")
+                .select("id, username, display_name")
+                .in("id", peerIds);
+
+        if (profileError) throw profileError;
+
+        const profileMap = Object.fromEntries(
+            (profiles || []).map(profile => [
+                profile.id,
+                profile
+            ])
+        );
+
+        if (
+            requestId !== patriodxCallsHistoryRequestId ||
+            !list.isConnected
+        ) return;
+
+        list.innerHTML = calls.map(call => {
+
+            const outgoing = call.caller_id === currentUser.id;
+
+            const otherUserId = outgoing
+                ? call.callee_id
+                : call.caller_id;
+
+            const profile = profileMap[otherUserId] || {};
+
+            const name =
+                profile.display_name ||
+                (profile.username
+                    ? `@${profile.username}`
+                    : "PATRIODX User");
+
+            const type = call.call_type === "video"
+                ? "Video call"
+                : "Voice call";
+
+            const icon = call.call_type === "video"
+                ? "video"
+                : "phone";
+
+            let status = call.status;
+
+            if (status === "ended") status = "Completed";
+            else if (status === "missed") status = "Missed call";
+            else if (status === "declined") status = "Declined";
+            else if (status === "cancelled") status = "Cancelled";
+            else if (status === "ringing") status = outgoing
+                ? "Outgoing"
+                : "Incoming";
+            else if (status === "accepted") status = "Accepted";
+
+            const date = new Date(call.created_at)
+                .toLocaleString([], {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit"
+                });
+
+            return `
+                <article class="calls-history-item">
+
+                    <div class="calls-history-avatar">
+                        <i data-lucide="${icon}"></i>
+                    </div>
+
+                    <div class="calls-history-person">
+                        <strong>${safe(name)}</strong>
+                        <span>
+                            ${safe(type)} ·
+                            ${outgoing ? "Outgoing" : "Incoming"}
+                        </span>
+                    </div>
+
+                    <div class="calls-history-meta">
+                        <strong class="calls-history-status">
+                            ${safe(status)}
+                        </strong>
+
+                        <time>${safe(date)}</time>
+                    </div>
+
+                </article>
+            `;
+
+        }).join("");
+
+        if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+        }
+
+    } catch (error) {
+
+        console.error(
+            "PATRIODX call history error:",
+            error
+        );
+
+        if (requestId !== patriodxCallsHistoryRequestId) return;
+
+        list.innerHTML = `
+            <div class="messaging-empty-state">
+                <div><i data-lucide="triangle-alert"></i></div>
+                <h3>Could not load calls</h3>
+                <p>${safe(error.message || "Please try again.")}</p>
+            </div>
+        `;
+
+        if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+}
+    }
+}
+
+window.loadPATRIODXCallHistory = loadPATRIODXCallHistory;
+
+
+/* =========================================================
+   CALLS PAGE NAVIGATION
+========================================================= */
+
+document.addEventListener("click", function(event) {
+
+    const openButton = event.target.closest(
+        "#openCallsPageButton"
+    );
+
+    if (openButton) {
+
+        event.preventDefault();
+
+        navigatePATRIODX("calls");
+
+        return;
+    }
+
+    const backButton = event.target.closest(
+        "#callsBackButton"
+    );
+
+    if (backButton) {
+
+        event.preventDefault();
+
+        navigatePATRIODX("messaging");
+
+        return;
+    }
+
+    const refreshButton = event.target.closest(
+        "#callsRefreshButton"
+    );
+
+    if (refreshButton) {
+
+        event.preventDefault();
+
+        loadPATRIODXCallHistory();
+    }
+
+});
 /* =========================================================
    MAKE FUNCTIONS AVAILABLE
 ========================================================= */
@@ -25281,7 +25537,8 @@ const PATRIODX_PAGES = [
 "createPost",
     "saved",
     "messaging",
-    "notifications",
+"calls",
+"notifications",
     "analytics",
     "products",
     "customers",
@@ -26024,6 +26281,9 @@ if (ownProfilePostsContent) {
 updateOwnProfileTopBar(page);
 if (page === "saved") {
     loadSavedPosts();
+}
+if (page === "calls") {
+    loadPATRIODXCallHistory();
 }
     /* =====================================================
        HOME
@@ -31432,7 +31692,7 @@ const replyButton = document.createElement("button");
 replyButton.type = "button";
 replyButton.className = "profile-comment-reply-button";
 replyButton.dataset.commentId = comment.id;
-replyButton.textContent = "Reply";
+replyButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 17-5-5 5-5"></path><path d="M20 18v-2a4 4 0 0 0-4-4H4"></path></svg><span>Reply</span>';
 replyButton.setAttribute(
     "aria-label",
     `Reply to ${username || author}`

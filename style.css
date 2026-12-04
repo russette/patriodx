@@ -30638,3 +30638,175 @@ body.dark-mode .patriodx-voice-button {
 }
 
 /* END PATRIODX VOICE NOTES */
+
+/* PATRIODX — Voice button icon alignment */
+.patriodx-voice-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.patriodx-voice-button svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+}
+/* =========================================================
+   PATRIODX DEDICATED CALLS PAGE
+========================================================= */
+
+.messaging-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.messaging-calls-button,
+.calls-back-button,
+.calls-refresh-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 13px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 10px;
+    background: var(--card-bg, #fff);
+    color: var(--text-color, #111827);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.calls-page-shell {
+    width: min(100%, 980px);
+    margin: 0 auto;
+}
+
+.calls-page-header {
+    margin-bottom: 25px;
+}
+
+.calls-back-button {
+    margin-bottom: 20px;
+}
+
+.calls-page-header h2 {
+    margin: 0 0 6px;
+    font-size: 34px;
+    font-weight: 800;
+}
+
+.calls-page-header p,
+.calls-history-heading p {
+    color: var(--muted-text, #64748b);
+}
+
+.calls-history-card {
+    padding: 22px;
+    border-radius: 16px;
+}
+
+.calls-history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+}
+
+.calls-history-heading h3 {
+    margin: 0;
+}
+
+.calls-history-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.calls-history-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+}
+
+.calls-history-item:last-child {
+    border-bottom: 0;
+}
+
+.calls-history-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--input-bg, #f1f5f9);
+}
+
+.calls-history-person {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.calls-history-person strong {
+    font-size: 14px;
+}
+
+.calls-history-person span,
+.calls-history-meta time {
+    color: var(--muted-text, #64748b);
+    font-size: 12px;
+}
+
+.calls-history-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    text-align: right;
+}
+
+.calls-history-status {
+    font-size: 12px;
+}
+
+body.dark-mode .calls-history-card,
+body.dark-mode .messaging-calls-button,
+body.dark-mode .calls-back-button,
+body.dark-mode .calls-refresh-button {
+    background: var(--card-bg, #111827);
+    color: var(--text-color, #fff);
+    border-color: var(--border-color, #374151);
+}
+
+@media (max-width: 768px) {
+
+    .calls-page-shell {
+        width: 100%;
+    }
+
+    .calls-history-card {
+        padding: 15px 12px;
+    }
+
+    .calls-history-item {
+        gap: 10px;
+    }
+
+}
+
+@media (max-width: 420px) {
+
+    .messaging-calls-button span,
+    .calls-refresh-button span {
+        display: none;
+    }
+
+}
