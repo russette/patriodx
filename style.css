@@ -31773,3 +31773,274 @@ body.dark-mode #social #socialFeed .social-post-card {
     background: #000000 !important;
     background-color: #000000 !important;
 }
+
+/* =========================================================
+   PATRIODX GLOBAL LIGHTS OUT THEME
+   One consistent dark palette across every application page.
+========================================================= */
+
+html:has(body.dark-mode),
+html:has(body.dark-mode) body,
+body.dark-mode {
+    background: #000000 !important;
+    background-color: #000000 !important;
+    background-image: none !important;
+    color: #E7E9EA;
+    color-scheme: dark;
+}
+
+/* Central design tokens */
+body.dark-mode {
+    --dark-bg: #000000;
+    --dark-surface: #000000;
+    --dark-card: #000000;
+    --card-bg: #000000;
+    --input-bg: #000000;
+    --page-bg: #000000;
+    --surface-bg: #000000;
+
+    --border-color: #2F3336;
+    --dark-border: #2F3336;
+    --dark-text: #E7E9EA;
+    --dark-text-soft: #71767B;
+
+    --text-color: #E7E9EA;
+    --muted-text: #71767B;
+    --px-border: #2F3336;
+    --accent-color: #2563EB;
+}
+
+/* All structural page surfaces */
+body.dark-mode main,
+body.dark-mode section,
+body.dark-mode article,
+body.dark-mode aside,
+body.dark-mode header,
+body.dark-mode footer,
+body.dark-mode nav,
+body.dark-mode .container,
+body.dark-mode .main-content,
+body.dark-mode .app-container,
+body.dark-mode .page-content,
+body.dark-mode .content-wrapper,
+body.dark-mode .page-container,
+body.dark-mode .section,
+body.dark-mode .section-content,
+body.dark-mode .section-inner,
+body.dark-mode .settings-page,
+body.dark-mode .settings-container,
+body.dark-mode .settings-content,
+body.dark-mode .settings-section,
+body.dark-mode .settings-category,
+body.dark-mode .settings-category-card,
+body.dark-mode .settings-detail-card,
+body.dark-mode .settings-panel,
+body.dark-mode .dashboard-content,
+body.dark-mode .dashboard-card,
+body.dark-mode .analytics-card,
+body.dark-mode .chart-card,
+body.dark-mode .product-card,
+body.dark-mode .customer-card,
+body.dark-mode .sales-card,
+body.dark-mode .invoice-card,
+body.dark-mode .notification-item,
+body.dark-mode .conversation-card,
+body.dark-mode .conversations-card,
+body.dark-mode .chat-card,
+body.dark-mode .profile-card,
+body.dark-mode .profile-section,
+body.dark-mode .social-feed-container,
+body.dark-mode .social-stories-card,
+body.dark-mode .social-post-card,
+body.dark-mode .create-hub-option,
+body.dark-mode .create-page-header {
+    background-color: #000000 !important;
+    background-image: none !important;
+}
+
+/* Every divider and component border uses one neutral color */
+body.dark-mode *,
+body.dark-mode *::before,
+body.dark-mode *::after {
+    border-color: #2F3336;
+}
+
+/* Main readable text */
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode h6,
+body.dark-mode p,
+body.dark-mode label,
+body.dark-mode legend,
+body.dark-mode td,
+body.dark-mode th,
+body.dark-mode .settings-category-title,
+body.dark-mode .settings-description {
+    color: #E7E9EA;
+}
+
+/* Secondary text */
+body.dark-mode small,
+body.dark-mode .muted,
+body.dark-mode .muted-text,
+body.dark-mode .settings-category-description,
+body.dark-mode .social-post-date,
+body.dark-mode .notification-time {
+    color: #71767B;
+}
+
+/* Inputs and editable fields */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background: #000000 !important;
+    color: #E7E9EA !important;
+    border-color: #2F3336 !important;
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+    color: #71767B !important;
+}
+
+/* Navigation and application headers */
+body.dark-mode .patriodx-header,
+body.dark-mode .patriodx-sidebar,
+body.dark-mode .mobile-bottom-nav,
+body.dark-mode #mobileBottomNav,
+body.dark-mode .own-profile-topbar {
+    background: #000000 !important;
+    border-color: #2F3336 !important;
+}
+
+/* Menus, dropdowns, popovers and dialogs */
+body.dark-mode .dropdown,
+body.dark-mode .dropdown-menu,
+body.dark-mode .account-center,
+body.dark-mode .account-center-menu,
+body.dark-mode .global-search-panel,
+body.dark-mode .global-search-panel-inner,
+body.dark-mode .modal-content,
+body.dark-mode .profile-post-viewer-dialog,
+body.dark-mode .settings-modal,
+body.dark-mode .popover,
+body.dark-mode .tooltip-panel {
+    background: #000000 !important;
+    color: #E7E9EA;
+    border-color: #2F3336 !important;
+}
+
+/* PATRIODX brand accent */
+body.dark-mode .social-feed-control.active,
+body.dark-mode .settings-category.active,
+body.dark-mode .settings-nav-item.active {
+    color: #2563EB;
+}
+
+/* Preserve semantic interaction colors and media */
+body.dark-mode img,
+body.dark-mode video,
+body.dark-mode canvas,
+body.dark-mode svg,
+body.dark-mode audio,
+body.dark-mode .social-like-button.liked,
+body.dark-mode .liked,
+body.dark-mode .reposted,
+body.dark-mode .success-message,
+body.dark-mode .error-message,
+body.dark-mode .invoice-status,
+body.dark-mode .danger-zone {
+    background-image: revert;
+}
+
+/* All four viewport edges remain black */
+@media (max-width: 768px) {
+    html:has(body.dark-mode),
+    body.dark-mode {
+        min-height: 100%;
+        width: 100%;
+        background: #000000 !important;
+        background-color: #000000 !important;
+    }
+}
+
+/* =========================================================
+   PATRIODX SINGLE BORDER CLEANUP
+   Remove stacked outlines in Settings and More.
+========================================================= */
+
+/* Settings: standalone cards retain exactly one border */
+body.dark-mode .settings-card {
+    border: 1px solid #2F3336 !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Remove decorative shadows from Settings category buttons */
+body.dark-mode .patriodx-settings-category {
+    border: 1px solid #2F3336 !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+body.dark-mode .patriodx-settings-category:hover {
+    border-color: #2F3336 !important;
+    box-shadow: none !important;
+}
+
+/* Inner Settings wrappers must not draw a second card outline */
+body.dark-mode .settings-list,
+body.dark-mode .settings-card-heading,
+body.dark-mode .settings-card-content,
+body.dark-mode .patriodx-settings-page,
+body.dark-mode .patriodx-settings-page-content,
+body.dark-mode .patriodx-settings-detail {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Settings rows use subtle separators, not boxed outlines */
+body.dark-mode .settings-row {
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Settings back button: one border, no shadow */
+body.dark-mode .patriodx-settings-back {
+    border: 1px solid #2F3336 !important;
+    box-shadow: none !important;
+}
+
+/* More: sidebar has one outer right divider */
+body.dark-mode #patriodxSidebar {
+    border: 0 !important;
+    border-right: 1px solid #2F3336 !important;
+    box-shadow: none !important;
+}
+
+/* Menu links must not have individual boxed borders */
+body.dark-mode #patriodxSidebar .sidebar-link {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Keep active/hover navigation styling without extra outlines */
+body.dark-mode #patriodxSidebar .sidebar-link:hover,
+body.dark-mode #patriodxSidebar .sidebar-link.active {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Preserve the menu close-button separator */
+body.dark-mode #patriodxSidebar .mobile-sidebar-close {
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid #2F3336 !important;
+    box-shadow: none !important;
+}
