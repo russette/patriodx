@@ -31678,3 +31678,98 @@ body.dark-mode *::before,
 body.dark-mode *::after {
     border-color: #2F3336 !important;
 }
+/* =========================================================
+   PATRIODX - SOCIAL MOBILE FULL-BLEED FIX
+   Extends Social beyond the padded main.container.
+   Desktop layout remains unchanged.
+========================================================= */
+
+@media (max-width: 768px) {
+
+    #social.section {
+        position: relative;
+        width: calc(100% + 32px);
+        max-width: none;
+        margin-left: -16px;
+        margin-right: -16px;
+        padding: 12px 0 calc(88px + env(safe-area-inset-bottom));
+        box-sizing: border-box;
+        background: #000000 !important;
+    }
+
+    #social .social-page-heading {
+        padding-left: 16px;
+        padding-right: 16px;
+        margin-bottom: 14px;
+    }
+
+    #social .social-stories-card {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 16px;
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+        background: #000000 !important;
+    }
+
+    #social .social-feed-container {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+        background: #000000 !important;
+    }
+
+    #social .social-feed-header {
+        width: 100%;
+        padding: 0 16px;
+        box-sizing: border-box;
+        background: #000000 !important;
+    }
+
+    #social #socialFeed {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+        background: #000000 !important;
+    }
+
+    #social #socialFeed .social-post-card {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+        border-radius: 0;
+        box-sizing: border-box;
+    }
+}
+
+/* Match the smaller-phone container gutter. */
+@media (max-width: 420px) {
+
+    #social.section {
+        width: calc(100% + 24px);
+        margin-left: -12px;
+        margin-right: -12px;
+    }
+
+    #social .social-page-heading,
+    #social .social-feed-header {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}
+
+/* Pure black Social surfaces in Lights Out mode. */
+body.dark-mode #social,
+body.dark-mode #social .social-feed-container,
+body.dark-mode #social .social-feed-header,
+body.dark-mode #social #socialFeed,
+body.dark-mode #social .social-stories-card,
+body.dark-mode #social #socialFeed .social-post-card {
+    background: #000000 !important;
+    background-color: #000000 !important;
+}
