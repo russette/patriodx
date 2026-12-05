@@ -35,7 +35,7 @@ body {
         sans-serif;
 
     background: #f8fafc;
-    color: #0f172a;
+    color: #000000;
 
     line-height: 1.6;
     overflow-x: hidden;
@@ -159,7 +159,7 @@ a {
 .hero h1 {
     max-width: 760px;
     margin: 0 0 16px;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     font-size: clamp(32px, 4vw, 48px);
     font-weight: 800;
     line-height: 1.15;
@@ -214,7 +214,7 @@ a {
 
 .hero-buttons button.secondary-btn {
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     border-color: var(--border-color, #dbe2ea);
 }
 
@@ -267,7 +267,7 @@ button:active {
 
 .secondary-btn:hover {
     background: #cbd5e1;
-    color: #0f172a;
+    color: #000000;
 
     box-shadow:
         0 8px 20px rgba(15, 23, 42, 0.08);
@@ -390,7 +390,7 @@ button:active {
 }
 
 .stat-card h2 {
-    color: #0f172a;
+    color: #000000;
 
     font-size: 27px;
     font-weight: 800;
@@ -423,7 +423,7 @@ button:active {
 .section-heading h2 {
     margin-bottom: 6px;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 39px;
 
@@ -486,7 +486,7 @@ button:active {
 }
 
 .analytics-card strong {
-    color: #0f172a;
+    color: #000000;
 
     font-size: 24px;
 
@@ -535,7 +535,7 @@ button:active {
 .chart-card h3 {
     margin-bottom: 5px;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 18px;
 }
@@ -626,7 +626,7 @@ button:active {
 }
 
 .overview-grid strong {
-    color: #0f172a;
+    color: #000000;
 
     font-size: 20px;
 }
@@ -676,7 +676,7 @@ button:active {
 .customer-card h3 {
     margin-bottom: 8px;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 18px;
 }
@@ -780,7 +780,7 @@ button:active {
 }
 
 .empty-state h3 {
-    color: #0f172a;
+    color: #000000;
 
     margin-bottom: 5px;
 }
@@ -877,7 +877,7 @@ button:active {
 
 .sale-card strong,
 .invoice-meta strong {
-    color: #0f172a;
+    color: #000000;
 
     font-size: 18px;
 }
@@ -1081,7 +1081,7 @@ button:active {
 .close-btn:hover {
     background: #e2e8f0;
 
-    color: #111827;
+    color: #000000;
 
     box-shadow: none;
 }
@@ -1094,7 +1094,7 @@ button:active {
 .modal-content h2 {
     margin-bottom: 25px;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 27px;
 
@@ -1120,7 +1120,7 @@ button:active {
     padding: 13px 14px;
 
     background: #ffffff;
-    color: #111827;
+    color: #000000;
 
     border: 1px solid #d1d5db;
 
@@ -1276,7 +1276,7 @@ button:active {
     padding: 13px 15px;
 
     background: #ffffff;
-    color: #111827;
+    color: #000000;
 
     border: 1px solid #dbe2ea;
 
@@ -1323,7 +1323,7 @@ button:active {
 
 .quick-actions-heading h2 {
     margin: 5px 0 0;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     font-size: 25px;
     font-weight: 800;
     letter-spacing: -0.6px;
@@ -1346,7 +1346,7 @@ button:active {
     gap: 15px;
     padding: 20px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 12px;
     text-align: left;
@@ -1393,7 +1393,7 @@ button:active {
 }
 
 .quick-action strong {
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     font-size: 14px;
     font-weight: 750;
     line-height: 1.4;
@@ -1422,7 +1422,7 @@ button:active {
 
 /* Dark mode */
 body.dark-mode .quick-action {
-    background: var(--card-bg, #1e293b);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #334155);
     box-shadow: none;
 }
@@ -1487,7 +1487,7 @@ body.dark-mode .quick-action-icon {
 .recent-activity-header h2 {
     margin: 5px 0;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 25px;
 }
@@ -1551,7 +1551,7 @@ body.dark-mode .quick-action-icon {
 
     margin-bottom: 3px;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 14px;
 }
@@ -1563,7 +1563,7 @@ body.dark-mode .quick-action-icon {
 }
 
 .activity-value {
-    color: #0f172a;
+    color: #000000;
 
     font-weight: 800;
 }
@@ -1598,7 +1598,7 @@ body.dark-mode .quick-action-icon {
 }
 
 .danger-zone h3 {
-    color: #0f172a;
+    color: #000000;
 
     margin-bottom: 5px;
 }
@@ -1634,7 +1634,7 @@ footer {
 
     margin-top: 70px;
 
-    background: #0f172a;
+    background: #000000;
 
     color: #ffffff;
 
@@ -1711,7 +1711,7 @@ footer a:hover {
     padding: 0 14px !important;
     margin: 0 !important;
 
-    background: #111827 !important;
+    background: #000000 !important;
     color: #ffffff !important;
 
     border: 1px solid #334155 !important;
@@ -1738,7 +1738,7 @@ footer a:hover {
 }
 
 .theme-toggle:hover {
-    background: #1f2937 !important;
+    background: #000000 !important;
     color: #ffffff !important;
 
     transform: none !important;
@@ -1747,13 +1747,13 @@ footer a:hover {
 
 body.dark-mode .theme-toggle {
     background: #f8fafc !important;
-    color: #0f172a !important;
+    color: #000000 !important;
     border-color: #cbd5e1 !important;
 }
 
 body.dark-mode .theme-toggle:hover {
     background: #e2e8f0 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
 
     transform: none !important;
     box-shadow: none !important;
@@ -1797,7 +1797,7 @@ body.dark-mode .theme-toggle:hover {
 .landing-content h1 {
     margin: 18px 0 28px;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: clamp(3rem, 6vw, 5.8rem);
 
@@ -1930,7 +1930,7 @@ body.dark-mode .theme-toggle:hover {
 .preview-stat strong {
     display: block;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 2.4rem;
 
@@ -1960,7 +1960,7 @@ body.dark-mode .theme-toggle:hover {
 }
 
 .preview-grid div > strong {
-    color: #0f172a;
+    color: #000000;
 
     font-size: 1.5rem;
 }
@@ -2018,7 +2018,7 @@ body.dark-mode .theme-toggle:hover {
 }
 
 .feature-card h3 {
-    color: #0f172a;
+    color: #000000;
 
     margin-bottom: 10px;
 }
@@ -2099,7 +2099,7 @@ body.dark-mode .theme-toggle:hover {
 .pricing-card h3 {
     margin: 15px 0;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: 3.2rem;
 
@@ -2188,7 +2188,7 @@ body.dark-mode .theme-toggle:hover {
 
     margin: 15px auto;
 
-    color: #0f172a;
+    color: #000000;
 
     font-size: clamp(2.2rem, 5vw, 4rem);
 
@@ -2210,8 +2210,8 @@ body.dark-mode {
     background:
         linear-gradient(
             180deg,
-            #0b1120 0%,
-            #0f172a 100%
+            #000000 0%,
+            #000000 100%
         );
 
     color: #f8fafc;
@@ -2276,7 +2276,7 @@ body.dark-mode .empty-state,
 body.dark-mode .feature-card,
 body.dark-mode .pricing-card,
 body.dark-mode .landing-preview {
-    background: #111827;
+    background: #000000;
 
     color: #f8fafc;
 
@@ -2287,7 +2287,7 @@ body.dark-mode .landing-preview {
 /* Overview */
 
 body.dark-mode .overview-grid > div {
-    background: #0f172a;
+    background: #000000;
 
     border-color: #334155;
 }
@@ -2346,8 +2346,8 @@ body.dark-mode .chart {
     background:
         linear-gradient(
             135deg,
-            #0f172a,
-            #111827
+            #000000,
+            #000000
         );
 
     border-color: #334155;
@@ -2361,7 +2361,7 @@ body.dark-mode select,
 body.dark-mode textarea,
 body.dark-mode .search-bar input,
 body.dark-mode .search-bar select {
-    background: #0f172a;
+    background: #000000;
 
     color: #ffffff;
 
@@ -2374,7 +2374,7 @@ body.dark-mode textarea::placeholder {
 }
 
 body.dark-mode option {
-    background: #0f172a;
+    background: #000000;
 
     color: #ffffff;
 }
@@ -2387,7 +2387,7 @@ body.dark-mode .modal {
 }
 
 body.dark-mode .modal-content {
-    background: #111827;
+    background: #000000;
 
     color: #ffffff;
 
@@ -2438,7 +2438,7 @@ body.dark-mode .delete-btn {
 
 body.dark-mode .sale-total,
 body.dark-mode .invoice-preview {
-    background: #0f172a;
+    background: #000000;
 
     border-color: #334155;
 }
@@ -4120,7 +4120,7 @@ animation: none;
     background:
         linear-gradient(
             135deg,
-            #111827,
+            #000000,
             #374151
         );
 }
@@ -4714,7 +4714,7 @@ animation: none;
 .sidebar-link:hover {
     background: var(--input-bg, #f3f4f6);
     border-color: var(--border-color, #e5e7eb);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
 }
 
 .sidebar-link:hover > span:first-child {
@@ -4826,7 +4826,7 @@ animation: none;
 }
 
 .sidebar-upgrade-card strong {
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     font-size: 13px;
     font-weight: 800;
     line-height: 1.4;
@@ -5277,15 +5277,15 @@ opacity: 1 !important;
 @media (max-width: 768px) {
 
     .menu-toggle {
-        color: #111827 !important;
+        color: #000000 !important;
     }
 
     .menu-toggle span,
     .menu-toggle i,
     .menu-toggle::before,
     .menu-toggle::after {
-        color: #111827 !important;
-        background-color: #111827 !important;
+        color: #000000 !important;
+        background-color: #000000 !important;
     }
 
 }
@@ -5296,7 +5296,7 @@ opacity: 1 !important;
 @media (max-width: 768px) {
 
     .mobile-menu-button {
-        color: #111827 !important;
+        color: #000000 !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -5309,8 +5309,8 @@ opacity: 1 !important;
 
 body.dark-mode {
 
-    --dark-bg: #0b1120;
-    --dark-surface: #111827;
+    --dark-bg: #000000;
+    --dark-surface: #000000;
     --dark-surface-2: #172033;
     --dark-border: #334155;
     --dark-text: #f8fafc;
@@ -5400,7 +5400,7 @@ body.dark-mode .dropdown,
 body.dark-mode .dropdown-menu,
 body.dark-mode .menu,
 body.dark-mode .account-menu {
-    background: #111827;
+    background: #000000;
     color: var(--dark-text);
     border-color: var(--dark-border);
 }
@@ -5416,7 +5416,7 @@ body.dark-mode .dropdown a:hover,
 body.dark-mode .dropdown button:hover,
 body.dark-mode .account-menu a:hover,
 body.dark-mode .account-menu button:hover {
-    background: #1e293b;
+    background: #000000;
     color: #ffffff;
 }
 
@@ -5428,7 +5428,7 @@ body.dark-mode .account-menu button:hover {
 body.dark-mode .mobile-menu,
 body.dark-mode .mobile-nav,
 body.dark-mode .mobile-menu-content {
-    background: #111827;
+    background: #000000;
     color: var(--dark-text);
     border-color: var(--dark-border);
 }
@@ -5551,7 +5551,7 @@ body.dark-mode .message-item p {
 body.dark-mode .modal-content input,
 body.dark-mode .modal-content select,
 body.dark-mode .modal-content textarea {
-    background: #0f172a;
+    background: #000000;
     color: #ffffff;
     border-color: #475569;
 }
@@ -5598,7 +5598,7 @@ body.dark-mode input:disabled,
 body.dark-mode select:disabled,
 body.dark-mode textarea:disabled,
 body.dark-mode button:disabled {
-    background: #1e293b;
+    background: #000000;
     color: #64748b;
     border-color: #334155;
 }
@@ -5715,12 +5715,12 @@ body.dark-mode button:disabled {
     fill: none !important;
 }
 #themeToggle {
-    color: #111827 !important;
+    color: #000000 !important;
 }
 
 #themeToggle svg {
-    color: #111827 !important;
-    stroke: #111827 !important;
+    color: #000000 !important;
+    stroke: #000000 !important;
 }
 
 body.dark-mode #themeToggle {
@@ -6550,7 +6550,7 @@ label {
     /* DARK MODE */
 
     body.dark-mode .mobile-bottom-nav {
-        background: #111827;
+        background: #000000;
         border-top-color: #374151;
     }
 
@@ -6563,7 +6563,7 @@ label {
     }
 
     body.dark-mode .mobile-nav-badge {
-        border-color: #111827;
+        border-color: #000000;
     }
 }
 
@@ -7237,7 +7237,7 @@ border-radius: 8px;
 ========================================================= */
 
 body.dark-mode .social-create-card {
-    background: #111827;
+    background: #000000;
     border-color: #263244;
     color: #f1f5f9;
 }
@@ -7255,7 +7255,7 @@ body.dark-mode .social-create-heading small {
 }
 
 body.dark-mode #socialPostContent {
-    background: #0f172a;
+    background: #000000;
     color: #f8fafc;
     border-color: #334155;
 }
@@ -7266,7 +7266,7 @@ body.dark-mode #socialPostContent::placeholder {
 
 body.dark-mode .social-upload-button,
 body.dark-mode .social-create-option {
-    background: #1e293b;
+    background: #000000;
     border-color: #334155;
     color: #e2e8f0;
 }
@@ -7302,7 +7302,7 @@ body.dark-mode #socialPostButton {
     width: 100%;
     max-height: 420px;
     object-fit: contain;
-    background: #0b1120;
+    background: #000000;
 }
 
 
@@ -7413,7 +7413,7 @@ body.dark-mode #socialPostButton {
 .social-post-menu-inner {
     width: min(100%, 460px);
     background: white;
-    color: #111827;
+    color: #000000;
     border-radius: 18px;
     padding: 18px;
     box-sizing: border-box;
@@ -7485,17 +7485,17 @@ body.dark-mode .social-story-avatar {
 }
 
 body.dark-mode .social-story-add {
-    border-color: #111827;
+    border-color: #000000;
 }
 
 body.dark-mode .social-post-menu-inner {
-    background: #111827;
+    background: #000000;
     color: #f8fafc;
 }
 
 body.dark-mode .social-post-menu-header button:hover,
 body.dark-mode .social-post-menu-inner > button:hover {
-    background: #1f2937;
+    background: #000000;
 }
 
 
@@ -7694,7 +7694,7 @@ body.dark-mode .social-post-menu-inner > button:hover {
 .social-media-wrapper {
     width: 100%;
     overflow: hidden;
-    background: #0b1120;
+    background: #000000;
 }
 
 .social-post-image,
@@ -7880,12 +7880,12 @@ body.dark-mode .social-post-menu-inner > button:hover {
     padding: 30px;
     border-radius: 20px;
     background: #ffffff;
-    color: #111827;
+    color: #000000;
     box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
 }
 
 body.dark-mode .password-modal-card {
-    background: #111827;
+    background: #000000;
     color: #f8fafc;
 }
 
@@ -7907,11 +7907,11 @@ body.dark-mode .password-modal-card {
 
 .password-modal-close:hover {
     background: #f1f5f9;
-    color: #111827;
+    color: #000000;
 }
 
 body.dark-mode .password-modal-close:hover {
-    background: #1e293b;
+    background: #000000;
     color: #ffffff;
 }
 
@@ -7970,7 +7970,7 @@ body.dark-mode .password-modal-description {
     border: 1px solid #cbd5e1;
     border-radius: 10px;
     background: #ffffff;
-    color: #111827;
+    color: #000000;
     font-size: 16px;
     outline: none;
     box-sizing: border-box;
@@ -7982,7 +7982,7 @@ body.dark-mode .password-modal-description {
 }
 
 body.dark-mode .password-input-wrapper input {
-    background: #0f172a;
+    background: #000000;
     border-color: #334155;
     color: #f8fafc;
 }
@@ -8010,7 +8010,7 @@ body.dark-mode .password-input-wrapper input {
 }
 
 body.dark-mode .password-toggle-button:hover {
-    background: #1e293b;
+    background: #000000;
 }
 
 .password-modal-message {
@@ -8104,12 +8104,12 @@ body.dark-mode .password-modal-message.success {
     padding: 30px;
     border-radius: 20px;
     background: #ffffff;
-    color: #111827;
+    color: #000000;
     box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
 }
 
 body.dark-mode .go-live-card {
-    background: #111827;
+    background: #000000;
     color: #f8fafc;
 }
 
@@ -8131,11 +8131,11 @@ body.dark-mode .go-live-card {
 
 .go-live-close:hover {
     background: #f1f5f9;
-    color: #111827;
+    color: #000000;
 }
 
 body.dark-mode .go-live-close:hover {
-    background: #1e293b;
+    background: #000000;
     color: #ffffff;
 }
 
@@ -8191,7 +8191,7 @@ body.dark-mode .go-live-description {
     border: 1px solid #cbd5e1;
     border-radius: 10px;
     background: #ffffff;
-    color: #111827;
+    color: #000000;
     font-size: 16px;
     outline: none;
     box-sizing: border-box;
@@ -8205,7 +8205,7 @@ body.dark-mode .go-live-description {
 
 body.dark-mode .go-live-field input,
 body.dark-mode .go-live-field select {
-    background: #0f172a;
+    background: #000000;
     border-color: #334155;
     color: #f8fafc;
 }
@@ -8285,7 +8285,7 @@ body.dark-mode .go-live-message.success {
     border: 1px solid #fecaca;
     border-radius: 16px;
     background: linear-gradient(135deg, #fff1f2, #ffffff);
-    color: #111827;
+    color: #000000;
     text-align: left;
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -8332,7 +8332,7 @@ body.dark-mode .go-live-message.success {
 
 body.dark-mode .social-live-button {
     border-color: #7f1d1d;
-    background: linear-gradient(135deg, #2a1115, #111827);
+    background: linear-gradient(135deg, #2a1115, #000000);
     color: #f8fafc;
 }
 
@@ -8380,7 +8380,7 @@ body.dark-mode .social-live-button > svg {
     margin: 6px 0 6px;
     font-size: 30px;
     font-weight: 800;
-    color: #111827;
+    color: #000000;
 }
 
 .notifications-subtitle {
@@ -8434,7 +8434,7 @@ body.dark-mode .notifications-toolbar {
 }
 
 body.dark-mode .notification-filter {
-    background: #111827;
+    background: #000000;
     border-color: #334155;
     color: #cbd5e1;
 }
@@ -8474,7 +8474,7 @@ body.dark-mode .notification-filter.active {
 }
 
 body.dark-mode .notification-item {
-    background: #111827;
+    background: #000000;
     border-color: #334155;
 }
 
@@ -8512,7 +8512,7 @@ body.dark-mode .notification-icon {
 
 .notification-text {
     margin: 0;
-    color: #111827;
+    color: #000000;
     font-size: 14px;
     line-height: 1.5;
 }
@@ -8568,7 +8568,7 @@ body.dark-mode .notification-time {
 
 .notifications-empty h3 {
     margin: 0 0 6px;
-    color: #111827;
+    color: #000000;
     font-size: 18px;
 }
 
@@ -8578,12 +8578,12 @@ body.dark-mode .notification-time {
 }
 
 body.dark-mode .notifications-empty {
-    background: #111827;
+    background: #000000;
     border-color: #334155;
 }
 
 body.dark-mode .notifications-empty-icon {
-    background: #1e293b;
+    background: #000000;
     color: #94a3b8;
 }
 
@@ -8644,7 +8644,7 @@ body.dark-mode .notifications-empty p {
 
 body.dark-mode .global-search-results {
     border-color: #334155;
-    background: #111827;
+    background: #000000;
     box-shadow: 0 18px 45px rgba(0, 0, 0, 0.4);
 }
 
@@ -8657,7 +8657,7 @@ body.dark-mode .global-search-results {
     border: 0;
     border-radius: 10px;
     background: transparent;
-    color: #111827;
+    color: #000000;
     text-align: left;
     cursor: pointer;
 }
@@ -8671,7 +8671,7 @@ body.dark-mode .global-search-result {
 }
 
 body.dark-mode .global-search-result:hover {
-    background: #1e293b;
+    background: #000000;
 }
 
 .global-search-result-avatar {
@@ -8783,7 +8783,7 @@ body.dark-mode .global-search-empty {
     border: 0;
     border-radius: 50%;
     background: #f1f5f9;
-    color: #0f172a;
+    color: #000000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -8807,7 +8807,7 @@ body.dark-mode .global-search-empty {
     border: 0;
     border-radius: 16px;
     background: transparent;
-    color: #0f172a;
+    color: #000000;
     text-align: left;
     cursor: pointer;
 }
@@ -8860,7 +8860,7 @@ body.dark-mode .global-search-empty {
 }
 
 body.dark-mode .mobile-action-sheet {
-    background: #0f172a;
+    background: #000000;
     color: #f8fafc;
 }
 
@@ -8870,7 +8870,7 @@ body.dark-mode .mobile-action-item small {
 }
 
 body.dark-mode .mobile-sheet-close {
-    background: #1e293b;
+    background: #000000;
     color: #f8fafc;
 }
 
@@ -8879,7 +8879,7 @@ body.dark-mode .mobile-action-item {
 }
 
 body.dark-mode .mobile-action-item:hover {
-    background: #1e293b;
+    background: #000000;
 }
 /* =========================================================
    PATRIODX IN-SITE TOAST
@@ -8902,7 +8902,7 @@ body.dark-mode .mobile-action-item:hover {
     border-radius: 14px;
 
     background: #ffffff;
-    color: #0f172a;
+    color: #000000;
 
     box-shadow:
         0 12px 30px rgba(15, 23, 42, 0.18);
@@ -8978,7 +8978,7 @@ body.dark-mode .mobile-action-item:hover {
 }
 
 body.dark-mode .patriodx-toast {
-    background: #0f172a;
+    background: #000000;
     color: #f8fafc;
     border-color: #334155;
 }
@@ -9227,7 +9227,7 @@ main.container {
     border-radius: 10px;
 
     background: var(--header-bg, #ffffff);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
 
     font-family: inherit;
     font-size: 14px;
@@ -9241,7 +9241,7 @@ main.container {
 }
 
 body.dark-mode #settingsTextSize {
-    background: #181b21;
+    background: #000000;
     color: #f1f5f9;
     border-color: #374151;
 }
@@ -9344,14 +9344,14 @@ body.dark-mode article {
 
 /* Header */
 body.dark-mode .patriodx-header {
-    background: #111318 !important;
+    background: #000000 !important;
     border-bottom-color: #2a2f38 !important;
     color: #f1f5f9 !important;
 }
 
 /* Sidebar */
 body.dark-mode .patriodx-sidebar {
-    background: #111318 !important;
+    background: #000000 !important;
     border-color: #2a2f38 !important;
     color: #f1f5f9 !important;
 }
@@ -9365,7 +9365,7 @@ body.dark-mode .settings-section,
 body.dark-mode .panel,
 body.dark-mode .modal,
 body.dark-mode .modal-content {
-    background: #181b21 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
     border-color: #2a2f38 !important;
 }
@@ -9388,14 +9388,14 @@ body.dark-mode strong {
 body.dark-mode input,
 body.dark-mode textarea,
 body.dark-mode select {
-    background: #181b21 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
     border-color: #343a46 !important;
 }
 
 /* Tables */
 body.dark-mode table {
-    background: #181b21 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
 }
 
@@ -9412,14 +9412,14 @@ body.dark-mode button {
 
 /* Search */
 body.dark-mode .global-search-panel {
-    background: #181b21 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
     border-color: #2a2f38 !important;
 }
 
 /* Settings */
 body.dark-mode .settings-card {
-    background: #181b21 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
 }
 
@@ -9430,7 +9430,7 @@ body.dark-mode a {
 
 /* Bottom mobile navigation */
 body.dark-mode .mobile-bottom-nav {
-    background: #111318 !important;
+    background: #000000 !important;
     border-top-color: #2a2f38 !important;
     color: #f1f5f9 !important;
 }
@@ -9490,7 +9490,7 @@ body.dark-mode .mobile-bottom-nav {
     padding: 24px !important;
 
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #000000 !important;
 
     border-radius: 18px !important;
 
@@ -9529,7 +9529,7 @@ body.dark-mode .mobile-bottom-nav {
     border-radius: 12px !important;
 
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #000000 !important;
 
     cursor: pointer !important;
     text-align: left !important;
@@ -9573,7 +9573,7 @@ body.dark-mode .mobile-bottom-nav {
 /* DARK MODE */
 
 body.dark-mode .patriodx-confirm-modal {
-    background: #181b21 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
 }
 
@@ -9582,7 +9582,7 @@ body.dark-mode .patriodx-confirm-modal p {
 }
 
 body.dark-mode .verification-plan-option {
-    background: #181b21 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
     border-color: #343a46 !important;
 }
@@ -9818,7 +9818,7 @@ body.dark-mode .verification-plan-option.selected {
 }
 
 .conversation-user-info strong {
-    color: #0f172a;
+    color: #000000;
 
     font-size: 15px;
 }
@@ -9834,7 +9834,7 @@ body.dark-mode .verification-plan-option.selected {
 ========================================================= */
 
 body.dark-mode .messaging-modal-content {
-    background: #111827;
+    background: #000000;
 }
 
 body.dark-mode .messaging-modal-description {
@@ -9842,7 +9842,7 @@ body.dark-mode .messaging-modal-description {
 }
 
 body.dark-mode .messaging-modal-close {
-    background: #1f2937;
+    background: #000000;
     color: #cbd5e1;
 }
 
@@ -9851,13 +9851,13 @@ body.dark-mode .messaging-modal-close:hover {
 }
 
 body.dark-mode .messaging-user-search {
-    background: #1f2937;
+    background: #000000;
     border-color: #374151;
     color: #f8fafc;
 }
 
 body.dark-mode .conversation-user-item:hover {
-    background: #1f2937;
+    background: #000000;
 }
 
 body.dark-mode .conversation-user-info strong {
@@ -9953,7 +9953,7 @@ body.dark-mode .conversation-user-info span {
 }
 
 .conversation-info strong {
-    color: #0f172a;
+    color: #000000;
 
     font-size: 14px;
 
@@ -9976,7 +9976,7 @@ body.dark-mode .conversation-user-info span {
 /* DARK MODE */
 
 body.dark-mode .conversation-item:hover {
-    background: #1f2937;
+    background: #000000;
 }
 
 body.dark-mode .conversation-item.active {
@@ -10117,7 +10117,7 @@ body.dark-mode .profile-follow-list {
 }
 
 body.dark-mode .profile-follow-list-item:hover {
-    background: #1f2937;
+    background: #000000;
 }
 
 body.dark-mode .profile-follow-list-avatar {
@@ -10536,7 +10536,7 @@ body.dark-mode .profile-stat-button:hover span {
 
 /* Dark mode */
 body.dark-mode .social-post-card {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #374151);
     box-shadow: none;
 }
@@ -10594,7 +10594,7 @@ circle at 85% 20%,
 rgba(99, 102, 241, 0.5),
 transparent 35%
 ),
-linear-gradient(135deg, #111827, #312e81, #4338ca);
+linear-gradient(135deg, #000000, #312e81, #4338ca);
 }
 
 /* Profile header */
@@ -10750,13 +10750,13 @@ border-color: #7c3aed;
 body.dark-mode .profile-page-card,
 body.dark-mode .public-profile-card,
 body.dark-mode .profile-search-card {
-background: var(--card-bg, #111827);
+background: var(--card-bg, #000000);
 border-color: var(--border-color, #374151);
 box-shadow: none;
 }
 
 body.dark-mode .profile-avatar {
-border-color: var(--card-bg, #111827);
+border-color: var(--card-bg, #000000);
 }
 
 /* Mobile layout */
@@ -11053,7 +11053,7 @@ overflow-wrap: anywhere;
 /* Dark mode */
 body.dark-mode .profile-post-viewer-dialog,
 body.dark-mode .profile-post-viewer-details {
-background: #121212;
+background: #000000;
 color: #f5f5f5;
 }
 
@@ -11296,7 +11296,7 @@ padding: 0;
 /* Dark mode */
 body.dark-mode .profile-post-viewer-actions {
     border-color: #303030;
-    background: #121212;
+    background: #000000;
     color: #f5f5f5;
 }
 
@@ -12371,7 +12371,7 @@ transition: none;
 
 /* Dark mode */
 body.dark-mode #patriodxSidebar.patriodx-sidebar {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     border-right-color: rgba(255, 255, 255, 0.09);
 }
 
@@ -12434,7 +12434,7 @@ body.dark-mode #patriodxSidebar a:hover {
 body.dark-mode #products .product-card,
 body.dark-mode #products .product-item,
 body.dark-mode #products .card {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     border-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -12618,13 +12618,13 @@ main {
 
 body.dark-mode .patriodx-header,
 body.dark-mode .patriodx-header.patriodx-clean-header {
-    background: #111827;
+    background: #000000;
     border-bottom-color: rgba(255, 255, 255, 0.08);
     color: #f9fafb;
 }
 
 body.dark-mode #patriodxSidebar.patriodx-sidebar {
-    background: #111827;
+    background: #000000;
     border-right-color: rgba(255, 255, 255, 0.08);
     color: #f9fafb;
 }
@@ -12640,7 +12640,7 @@ body.dark-mode #patriodxSidebar a:hover {
 body.dark-mode #products .product-card,
 body.dark-mode #products .product-item,
 body.dark-mode #products .card {
-    background: #111827;
+    background: #000000;
     border-color: rgba(255, 255, 255, 0.1);
     color: #f9fafb;
 }
@@ -12648,7 +12648,7 @@ body.dark-mode #products .card {
 body.dark-mode input,
 body.dark-mode select,
 body.dark-mode textarea {
-    background-color: #1f2937;
+    background-color: #000000;
     color: #f9fafb;
     border-color: #374151;
 }
@@ -13852,7 +13852,7 @@ body.dark-mode .home-feed-post .social-post-author:hover {
     --business-surface: #ffffff;
     --business-background: #f8fafc;
     --business-border: #e2e8f0;
-    --business-text: #0f172a;
+    --business-text: #000000;
     --business-muted: #64748b;
     --business-radius: 18px;
 }
@@ -13982,7 +13982,7 @@ body.dark-mode .home-feed-post .social-post-author:hover {
 #dashboard.hero h1 {
     max-width: 760px;
     margin: 12px 0;
-    color: #0f172a;
+    color: #000000;
     font-size: clamp(32px, 4vw, 48px);
     font-weight: 850;
     line-height: 1.13;
@@ -14643,7 +14643,7 @@ body.dark-mode #dashboard.hero {
             rgba(124, 58, 237, 0.16),
             transparent 35%
         ),
-        linear-gradient(135deg, #111827, #172033);
+        linear-gradient(135deg, #000000, #172033);
 }
 
 body.dark-mode #dashboard.hero h1,
@@ -14665,7 +14665,7 @@ body.dark-mode #analytics .chart-card,
 body.dark-mode .recent-activity,
 body.dark-mode .stats-grid .stat-card {
     border-color: #334155;
-    background: #111827;
+    background: #000000;
     color: #f8fafc;
 }
 
@@ -14675,7 +14675,7 @@ body.dark-mode #customers,
 body.dark-mode #sales,
 body.dark-mode #invoices {
     border-color: #334155;
-    background: #0f172a;
+    background: #000000;
 }
 
 body.dark-mode #analytics .section-heading h2,
@@ -14717,7 +14717,7 @@ body.dark-mode #customers .search-bar,
 body.dark-mode #sales .search-bar,
 body.dark-mode #invoices .search-bar {
     border-color: #334155;
-    background: #111827;
+    background: #000000;
 }
 
 body.dark-mode #products .search-bar input,
@@ -14728,13 +14728,13 @@ body.dark-mode #invoices .search-bar select,
 body.dark-mode #products .item-card .card-actions button,
 body.dark-mode #customers .item-card .card-actions button {
     border-color: #475569;
-    background: #1e293b;
+    background: #000000;
     color: #e2e8f0;
 }
 
 body.dark-mode #analytics .overview-grid > div {
     border-color: #334155;
-    background: #1e293b;
+    background: #000000;
 }
 
 body.dark-mode #products .empty-state,
@@ -14744,7 +14744,7 @@ body.dark-mode #invoices .empty-state,
 body.dark-mode #analytics .empty-state,
 body.dark-mode #analytics .empty-chart {
     border-color: #475569;
-    background: #111827;
+    background: #000000;
 }
 
 body.dark-mode .activity-item {
@@ -16278,7 +16278,7 @@ body.dark-mode .activity-item {
     border: 1px solid var(--border-color, #dbe2ea);
     border-radius: 10px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #1f2937);
+    color: var(--text-color, #000000);
     font: inherit;
     cursor: pointer;
 }
@@ -16289,7 +16289,7 @@ body.dark-mode .activity-item {
 }
 
 body.dark-mode .business-stock-filter {
-    background: #1b2432;
+    background: #000000;
     color: #f1f5f9;
     border-color: #374151;
 }
@@ -16324,7 +16324,7 @@ min-width: 0;
 padding: 22px;
 text-align: left;
 background: var(--card-bg, #ffffff);
-color: var(--text-color, #1f2937);
+color: var(--text-color, #000000);
 border: 1px solid var(--border-color, #e5e7eb);
 border-radius: 15px;
 cursor: pointer;
@@ -16388,7 +16388,7 @@ opacity: 0.65;
 }
 
 body.dark-mode .business-inventory-stat {
-background: #172131;
+background: #000000;
 color: #f1f5f9;
 border-color: #334155;
 }
@@ -16566,7 +16566,7 @@ font-size: 0.9rem;
 }
 
 body.dark-mode .business-inventory-alerts {
-background: #172131;
+background: #000000;
 border-color: #334155;
 }
 
@@ -16625,7 +16625,7 @@ padding: 17px;
 margin: 26px 0;
 padding: 25px;
 background: var(--card-bg, #ffffff);
-color: var(--text-color, #1f2937);
+color: var(--text-color, #000000);
 border: 1px solid var(--border-color, #e5e7eb);
 border-radius: 17px;
 }
@@ -16830,13 +16830,13 @@ font-size: 0.8rem;
 }
 
 body.dark-mode .business-product-performance {
-background: #172131;
+background: #000000;
 color: #f1f5f9;
 border-color: #334155;
 }
 
 body.dark-mode .business-performance-summary-card {
-background: #1b2738;
+background: #000000;
 border-color: #334155;
 }
 
@@ -16933,7 +16933,7 @@ padding: 17px;
     border: 1px solid var(--border-color, #dbe2ea);
     border-radius: 9px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #1f2937);
+    color: var(--text-color, #000000);
     font: inherit;
     cursor: pointer;
 }
@@ -16953,7 +16953,7 @@ padding: 17px;
 }
 
 body.dark-mode .business-analytics-toolbar select {
-    background: #172131;
+    background: #000000;
     color: #f1f5f9;
     border-color: #334155;
 }
@@ -17037,7 +17037,7 @@ body.dark-mode .business-analytics-toolbar select {
 }
 
 body.dark-mode .business-activity-item {
-    background: #111827;
+    background: #000000;
     border-color: #334155;
 }
 
@@ -17143,7 +17143,7 @@ body.dark-mode .business-activity-icon.invoice {
 }
 
 body.dark-mode .business-invoice-metric {
-    background: #111827;
+    background: #000000;
     border-color: #334155;
     box-shadow: none;
 }
@@ -17488,7 +17488,7 @@ padding-left: 6px !important;
 
 /* Dark mode */
 body.dark-mode #mobileBottomNav {
-background: #111827;
+background: #000000;
 border-top-color: #374151;
 }
 
@@ -17514,7 +17514,7 @@ left: 0 !important;
     height: 100dvh !important;
 
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #000000 !important;
     opacity: 1 !important;
 
     z-index: 10002 !important;
@@ -17681,7 +17681,7 @@ color: #b91c1c !important;
 .social-post-menu-toggle:hover,
 .social-post-menu-toggle[aria-expanded="true"] {
     background: #f1f5f9 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
     transform: none !important;
     box-shadow: none !important;
 }
@@ -17710,7 +17710,7 @@ color: #b91c1c !important;
     border: 1px solid #e2e8f0;
     border-radius: 14px;
     background: #ffffff;
-    color: #0f172a;
+    color: #000000;
 
     box-shadow:
         0 12px 35px rgba(15, 23, 42, 0.16),
@@ -17751,7 +17751,7 @@ color: #b91c1c !important;
 
 .social-post-menu-item:hover {
     background: #f1f5f9 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
     box-shadow: none !important;
     transform: none !important;
 }
@@ -17840,7 +17840,7 @@ color: #b91c1c !important;
 .social-post-menu-toggle:hover,
 .social-post-menu-toggle[aria-expanded="true"] {
     background: #f1f5f9 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
 }
 
 .social-post-menu-toggle svg {
@@ -17870,7 +17870,7 @@ color: #b91c1c !important;
     margin: 0 !important;
 
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #000000 !important;
     border: 1px solid #e2e8f0 !important;
     border-radius: 14px !important;
 
@@ -17920,7 +17920,7 @@ color: #b91c1c !important;
 
 .social-post-menu-item:hover {
     background: #f1f5f9 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
 }
 
 .social-post-menu-item svg {
@@ -18226,7 +18226,7 @@ PATRIODX — MOBILE SOCIAL FEED REPAIR
 }
 /* PATRIODX — Dark Mode for the Three-Dot Post Menu */
 body.dark-mode .social-post-dropdown {
-background: #1e293b !important;
+background: #000000 !important;
 color: #f1f5f9 !important;
 border: 1px solid #334155 !important;
 box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4) !important;
@@ -18378,7 +18378,7 @@ color: inherit !important;
         padding: 9px 10px
             calc(9px + env(safe-area-inset-bottom));
         border-radius: 0;
-        background: var(--card-bg, #111827);
+        background: var(--card-bg, #000000);
     }
 
     #messaging .message-form input {
@@ -18620,7 +18620,7 @@ color: inherit !important;
         border: 1px solid var(--border-color, #d1d5db);
         border-radius: 22px;
         background: var(--input-bg, #f3f4f6);
-        color: var(--text-color, #111827);
+        color: var(--text-color, #000000);
         font-size: 15px;
         line-height: 1.4;
         box-sizing: border-box;
@@ -18666,12 +18666,12 @@ color: inherit !important;
 
     /* Keep the composer readable in dark mode */
     body.dark-mode #messaging #messageForm {
-        background: var(--card-bg, #111827) !important;
+        background: var(--card-bg, #000000) !important;
         border-top-color: var(--border-color, #374151);
     }
 
     body.dark-mode #messaging #messageInput {
-        background: var(--input-bg, #1f2937);
+        background: var(--input-bg, #000000);
         color: #f9fafb;
         border-color: #374151;
     }
@@ -18760,7 +18760,7 @@ color: inherit !important;
     }
 
     body.dark-mode #messaging.mobile-chat-open {
-        background: var(--card-bg, #111827) !important;
+        background: var(--card-bg, #000000) !important;
     }
 }
 
@@ -18877,7 +18877,7 @@ color: inherit !important;
 .messaging-people-search {
     background: var(--card-bg, #ffffff);
     border: 1px solid var(--border-color, #dbe2ea);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     transition: background-color 0.2s ease,
                 border-color 0.2s ease,
                 color 0.2s ease;
@@ -18885,7 +18885,7 @@ color: inherit !important;
 
 .messaging-people-search input {
     background: transparent;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     caret-color: var(--primary-color, #7c3aed);
 }
 
@@ -18914,7 +18914,7 @@ html[data-theme="dark"] .messaging-people-search,
 body.dark-mode .messaging-people-search,
 body.dark-theme .messaging-people-search,
 html.dark .messaging-people-search {
-    background: var(--card-bg, #1e293b);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #334155);
     color: var(--text-color, #f1f5f9);
 }
@@ -18965,7 +18965,7 @@ html.dark .messaging-people-search:focus-within {
     min-height: 70px;
     padding: 12px;
     margin-bottom: 8px;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     background: var(--card-bg, #ffffff);
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 14px;
@@ -19047,17 +19047,17 @@ html.dark .messaging-people-search:focus-within {
 /* Dark mode */
 body.dark-mode .conversation-user-item {
     color: var(--text-color, #f1f5f9);
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #374151);
 }
 
 body.dark-mode .conversation-user-item:hover {
-    background: var(--input-bg, #1f2937);
+    background: var(--input-bg, #000000);
     border-color: #a78bfa;
 }
 
 body.dark-mode .conversation-user-avatar {
-    background: var(--input-bg, #1f2937);
+    background: var(--input-bg, #000000);
 }
 
 body.dark-mode .conversation-user-info span {
@@ -19085,7 +19085,7 @@ body.dark-mode .conversation-user-info span {
     min-height: 68px;
     padding: 10px 14px;
     margin-bottom: 8px;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     background: var(--card-bg, #fff);
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 14px;
@@ -19159,14 +19159,14 @@ body.dark-mode #newConversationModal .conversation-user-item,
 body.dark-theme #newConversationModal .conversation-user-item,
 html[data-theme="dark"] #newConversationModal .conversation-user-item {
     color: var(--text-color, #f1f5f9);
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #374151);
 }
 
 body.dark-mode #newConversationModal .conversation-user-item:hover,
 body.dark-theme #newConversationModal .conversation-user-item:hover,
 html[data-theme="dark"] #newConversationModal .conversation-user-item:hover {
-    background: var(--input-bg, #1f2937);
+    background: var(--input-bg, #000000);
     border-color: #a78bfa;
 }
 
@@ -19189,7 +19189,7 @@ html[data-theme="dark"] #newConversationModal .conversation-user-info span {
 #messaging {
     --msg-bg: #f8fafc;
     --msg-card: #ffffff;
-    --msg-text: #0f172a;
+    --msg-text: #000000;
     --msg-muted: #64748b;
     --msg-border: #e2e8f0;
     --msg-input: #f1f5f9;
@@ -19299,12 +19299,12 @@ html[data-theme="dark"] #newConversationModal .conversation-user-info span {
 body.dark-mode #messaging,
 body.dark-theme #messaging,
 html[data-theme="dark"] #messaging {
-    --msg-bg: #0b1120;
-    --msg-card: #111827;
+    --msg-bg: #000000;
+    --msg-card: #000000;
     --msg-text: #f1f5f9;
     --msg-muted: #9ca3af;
     --msg-border: #374151;
-    --msg-input: #1f2937;
+    --msg-input: #000000;
     --msg-own: #7c3aed;
     --msg-own-text: #ffffff;
 }
@@ -19726,7 +19726,7 @@ html[data-theme="dark"] #messaging {
 .profile-posts .social-post-content,
 .public-profile-posts .social-post-content {
     padding: 14px 16px;
-    color: #1f2937;
+    color: #000000;
     font-size: 14px;
     line-height: 1.65;
     overflow-wrap: anywhere;
@@ -19784,7 +19784,7 @@ html[data-theme="dark"] #messaging {
 
 body.dark-mode .profile-posts .social-post-card,
 body.dark-mode .public-profile-posts .social-post-card {
-    background: #171717;
+    background: #000000;
     border-color: #303030;
     color: #f5f5f5;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
@@ -19931,7 +19931,7 @@ padding: 8px 12px;
 border: 1px solid var(--border-color, #e2e8f0);
 border-radius: 10px;
 background: transparent;
-color: var(--text-color, #0f172a);
+color: var(--text-color, #000000);
 font-size: 12px;
 font-weight: 750;
 }
@@ -20075,7 +20075,7 @@ border-radius: 14px;
     border-radius: 14px !important;
 
     background: #f1f5f9 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
 
     opacity: 1 !important;
     cursor: pointer !important;
@@ -20724,7 +20724,7 @@ body.dark-mode .patriodx-verification-badge .patriodx-badge-symbol {
 @media (max-width: 768px) {
 
     body.dark-mode #patriodxSidebar {
-        background: #111827 !important;
+        background: #000000 !important;
         color: #f8fafc !important;
         border-right-color: #374151 !important;
     }
@@ -20779,7 +20779,7 @@ body.dark-mode .patriodx-verification-badge .patriodx-badge-symbol {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 12px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
@@ -20797,7 +20797,7 @@ body.dark-mode .patriodx-verification-badge .patriodx-badge-symbol {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 50%;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     cursor: pointer;
     flex-shrink: 0;
 }
@@ -20877,7 +20877,7 @@ body.dark-mode .patriodx-verification-badge .patriodx-badge-symbol {
     align-items: center !important;
     justify-content: center !important;
     background: #f1f5f9 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
 }
 
 .mobile-sheet-close svg {
@@ -20898,7 +20898,7 @@ body.dark-mode .patriodx-verification-badge .patriodx-badge-symbol {
     border-radius: 50% !important;
     font-size: 28px !important;
     background: #f1f5f9 !important;
-    color: #0f172a !important;
+    color: #000000 !important;
 }
 
 /* Dark mode */
@@ -21422,7 +21422,7 @@ body.dark-mode .mobile-sheet-close svg {
     padding: 11px 13px;
     border-radius: 8px;
     background: transparent;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     text-align: left;
     font-size: 14px;
     font-weight: 600;
@@ -21510,7 +21510,7 @@ body.dark-mode .mobile-sheet-close svg {
     padding: 24px 18px;
     overflow-y: auto;
     background: var(--card-bg, #fff);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     border-right: 1px solid var(--border-color, #e5e7eb);
     border-radius: 0 18px 18px 0;
     box-shadow: 12px 0 35px rgba(0,0,0,.12);
@@ -21577,13 +21577,13 @@ body.dark-mode .mobile-sheet-close svg {
 
 /* Dark mode */
 body.dark-mode #globalSearchPanel {
-    background: #111827;
+    background: #000000;
     color: #f9fafb;
     border-color: #374151;
 }
 
 body.dark-mode .global-search-panel-inner {
-    background: #1f2937;
+    background: #000000;
 }
 
 /* Phone: full-screen search */
@@ -21648,7 +21648,7 @@ body.dark-mode .global-search-panel-inner {
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 20px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     box-shadow: 0 25px 70px rgba(0, 0, 0, 0.22);
 }
 
@@ -21785,13 +21785,13 @@ body.dark-mode .global-search-panel-inner {
 }
 
 body.dark-mode #blockedUsersManager .blocked-users-modal {
-    background: #111827;
+    background: #000000;
     color: #f8fafc;
     border-color: #334155;
 }
 
 body.dark-mode .blocked-user-unblock {
-    background: #1f2937;
+    background: #000000;
     color: #f8fafc;
     border-color: #374151;
 }
@@ -21884,7 +21884,7 @@ body.dark-mode .blocked-user-unblock {
         flex-direction: column;
         overflow: hidden;
         background: #ffffff;
-        color: #111827;
+        color: #000000;
         border: 1px solid #e5e7eb;
         border-bottom: 0;
         border-radius: 24px 24px 0 0;
@@ -22008,7 +22008,7 @@ body.dark-mode .blocked-user-unblock {
         border-radius: 24px;
         outline: none;
         background: #f3f4f6;
-        color: #111827;
+        color: #000000;
     }
 
     #patriodxCommentInput::placeholder {
@@ -22094,7 +22094,7 @@ body.dark-mode .blocked-user-unblock {
 
 /* Comments sheet dark theme */
 body.dark-mode #patriodxCommentsSheet .patriodx-comments-panel {
-    background: #111827;
+    background: #000000;
     color: #f9fafb;
     border-color: #374151;
 }
@@ -22105,7 +22105,7 @@ body.dark-mode #patriodxCommentsSheet .patriodx-comments-composer {
 }
 
 body.dark-mode #patriodxCommentsSheet #patriodxCommentInput {
-    background: #1f2937;
+    background: #000000;
     color: #f9fafb;
     border-color: #374151;
 }
@@ -22532,7 +22532,7 @@ body.dark-mode #messaging .conversation-item.unread .conversation-preview {
     overflow-x: hidden !important;
     border-radius: 0 !important;
     background: var(--card-bg, #fff) !important;
-    color: var(--text-color, #171717) !important;
+    color: var(--text-color, #000000) !important;
 }
 
 .profile-post-viewer-close {
@@ -22546,7 +22546,7 @@ body.dark-mode #messaging .conversation-item.unread .conversation-preview {
     justify-content: flex-start !important;
     padding: 0 18px !important;
     background: var(--card-bg, #fff) !important;
-    color: var(--text-color, #171717) !important;
+    color: var(--text-color, #000000) !important;
     border-bottom: 1px solid var(--border-color, #eee) !important;
     border-radius: 0 !important;
 }
@@ -22588,7 +22588,7 @@ body.dark-mode #messaging .conversation-item.unread .conversation-preview {
     max-height: none !important;
     overflow: visible !important;
     background: var(--card-bg, #fff) !important;
-    color: var(--text-color, #171717) !important;
+    color: var(--text-color, #000000) !important;
 }
 
 .profile-post-viewer-author {
@@ -22610,7 +22610,7 @@ body.dark-mode #messaging .conversation-item.unread .conversation-preview {
     flex-direction: column !important;
     min-height: 0 !important;
     background: var(--card-bg, #fff) !important;
-    color: var(--text-color, #171717) !important;
+    color: var(--text-color, #000000) !important;
 }
 
 .profile-post-viewer-comments-section {
@@ -22732,7 +22732,7 @@ body.dark-mode .profile-post-viewer-details,
 body.dark-mode .profile-post-viewer-actions,
 body.dark-mode .profile-post-viewer-close,
 body.dark-mode .profile-post-viewer-comment-form {
-    background: #121212 !important;
+    background: #000000 !important;
     color: #f5f5f5 !important;
 }
 
@@ -22936,7 +22936,7 @@ body.dark-mode .profile-post-viewer-author-avatar {
 
     /* Preserve dark mode. */
     body.dark-mode .profile-post-viewer-comment-form {
-        background: #121212 !important;
+        background: #000000 !important;
         border-color: #303030 !important;
     }
 }
@@ -22966,7 +22966,7 @@ body.dark-mode .profile-post-viewer-author-avatar {
 
     #patriodxCommentsSheet .patriodx-comments-panel {
         background: #ffffff !important;
-        color: #111827 !important;
+        color: #000000 !important;
         overscroll-behavior: none !important;
     }
 
@@ -23002,7 +23002,7 @@ body.dark-mode .profile-post-viewer-author-avatar {
 
 @media (max-width: 768px) {
     body.dark-mode #patriodxCommentsSheet .patriodx-comments-panel {
-        background: #111827 !important;
+        background: #000000 !important;
         color: #f9fafb !important;
         border-color: #374151 !important;
     }
@@ -23186,7 +23186,7 @@ body.dark-mode .social-comment-replies {
 
 /* Preserve dark mode. */
 body.dark-mode .profile-post-viewer-dialog {
-    background: #121212 !important;
+    background: #000000 !important;
     color: #f5f5f5 !important;
 }
 /* =========================================================
@@ -23359,7 +23359,7 @@ body.dark-mode .profile-post-viewer-dialog {
     body.dark-mode .profile-post-viewer-actions,
     body.dark-mode .profile-post-viewer-comments-section,
     body.dark-mode .profile-post-viewer-comment-form {
-        background: #121212 !important;
+        background: #000000 !important;
         color: #f5f5f5 !important;
     }
 
@@ -23577,7 +23577,7 @@ body.dark-mode .profile-post-viewer-dialog {
         border: 1px solid var(--border-color, #e5e7eb);
         border-radius: 18px;
         background: var(--card-bg, #ffffff);
-        color: var(--text-color, #111827);
+        color: var(--text-color, #000000);
         box-shadow: 0 20px 70px rgba(0, 0, 0, 0.25);
     }
 
@@ -23824,7 +23824,7 @@ body.dark-mode .profile-post-viewer-dialog {
     body.dark-mode #profilePostViewer .profile-post-viewer-dialog,
     body.dark-mode #profilePostViewer .profile-post-viewer-scroll,
     body.dark-mode #profilePostViewer .profile-post-viewer-comment-form {
-        background: #121212 !important;
+        background: #000000 !important;
         color: #f5f5f5 !important;
     }
 
@@ -24029,19 +24029,19 @@ body.dark-mode #socialFeed .social-post-actions-bar .social-action-button {
 
 #patriodxCommentsSheet .patriodx-comments-panel {
     background: var(--card-bg, #ffffff) !important;
-    color: var(--text-color, #111827) !important;
+    color: var(--text-color, #000000) !important;
     border-color: var(--border-color, #e5e7eb) !important;
 }
 
 #patriodxCommentsSheet .patriodx-comments-header {
     background: var(--card-bg, #ffffff) !important;
-    color: var(--text-color, #111827) !important;
+    color: var(--text-color, #000000) !important;
     border-bottom-color: var(--border-color, #e5e7eb) !important;
 }
 
 #patriodxCommentsSheet .patriodx-comments-list {
     background: var(--card-bg, #ffffff) !important;
-    color: var(--text-color, #111827) !important;
+    color: var(--text-color, #000000) !important;
 }
 
 #patriodxCommentsSheet .patriodx-comments-composer {
@@ -24051,7 +24051,7 @@ body.dark-mode #socialFeed .social-post-actions-bar .social-action-button {
 
 #patriodxCommentsSheet #patriodxCommentInput {
     background: var(--input-bg, #f3f4f6) !important;
-    color: var(--text-color, #111827) !important;
+    color: var(--text-color, #000000) !important;
     border-color: var(--border-color, #d1d5db) !important;
 }
 
@@ -24067,13 +24067,13 @@ body.dark-mode #patriodxCommentsSheet .patriodx-comments-panel,
 body.dark-mode #patriodxCommentsSheet .patriodx-comments-header,
 body.dark-mode #patriodxCommentsSheet .patriodx-comments-list,
 body.dark-mode #patriodxCommentsSheet .patriodx-comments-composer {
-    background: #111827 !important;
+    background: #000000 !important;
     color: #f9fafb !important;
     border-color: #374151 !important;
 }
 
 body.dark-mode #patriodxCommentsSheet #patriodxCommentInput {
-    background: #1f2937 !important;
+    background: #000000 !important;
     color: #f9fafb !important;
     border-color: #374151 !important;
 }
@@ -24423,7 +24423,7 @@ body.dark-mode #patriodxCommentsSheet #patriodxCommentInput {
 }
 
 #publicProfilePostsContainer .public-profile-tab.is-active {
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
 }
 
 #publicProfilePostsContainer .public-profile-tab.is-active::after {
@@ -24461,7 +24461,7 @@ body.dark-mode #patriodxCommentsSheet #patriodxCommentInput {
 }
 
 body.dark-mode #publicProfilePostsContainer .public-profile-tabs {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #374151);
 }
 /* =========================================================
@@ -24917,7 +24917,7 @@ body.dark-mode .patriodx-offline-indicator {
     }
 
     body.dark-mode #profilePostViewer #profilePostViewerCommentForm {
-        background: #121212 !important;
+        background: #000000 !important;
         color: #f5f5f5 !important;
         border-color: #303030 !important;
     }
@@ -25014,7 +25014,7 @@ body.dark-mode .patriodx-offline-indicator {
 
     /* Dark theme */
     body.dark-mode #profilePostViewer .profile-post-viewer-comment-form {
-        background: #121212 !important;
+        background: #000000 !important;
         color: #f5f5f5 !important;
         border-color: #303030 !important;
     }
@@ -25235,7 +25235,7 @@ body.dark-mode #profilePostViewer #profilePostViewerShare:hover {
         box-sizing: border-box !important;
 
         background: var(--card-bg, #ffffff) !important;
-        color: var(--text-color, #111827) !important;
+        color: var(--text-color, #000000) !important;
 
         z-index: 10002 !important;
 
@@ -25278,7 +25278,7 @@ body.dark-mode #profilePostViewer #profilePostViewerShare:hover {
         border-radius: 0 !important;
 
         background: transparent !important;
-        color: var(--text-color, #111827) !important;
+        color: var(--text-color, #000000) !important;
 
         font-size: 15px !important;
         font-weight: 600 !important;
@@ -25312,7 +25312,7 @@ body.dark-mode #profilePostViewer #profilePostViewerShare:hover {
 /* Dark mode */
 @media (max-width: 768px) {
     body.dark-mode #patriodxSidebar {
-        background: var(--card-bg, #111318) !important;
+        background: var(--card-bg, #000000) !important;
         color: var(--text-color, #f9fafb) !important;
     }
 
@@ -25507,7 +25507,7 @@ body.dark-mode #profilePostViewer #profilePostViewerShare:hover {
 
 body.dark-mode #profilePosts.is-media-grid .social-post-card,
 body.dark-mode #publicProfilePosts.is-media-grid .social-post-card {
-    background: #171717;
+    background: #000000;
 }
 
 /* Mobile spacing */
@@ -25567,7 +25567,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     overflow: visible;
     border-radius: 18px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     border: 1px solid var(--border-color, #e5e7eb);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
 }
@@ -25660,7 +25660,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 10px;
     background: var(--input-bg, #f8fafc);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     font-size: 14px;
     font-weight: 650;
     box-shadow: none;
@@ -25682,7 +25682,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 10px;
     background: var(--input-bg, #f8fafc);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     box-shadow: none;
 }
 
@@ -25751,7 +25751,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 14px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
     box-sizing: border-box;
 }
@@ -25766,7 +25766,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     text-align: left;
     font-size: 14px;
     font-weight: 600;
@@ -25958,7 +25958,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 50%;
     background: var(--card-bg, #fff);
-    color: var(--text-color, #171717);
+    color: var(--text-color, #000000);
     cursor: pointer;
 }
 
@@ -25977,7 +25977,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 16px;
     background: var(--card-bg, #fff);
-    color: var(--text-color, #171717);
+    color: var(--text-color, #000000);
     text-align: left;
     cursor: pointer;
 }
@@ -26040,7 +26040,7 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
 ========================================================= */
 
 body.dark-mode .create-hub-page {
-    background: #0b1120;
+    background: #000000;
     color: #f8fafc;
 }
 
@@ -26049,19 +26049,19 @@ body.dark-mode .create-page-header h2 {
 }
 
 body.dark-mode .create-page-header button {
-    background: #1e293b;
+    background: #000000;
     border-color: #334155;
     color: #f8fafc;
 }
 
 body.dark-mode .create-hub-option {
-    background: #111827;
+    background: #000000;
     border-color: #334155;
     color: #f8fafc;
 }
 
 body.dark-mode .create-hub-option:hover {
-    background: #1e293b;
+    background: #000000;
     border-color: #8b5cf6;
 }
 
@@ -26090,7 +26090,7 @@ body.dark-mode .create-hub-option > svg {
     border: 1px solid var(--border-color, #dedede);
     border-radius: 50%;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #171717);
+    color: var(--text-color, #000000);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -26109,7 +26109,7 @@ body.dark-mode .create-hub-option > svg {
 
 /* DARK MODE */
 body.dark-mode .create-page-header button {
-    background: #20232b;
+    background: #000000;
     color: #ffffff;
     border-color: #3a3f4b;
 }
@@ -26241,7 +26241,7 @@ body.dark-mode .create-page-header button {
     padding: 0 0 30px;
 
     background: var(--bg-color, #f8fafc);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
 
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
@@ -26281,7 +26281,7 @@ body.dark-mode .create-page-header button {
     place-items: center;
 
     background: transparent;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     border-radius: 50%;
 }
 
@@ -26316,7 +26316,7 @@ body.dark-mode .create-page-header button {
     display: block;
     margin: 20px 0 8px;
 
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     font-size: 13px;
     font-weight: 750;
 }
@@ -26328,7 +26328,7 @@ body.dark-mode .create-page-header button {
     min-height: 46px;
     padding: 12px 14px;
 
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     background: var(--input-bg, #f8fafc);
 
     border: 1px solid var(--border-color, #dbe2ea);
@@ -26396,7 +26396,7 @@ body.dark-mode .create-page-header button {
 }
 
 .profile-photo-edit-button:hover {
-    background: #111827;
+    background: #000000;
     transform: none;
     box-shadow: none;
 }
@@ -26471,7 +26471,7 @@ body.dark-mode .create-page-header button {
 }
 
 .profile-editor-cancel {
-    color: var(--text-color, #0f172a) !important;
+    color: var(--text-color, #000000) !important;
     background: var(--input-bg, #f1f5f9) !important;
     border: 1px solid var(--border-color, #e5e7eb) !important;
 }
@@ -26507,7 +26507,7 @@ body.dark-mode .create-page-header button {
 
     overflow-y: auto;
 
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     background: var(--card-bg, #ffffff);
 
     border: 1px solid var(--border-color, #e5e7eb);
@@ -26529,7 +26529,7 @@ body.dark-mode .create-page-header button {
     min-height: 40px;
     padding: 0;
 
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     background: var(--input-bg, #f1f5f9);
 }
 
@@ -26540,7 +26540,7 @@ body.dark-mode .create-page-header button {
 
     overflow: hidden;
 
-    background: #171717;
+    background: #000000;
     border-radius: 12px;
 
     cursor: grab;
@@ -26685,7 +26685,7 @@ body.dark-mode .create-page-header button {
 /* DARK MODE */
 
 body.dark-mode #profileEditor {
-    background: #111318;
+    background: #000000;
     color: #f1f5f9;
 }
 
@@ -26693,7 +26693,7 @@ body.dark-mode #profileEditor .profile-editor-topbar,
 body.dark-mode #profileEditor .profile-editor-section,
 body.dark-mode #profileEditor .profile-editor-actions,
 body.dark-mode .profile-image-crop-card {
-    background: #181b21;
+    background: #000000;
     border-color: #303642;
 }
 
@@ -26706,7 +26706,7 @@ body.dark-mode .profile-editor-section h3 {
 body.dark-mode .profile-editor-section input,
 body.dark-mode .profile-editor-section textarea {
     color: #f1f5f9;
-    background: #111318;
+    background: #000000;
     border-color: #374151;
 }
 
@@ -26770,7 +26770,7 @@ body.dark-mode .profile-editor-cancel {
     height: 100dvh;
     overflow: hidden;
     background: #ffffff;
-    color: #111827;
+    color: #000000;
 }
 
 .patriodx-follow-directory-header {
@@ -26787,7 +26787,7 @@ body.dark-mode .profile-editor-cancel {
 .patriodx-follow-directory-header h2 {
     margin: 0;
     text-align: center;
-    color: #111827;
+    color: #000000;
     font-size: 17px;
     font-weight: 750;
 }
@@ -26839,7 +26839,7 @@ body.dark-mode .profile-editor-cancel {
 
 .patriodx-follow-directory-tabs button:hover {
     background: #f9fafb;
-    color: #111827;
+    color: #000000;
     transform: none;
     box-shadow: none;
 }
@@ -26927,7 +26927,7 @@ body.dark-mode .profile-editor-cancel {
     align-items: center;
     gap: 5px;
     overflow: hidden;
-    color: #111827;
+    color: #000000;
     font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
@@ -26987,13 +26987,13 @@ body.patriodx-follow-directory-open #patriodxSidebar {
 
 /* Dark mode */
 body.dark-mode .patriodx-follow-directory {
-    background: #0f172a;
+    background: #000000;
     color: #f8fafc;
 }
 
 body.dark-mode .patriodx-follow-directory-header,
 body.dark-mode .patriodx-follow-directory-tabs {
-    background: #0f172a;
+    background: #000000;
     border-color: #273449;
 }
 
@@ -27005,7 +27005,7 @@ body.dark-mode .patriodx-follow-directory-user-info strong {
 body.dark-mode .patriodx-follow-directory-back:hover,
 body.dark-mode .patriodx-follow-directory-tabs button:hover,
 body.dark-mode .patriodx-follow-directory-row:hover {
-    background: #1e293b;
+    background: #000000;
 }
 
 body.dark-mode .patriodx-follow-directory-tabs button {
@@ -27084,7 +27084,7 @@ body.dark-mode .patriodx-follow-directory-spinner {
 }
 
 .own-profile-tabs .public-profile-tab.is-active {
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
 }
 
 .own-profile-tabs .public-profile-tab.is-active::after {
@@ -27128,7 +27128,7 @@ body.dark-mode .patriodx-follow-directory-spinner {
 
 /* Dark mode */
 body.dark-mode .own-profile-tabs {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #374151);
 }
 
@@ -27584,7 +27584,7 @@ body.dark-mode .notification-avatar {
 }
 
 body.dark-mode .notification-avatar-activity {
-    border-color: #111827;
+    border-color: #000000;
 }
 
 body.dark-mode .notification-text {
@@ -27689,7 +27689,7 @@ body.dark-mode .notification-avatar-fallback {
     box-shadow: none !important;
     box-sizing: border-box !important;
     background: var(--card-bg, #fff) !important;
-    color: var(--text-color, #111827) !important;
+    color: var(--text-color, #000000) !important;
 }
 
 #globalSearchPanel .global-search-panel-inner {
@@ -27710,12 +27710,12 @@ body.dark-mode .notification-avatar-fallback {
 }
 
 body.dark-mode #globalSearchPanel {
-    background: #111827 !important;
+    background: #000000 !important;
     color: #f9fafb !important;
 }
 
 body.dark-mode #globalSearchPanel .global-search-panel-inner {
-    background: #1f2937;
+    background: #000000;
 }
 
 body:has(#globalSearchPanel[style*="display: block"]) {
@@ -27769,7 +27769,7 @@ body.dark-mode .global-search-follow-button[data-following="true"] svg {
     margin: 0 0 8px;
     font-size: 19px;
     font-weight: 750;
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
 }
 
 .patriodx-discovery-section > p,
@@ -27908,7 +27908,7 @@ body.dark-mode .global-search-follow-button[data-following="true"] svg {
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     font-size: 12px;
     cursor: pointer;
 }
@@ -27931,7 +27931,7 @@ body.dark-mode .global-search-follow-button[data-following="true"] svg {
 }
 
 body.dark-mode .patriodx-online-indicator {
-    border-color: #111827;
+    border-color: #000000;
 }
 /* =========================================
    PATRIODX SEARCH — ISOLATED FULL-SCREEN VIEW
@@ -28378,7 +28378,7 @@ body.dark-mode .social-post-link {
     border: none;
     outline: none;
     background: transparent;
-    color: var(--text-color, #1f2937);
+    color: var(--text-color, #000000);
     font: inherit;
     font-size: 14px;
 }
@@ -28388,7 +28388,7 @@ body.dark-mode .social-post-link {
 }
 
 body.dark-mode .social-post-link-input {
-    background: var(--card-background, #1f2937);
+    background: var(--card-background, #000000);
     border-color: var(--border-color, #374151);
 }
 
@@ -28397,13 +28397,13 @@ body.dark-mode .social-post-link-input input {
 }
 /* PATRIODX — OWN PROFILE DARK MODE */
 body.dark-mode #ownProfileContent {
-    background: #111827 !important;
+    background: #000000 !important;
     color: #f9fafb !important;
     border-color: #374151 !important;
 }
 
 body.dark-mode #ownProfileContent .own-profile-header-actions button {
-    background: #1f2937 !important;
+    background: #000000 !important;
     color: #f9fafb !important;
     border-color: #374151 !important;
 }
@@ -28418,7 +28418,7 @@ body.dark-mode #ownProfileContent > .profile-stats {
 }
 
 body.dark-mode #ownProfileContent > .profile-stats > * {
-    background: #1f2937 !important;
+    background: #000000 !important;
     border-color: #374151 !important;
     color: #f9fafb !important;
 }
@@ -28432,7 +28432,7 @@ body.dark-mode #ownProfileContent .profile-stats span {
 }
 
 body.dark-mode #ownProfileMenu {
-    background: #111827 !important;
+    background: #000000 !important;
     color: #f9fafb !important;
     border-color: #374151 !important;
 }
@@ -28443,7 +28443,7 @@ body.dark-mode #ownProfileMenu button {
 }
 
 body.dark-mode #ownProfileMenu button:hover {
-    background: #1f2937 !important;
+    background: #000000 !important;
     color: #c4b5fd !important;
 }
 /* =========================================================
@@ -28513,7 +28513,7 @@ body.dark-mode #profilePostViewer .profile-post-viewer-views {
     overflow-y: auto;
     border-radius: 18px;
     background: #fff;
-    color: #18181b;
+    color: #000000;
     box-shadow: 0 12px 45px rgba(0,0,0,.35);
 }
 
@@ -28608,7 +28608,7 @@ body.dark-mode #profilePostViewer .profile-post-viewer-views {
 }
 
 body.dark-mode .story-viewer-views-panel {
-    background: #18181b;
+    background: #000000;
     color: #f4f4f5;
 }
 
@@ -28700,7 +28700,7 @@ body.dark-mode .story-viewer-person-details small {
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     text-align: left;
     cursor: pointer;
 }
@@ -28724,7 +28724,7 @@ body.dark-mode .story-viewer-person-details small {
     width: 100%;
     height: 190px;
     overflow: hidden;
-    background: #111827;
+    background: #000000;
 }
 
 .patriodx-shared-story-preview img {
@@ -28758,7 +28758,7 @@ body.dark-mode .story-viewer-person-details small {
 }
 
 body.dark-mode .patriodx-shared-story-card {
-    background: #111827;
+    background: #000000;
     border-color: #374151;
 }
 
@@ -28820,7 +28820,7 @@ body.dark-mode .patriodx-shared-story-open {
     overflow: hidden;
     border-radius: 18px;
     background: var(--card-bg, #fff);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
 }
 
 .patriodx-story-share-header {
@@ -28883,7 +28883,7 @@ body.dark-mode .patriodx-shared-story-open {
 }
 
 body.dark-mode .patriodx-story-share-panel {
-    background: #111827;
+    background: #000000;
     color: #f1f5f9;
 }
 
@@ -29085,7 +29085,7 @@ body.dark-mode .patriodx-story-share-recipient:hover {
     overflow: hidden !important;
     border-radius: 0 !important;
     background: var(--card-bg, #fff) !important;
-    color: var(--text-color, #111827) !important;
+    color: var(--text-color, #000000) !important;
 }
 
 .patriodx-story-share-header {
@@ -29227,12 +29227,12 @@ body.dark-mode .patriodx-story-share-recipient:hover {
 
 body.dark-mode .patriodx-story-share-overlay,
 body.dark-mode .patriodx-story-share-panel {
-    background: #111827 !important;
+    background: #000000 !important;
     color: #f1f5f9 !important;
 }
 
 body.dark-mode .patriodx-story-share-search {
-    background: #1f2937;
+    background: #000000;
 }
 
 body.dark-mode .patriodx-story-share-recipient:hover {
@@ -30032,18 +30032,18 @@ body.dark-mode .own-profile-account-switcher:hover {
 }
 
 body.dark-mode .patriodx-settings-category {
-    background: #111827;
+    background: #000000;
     border-color: #293548;
     color: #f1f5f9;
 }
 
 body.dark-mode .patriodx-settings-category:hover {
-    background: #111827;
+    background: #000000;
     border-color: #8b5cf6;
 }
 
 body.dark-mode .patriodx-settings-back {
-    background: #1e293b;
+    background: #000000;
     border-color: #334155;
     color: #f1f5f9;
 }
@@ -30517,7 +30517,7 @@ body.patriodx-reels-open .app-bottom-nav {
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 50%;
     background: var(--card-bg, #fff);
-    color: var(--text-color, #1f2937);
+    color: var(--text-color, #000000);
     cursor: pointer;
 }
 
@@ -30577,7 +30577,7 @@ body.patriodx-reels-open .app-bottom-nav {
 .patriodx-recording-status button:last-child,
 .patriodx-voice-preview-actions button:last-child {
     background: var(--hover-bg, #e5e7eb);
-    color: var(--text-color, #1f2937);
+    color: var(--text-color, #000000);
 }
 
 .patriodx-voice-preview {
@@ -30632,7 +30632,7 @@ body.dark-mode .patriodx-voice-preview,
 body.dark-mode .patriodx-recording-status,
 body.dark-mode .patriodx-voice-preview-actions,
 body.dark-mode .patriodx-voice-button {
-    background: var(--card-bg, #1f2937);
+    background: var(--card-bg, #000000);
     border-color: var(--border-color, #374151);
     color: var(--text-color, #f9fafb);
 }
@@ -30673,7 +30673,7 @@ body.dark-mode .patriodx-voice-button {
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 10px;
     background: var(--card-bg, #fff);
-    color: var(--text-color, #111827);
+    color: var(--text-color, #000000);
     font-weight: 700;
     cursor: pointer;
 }
@@ -30781,7 +30781,7 @@ body.dark-mode .calls-history-card,
 body.dark-mode .messaging-calls-button,
 body.dark-mode .calls-back-button,
 body.dark-mode .calls-refresh-button {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     color: var(--text-color, #fff);
     border-color: var(--border-color, #374151);
 }
@@ -30937,7 +30937,7 @@ body.dark-mode .calls-refresh-button {
 /* Dark mode */
 
 body.dark-mode .patriodx-voice-player {
-    background: #1e293b;
+    background: #000000;
     color: #f8fafc;
 }
 
@@ -31019,7 +31019,7 @@ body.dark-mode .patriodx-voice-time {
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 50%;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #1e293b);
+    color: var(--text-color, #000000);
     box-shadow: none;
     transition:
         background-color 0.2s ease,
@@ -31047,13 +31047,13 @@ body.dark-mode .patriodx-voice-time {
 }
 
 body.dark-mode .chat-header-call-actions .chat-call-button {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     color: var(--text-color, #f8fafc);
     border-color: var(--border-color, #374151);
 }
 
 body.dark-mode .chat-header-call-actions .chat-call-button:hover {
-    background: #1e293b;
+    background: #000000;
     color: #93c5fd;
     border-color: #60a5fa;
 }
@@ -31116,7 +31116,7 @@ body.dark-mode .chat-header-call-actions .chat-call-button:hover {
     border: 1px solid var(--border-color, #e2e8f0);
     border-radius: 26px;
     background: var(--card-bg, #ffffff);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     text-align: center;
     box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
 }
@@ -31195,7 +31195,7 @@ body.dark-mode .chat-header-call-actions .chat-call-button:hover {
     border: 0;
     border-radius: 18px;
     background: transparent;
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -31222,7 +31222,7 @@ body.dark-mode .chat-header-call-actions .chat-call-button:hover {
 }
 
 body.dark-mode .patriodx-call-card {
-    background: var(--card-bg, #111827);
+    background: var(--card-bg, #000000);
     color: var(--text-color, #f8fafc);
     border-color: var(--border-color, #374151);
 }
@@ -31265,7 +31265,7 @@ body.dark-mode .patriodx-call-avatar {
     overflow: hidden;
     margin-top: 22px;
     border-radius: 18px;
-    background: #0f172a;
+    background: #000000;
 }
 
 .patriodx-call-media[data-call-type="video"] {
@@ -31277,7 +31277,7 @@ body.dark-mode .patriodx-call-avatar {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    background: #0f172a;
+    background: #000000;
 }
 
 .patriodx-call-media video#patriodxRemoteVideo {
@@ -31294,7 +31294,7 @@ body.dark-mode .patriodx-call-avatar {
     border: 2px solid #ffffff;
     border-radius: 12px;
     object-fit: cover;
-    background: #1e293b;
+    background: #000000;
 }
 
 .patriodx-call-audio-placeholder {
@@ -31306,7 +31306,7 @@ body.dark-mode .patriodx-call-avatar {
     align-items: center;
     justify-content: center;
     gap: 12px;
-    background: #1e293b;
+    background: #000000;
     color: #ffffff;
     font-size: 13px;
 }
@@ -31337,7 +31337,7 @@ video#patriodxRemoteVideo {
 
 .patriodx-call-action:not(.decline) {
     background: var(--input-bg, #f1f5f9);
-    color: var(--text-color, #0f172a);
+    color: var(--text-color, #000000);
 }
 
 .patriodx-call-action.is-active {
@@ -31412,7 +31412,7 @@ body.dark-mode .patriodx-call-action.is-active {
     padding: 16px;
     border-radius: 16px;
     background: #ffffff;
-    color: #0f172a;
+    color: #000000;
     border: 1px solid #e2e8f0;
 }
 
@@ -31508,13 +31508,13 @@ body.dark-mode .patriodx-call-action.is-active {
 body.dark-mode #patriodxVoicePanel .patriodx-recording-status,
 body.dark-mode #patriodxVoicePanel .patriodx-voice-preview,
 body.dark-mode #patriodxVoicePanel .patriodx-voice-preview-actions {
-    background: #111827;
+    background: #000000;
     color: #f8fafc;
     border-color: #374151;
 }
 
 body.dark-mode .patriodx-recording-waveform {
-    background: #1e293b;
+    background: #000000;
 }
 
 body.dark-mode .patriodx-recording-waveform span {
@@ -31522,7 +31522,7 @@ body.dark-mode .patriodx-recording-waveform span {
 }
 
 body.dark-mode #patriodxVoicePanel button[data-voice-cancel] {
-    background: #1f2937;
+    background: #000000;
     color: #f8fafc;
     border-color: #475569;
 }
@@ -31545,3 +31545,9 @@ body.dark-mode #patriodxVoicePanel button[data-voice-cancel] {
 }
 
 /* END PATRIODX VOICE RECORDING INTERFACE POLISH */
+/* PATRIODX — Dark Mode Border Restoration */
+body.dark-mode *,
+body.dark-mode *::before,
+body.dark-mode *::after {
+    border-color: #2F3336 !important;
+}
