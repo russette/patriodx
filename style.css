@@ -31594,3 +31594,87 @@ body.dark-mode *::before,
 body.dark-mode *::after {
     border-color: #2F3336 !important;
 }
+/* PATRIODX — Full-Width Pure Black Dark Mode */
+html.dark-mode,
+body.dark-mode {
+    background: #000000 !important;
+    background-color: #000000 !important;
+    margin: 0 !important;
+    min-height: 100%;
+}
+
+body.dark-mode {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+/* Main application backgrounds */
+body.dark-mode #app,
+body.dark-mode main,
+body.dark-mode .main-content,
+body.dark-mode .app-container,
+body.dark-mode .page-content {
+    background-color: #000000 !important;
+}
+
+/* Remove unintended outer horizontal spacing */
+body.dark-mode #app,
+body.dark-mode .app-container {
+    max-width: none;
+}
+/* PATRIODX — FULL SCREEN PURE BLACK DARK MODE */
+
+html,
+body {
+    min-height: 100%;
+}
+
+html.dark-mode,
+body.dark-mode {
+    background: #000000 !important;
+    background-color: #000000 !important;
+}
+
+body.dark-mode {
+    margin: 0 !important;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+/* All application page backgrounds */
+body.dark-mode #app,
+body.dark-mode #root,
+body.dark-mode main,
+body.dark-mode .app-container,
+body.dark-mode .main-content,
+body.dark-mode .page-content,
+body.dark-mode .content-wrapper,
+body.dark-mode .page-container,
+body.dark-mode .mobile-content,
+body.dark-mode .mobile-page {
+    background: #000000 !important;
+    background-color: #000000 !important;
+}
+
+/* Header and top areas */
+body.dark-mode header,
+body.dark-mode .app-header,
+body.dark-mode .mobile-header,
+body.dark-mode .top-bar,
+body.dark-mode .page-header {
+    background: #000000 !important;
+}
+
+/* Bottom navigation and bottom safe area */
+body.dark-mode #mobileBottomNav,
+body.dark-mode .bottom-navigation,
+body.dark-mode .mobile-bottom-nav {
+    background: #000000 !important;
+}
+
+/* Consistent borders */
+body.dark-mode *,
+body.dark-mode *::before,
+body.dark-mode *::after {
+    border-color: #2F3336 !important;
+}
