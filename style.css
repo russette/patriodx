@@ -31551,3 +31551,46 @@ body.dark-mode *::before,
 body.dark-mode *::after {
     border-color: #2F3336 !important;
 }
+/* PATRIODX — Pure Black Post Backgrounds */
+body.dark-mode #socialFeed,
+body.dark-mode #socialFeed .social-post-card,
+body.dark-mode .profile-posts .social-post-card,
+body.dark-mode .social-post-card,
+body.dark-mode .post-card {
+    background: #000000 !important;
+    background-color: #000000 !important;
+}
+/* PATRIODX — Consistent Pure Black Dark Mode Surfaces */
+
+/* Own profile */
+body.dark-mode #ownProfileContent,
+body.dark-mode #ownProfileMenu,
+
+/* Other users' profiles */
+body.dark-mode .mobile-public-profile-view,
+body.dark-mode .public-profile-page,
+body.dark-mode #publicProfileContent,
+
+/* Messages list — leave the active conversation untouched */
+body.dark-mode #messaging .messaging-layout,
+body.dark-mode #messaging .conversations-card,
+body.dark-mode #messaging .conversations-card *,
+
+/* Notifications */
+body.dark-mode #notifications,
+body.dark-mode #notificationsPage,
+body.dark-mode .notifications-page,
+
+/* Create */
+body.dark-mode .create-hub-page,
+body.dark-mode .create-hub-option,
+body.dark-mode .create-page-header {
+    background-color: #000000 !important;
+}
+
+/* One uniform border color throughout dark mode */
+body.dark-mode *,
+body.dark-mode *::before,
+body.dark-mode *::after {
+    border-color: #2F3336 !important;
+}
