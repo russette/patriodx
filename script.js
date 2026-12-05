@@ -1,4 +1,4 @@
-﻿const profileViewerCommentsCache = new Map();
+const profileViewerCommentsCache = new Map();
 const PAYSTACK_PUBLIC_KEY =
     "pk_live_e1462983063e834b226acdca9492e980762a6ddd";
 const SUPABASE_URL = "https://saerujjsfzyxkyacbvgr.supabase.co";
@@ -2576,151 +2576,68 @@ function updateSaleTotal() {
 }
 
 async function saveSale(event) {
-
     event.preventDefault();
 
     if (!currentBusiness) return;
 
-    if (!canCreate("sale")) {
-        return;
-    }
+    if (!canCreate("sale")) return;
 
     const productId =
-        document.getElementById(
-            "saleProduct"
-        ).value;
+        document.getElementById("saleProduct")?.value;
 
     const quantity =
         Number(
-            document.getElementById(
-                "saleQuantity"
-            ).value
+            document.getElementById("saleQuantity")?.value
         );
 
-    const product =
-        products.find(
-            p => p.id === productId
+    if (!productId) {
+        showPATRIODXToast(
+            "Please select a product.",
+            "warning"
         );
-
-   if (!product) {
-
-    showPATRIODXToast(
-        "Please select a product.",
-        "warning"
-    );
-
-    return;
-}
-
-if (quantity <= 0) {
-
-    showPATRIODXToast(
-        "Quantity must be at least 1.",
-        "warning"
-    );
-
-    return;
-}
-
-if (quantity > product.stock) {
-
-    showPATRIODXToast(
-        "Not enough stock.",
-        "warning"
-    );
-
-    return;
-}
-
-    const total =
-        Number(product.price) *
-        quantity;
-
-    const {
-        data: sale,
-        error: saleError
-    } =
-        await supabaseClient
-            .from("sales")
-                       .insert({
-                business_id:
-                    currentBusiness.id,
-
-                product_id:
-                    product.id,
-
-                product_name:
-                    product.name,
-
-                quantity,
-
-                total,
-
-                unit_cost:
-                    product.cost_price == null
-                        ? null
-                        : Number(product.cost_price)
-            })
-            .select()
-            .single();
-
-    if (saleError) {
-
-        console.error(saleError);
-
-      showPATRIODXToast(
-    "Could not record sale.",
-    "error"
-);
         return;
     }
 
-    const { error: stockError } =
-        await supabaseClient
-            .from("products")
-            .update({
-                stock:
-                    product.stock -
-                    quantity,
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+        showPATRIODXToast(
+            "Quantity must be at least 1.",
+            "warning"
+        );
+        return;
+    }
 
-                updated_at:
-                    new Date().toISOString()
-            })
-            .eq(
-                "id",
-                product.id
-            )
-            .eq(
-                "business_id",
-                currentBusiness.id
-            );
+    const { error } = await supabaseClient.rpc(
+        "patriodx_record_sale",
+        {
+            p_business_id: currentBusiness.id,
+            p_product_id: productId,
+            p_quantity: quantity
+        }
+    );
 
-    if (stockError) {
+    if (error) {
+        console.error("PATRIODX sale error:", error);
 
-        console.error(stockError);
+        showPATRIODXToast(
+            error.message?.includes("Insufficient stock")
+                ? "Not enough stock available."
+                : "Could not record sale. Please try again.",
+            "error"
+        );
 
-        await supabaseClient
-            .from("sales")
-            .delete()
-            .eq(
-                "id",
-                sale.id
-            );
-
-     showPATRIODXToast(
-    "Sale could not update stock.",
-    "error"
-);
         return;
     }
 
     closeSaleModal();
 
     await loadData();
-
     renderAll();
-}
 
+    showPATRIODXToast(
+        "Sale recorded successfully.",
+        "success"
+    );
+}
 
 // =========================================================
 // SALES DISPLAY — PATRIODX ORDER MANAGEMENT
@@ -2836,83 +2753,43 @@ function renderSales() {
 }
 
 async function deleteSale(id) {
+    const sale = sales.find(s => s.id === id);
 
-    const sale =
-        sales.find(
-            s => s.id === id
-        );
+    if (!sale || !currentBusiness) return;
 
-    if (!sale) return;
-
-  const confirmed =
-    await showPATRIODXConfirm(
+    const confirmed = await showPATRIODXConfirm(
         "Delete Sale",
         "Are you sure you want to delete this sale?"
     );
 
-if (!confirmed) {
-    return;
-}
+    if (!confirmed) return;
 
-    const { error } =
-        await supabaseClient
-            .from("sales")
-            .delete()
-            .eq(
-                "id",
-                id
-            )
-            .eq(
-                "business_id",
-                currentBusiness.id
-            );
+    const { error } = await supabaseClient.rpc(
+        "patriodx_delete_sale",
+        {
+            p_sale_id: id
+        }
+    );
 
     if (error) {
+        console.error("PATRIODX sale deletion error:", error);
 
-        console.error(error);
+        showPATRIODXToast(
+            "Could not delete sale or restore stock.",
+            "error"
+        );
 
-     showPATRIODXToast(
-    "Could not delete sale.",
-    "error"
-);
         return;
     }
 
-    if (sale.product_id) {
-
-        const product =
-            products.find(
-                p => p.id === sale.product_id
-            );
-
-        if (product) {
-
-            await supabaseClient
-                .from("products")
-                .update({
-                    stock:
-                        Number(product.stock) +
-                        Number(sale.quantity),
-
-                    updated_at:
-                        new Date().toISOString()
-                })
-                .eq(
-                    "id",
-                    product.id
-                )
-                .eq(
-                    "business_id",
-                    currentBusiness.id
-                );
-        }
-    }
-
     await loadData();
-
     renderAll();
-}
 
+    showPATRIODXToast(
+        "Sale deleted and inventory updated.",
+        "success"
+    );
+}
 
 // =========================================================
 // INVOICE MODAL
@@ -6773,47 +6650,8 @@ if (aiForm) {
 
                         },
 
-                        body:
-                            JSON.stringify({
-
-                                message:
-
-                                    message,
-
-                                business: {
-
-                                    businessName:
-                                        typeof businessName !== "undefined"
-                                            ? businessName
-                                            : "",
-
-                                    plan:
-                                        typeof currentPlan !== "undefined"
-                                            ? currentPlan
-                                            : "Free",
-
-                                    products:
-                                        typeof products !== "undefined"
-                                            ? products
-                                            : [],
-
-                                    customers:
-                                        typeof customers !== "undefined"
-                                            ? customers
-                                            : [],
-
-                                    sales:
-                                        typeof sales !== "undefined"
-                                            ? sales
-                                            : [],
-
-                                    invoices:
-                                        typeof invoices !== "undefined"
-                                            ? invoices
-                                            : []
-
-                                }
-
+                        body: JSON.stringify({
+                                message: message
                             })
 
                     }
@@ -8399,12 +8237,19 @@ async function togglePostRepost(postId) {
                 throw new Error("Original post not found.");
             }
 
-            const { error } = await supabaseClient
+            const {
+                data: newRepost,
+                error
+            } = await supabaseClient
                 .from("post_reposts")
                 .insert({
                     post_id: postId,
                     user_id: currentUser.id
-                });
+                })
+                .select("id")
+                .single();
+
+            if (error) throw error;
 
             if (error) throw error;
 
@@ -8417,7 +8262,7 @@ async function togglePostRepost(postId) {
                     {
                         p_recipient_id: originalPost.user_id,
                         p_type: "repost",
-                        p_activity_id: postId
+                        p_activity_id: newRepost.id
                     }
                 );
 
@@ -13213,49 +13058,6 @@ async function createPATRIODXComment(
 
     invalidateProfileViewerCommentsCache(postId);
 
-    // Send notification separately without delaying submission.
-    if (!parentCommentId) {
-        void (async () => {
-            try {
-                const { data: postData, error: postError } =
-                    await supabaseClient
-                        .from("posts")
-                        .select("user_id")
-                        .eq("id", postId)
-                        .maybeSingle();
-
-                if (postError) throw postError;
-
-                if (
-                    !postData?.user_id ||
-                    postData.user_id === currentUser.id
-                ) {
-                    return;
-                }
-
-                const { error: notificationError } =
-                    await supabaseClient.rpc(
-                        "create_patriodx_notification",
-                        {
-                            p_recipient_id: postData.user_id,
-                            p_type: "comment",
-                            p_activity_id: savedComment.id
-                        }
-                    );
-
-                if (notificationError) {
-                    throw notificationError;
-                }
-
-            } catch (notificationError) {
-                console.error(
-                    "Comment notification failed:",
-                    notificationError
-                );
-            }
-        })();
-    }
-
     return savedComment;
 }
 
@@ -13477,24 +13279,15 @@ if (!reason) {
         return;
     }
 
-    const { error } =
-        await supabaseClient
-            .from("reports")
-            .insert({
-
-                user_id:
-                    currentUser.id,
-
-                type:
-                    "post",
-
-                reason:
-                    cleanReason,
-
-                related_id:
-                    postId
-
-            });
+   const { error } =
+    await supabaseClient
+        .from("reports")
+        .insert({
+            reporter_id: currentUser.id,
+            post_id: postId,
+            category: "post",
+            description: cleanReason
+        });
 
     if (error) {
 
