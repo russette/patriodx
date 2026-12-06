@@ -32044,3 +32044,159 @@ body.dark-mode #patriodxSidebar .mobile-sidebar-close {
     border-bottom: 1px solid #2F3336 !important;
     box-shadow: none !important;
 }
+
+/* =========================================================
+   PATRIODX — OWN PROFILE RESPONSIVE FIT
+   Targets the signed-in user's profile only.
+========================================================= */
+
+#profile,
+#profile #ownProfileContent,
+#profile #ownProfilePostsContent,
+#profile #ownProfilePostsContent > .profile-posts,
+#profile #ownProfilePostsContent #profilePosts,
+#profile #ownProfilePostsContent #profileReposts {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+#profile #ownProfileContent,
+#profile #ownProfilePostsContent,
+#profile #ownProfilePostsContent > .profile-posts {
+    overflow-x: clip;
+}
+
+#profile #ownProfilePostsContent .own-profile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+#profile #ownProfilePostsContent .own-profile-tabs .public-profile-tab {
+    min-width: 0;
+    max-width: 100%;
+    padding-left: 4px;
+    padding-right: 4px;
+    gap: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+
+#profile #ownProfilePostsContent #profileReposts .social-post-actions-bar {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden;
+}
+
+#profile #ownProfilePostsContent #profileReposts .social-action-button {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding-left: 1px !important;
+    padding-right: 1px !important;
+    gap: 3px !important;
+    overflow: hidden;
+    box-sizing: border-box !important;
+}
+
+#profile #ownProfilePostsContent #profileReposts .social-action-button svg {
+    width: 16px !important;
+    height: 16px !important;
+    flex: 0 0 16px !important;
+}
+
+#profile #ownProfilePostsContent #profileReposts .social-action-count,
+#profile #ownProfilePostsContent #profileReposts .social-repost-count {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+#profile #ownProfilePostsContent .social-post-header,
+#profile #ownProfilePostsContent .social-post-content,
+#profile #ownProfilePostsContent .social-repost-attribution {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+
+@media (max-width: 430px) {
+    #profile #ownProfileContent {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    #profile #ownProfilePostsContent .social-post-card {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    #profile #ownProfilePostsContent .own-profile-tabs .public-profile-tab {
+        font-size: 11px;
+        min-height: 44px;
+    }
+
+    #profile #ownProfilePostsContent .own-profile-tabs .public-profile-tab i,
+    #profile #ownProfilePostsContent .own-profile-tabs .public-profile-tab svg {
+        width: 15px;
+        height: 15px;
+        flex: 0 0 15px;
+    }
+}
+
+@media (max-width: 360px) {
+    #profile #ownProfileContent {
+        padding-left: 7px;
+        padding-right: 7px;
+    }
+
+    #profile #ownProfilePostsContent .own-profile-tabs .public-profile-tab {
+        gap: 3px;
+        padding-left: 2px;
+        padding-right: 2px;
+        font-size: 10px;
+    }
+
+    #profile #ownProfilePostsContent #profileReposts .social-action-button svg {
+        width: 15px !important;
+        height: 15px !important;
+        flex-basis: 15px !important;
+    }
+}
+
+/* =========================================================
+   PATRIODX — SETTINGS SINGLE OUTER BORDER
+   Keep borders on individual cards, not the section wrapper.
+========================================================= */
+
+body.dark-mode #account.section {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode #account .settings-section {
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+}
+
+body.dark-mode #account .settings-card {
+    border: 1px solid #2F3336 !important;
+    box-shadow: none !important;
+}
