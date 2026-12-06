@@ -1,0 +1,490 @@
+﻿diff --git a/script.js b/script.js
+index 2d7bde7..7b90e56 100644
+--- a/script.js
++++ b/script.js
+@@ -1,6 +1,6 @@
+-∩╗┐const profileViewerCommentsCache = new Map();
++const profileViewerCommentsCache = new Map();
+ const PAYSTACK_PUBLIC_KEY =
+     "pk_live_e1462983063e834b226acdca9492e980762a6ddd";
+ const SUPABASE_URL = "https://saerujjsfzyxkyacbvgr.supabase.co";
+ const SUPABASE_KEY = "sb_publishable_l50YIYtYLXkjWE1iQSTyoA_GkrIKWn7";
+ 
+@@ -17098,21 +17098,38 @@ async function loadMessages(conversationId) {
+             </div>
+         `;
+         return;
+     }
+ 
+-    if (!messages || messages.length === 0) {
++    // Calls are stored in patriodx_calls, not as artificial message rows.
++    // Both conversation participants can read their call activity through RLS.
++    const { data: calls, error: callsError } = await supabaseClient
++        .from("patriodx_calls")
++        .select("id, conversation_id, caller_id, callee_id, call_type, status, created_at, answered_at, ended_at")
++        .eq("conversation_id", requestedConversation)
++        .order("created_at", { ascending: true });
++
++    if (!isCurrentRequest()) return;
++
++    if (callsError) {
++        console.warn("Could not load conversation call activity:", callsError);
++    }
++
++    const conversationMessages = messages || [];
++    const conversationCalls = callsError ? [] : (calls || []);
++
++    if (conversationMessages.length === 0 && conversationCalls.length === 0) {
+         requestedList.innerHTML = `
+             <div class="messaging-empty-state">
+                 <h3>No messages yet</h3>
+                 <p>Send the first message.</p>
+             </div>
+         `;
+         return;
+     }
+ 
+-    const latestOutgoing = [...messages]
++    const latestOutgoing = [...conversationMessages]
+         .reverse()
+         .find(message => message.sender_id === currentUser.id);
+ 
+     // Render text and cached content immediately.
+     const renderedMessages = messages.map(message => {
+@@ -17204,14 +17221,172 @@ async function loadMessages(conversationId) {
+                 }
+             </div>
+         `;
+     });
+ 
++    // Resolve the other participant's name for call activity.
++    const callPeerIds = [
++        ...new Set(
++            conversationCalls.map(call =>
++                call.caller_id === currentUser.id
++                    ? call.callee_id
++                    : call.caller_id
++            )
++        )
++    ].filter(Boolean);
++
++    const callPeerProfileMap = new Map();
++
++    if (callPeerIds.length > 0) {
++        const {
++            data: callPeerProfiles,
++            error: callPeerProfilesError
++        } = await supabaseClient
++            .from("profiles")
++            .select("id, display_name, username")
++            .in("id", callPeerIds);
++
++        if (!isCurrentRequest()) return;
++
++        if (callPeerProfilesError) {
++            console.warn(
++                "Could not load call participant names:",
++                callPeerProfilesError
++            );
++        }
++
++        (callPeerProfiles || []).forEach(profile => {
++            callPeerProfileMap.set(String(profile.id), profile);
++        });
++    }
++
++    const renderedCallEvents = conversationCalls.map(call => {
++        const outgoing = call.caller_id === currentUser.id;
++        const peerId = outgoing ? call.callee_id : call.caller_id;
++        const callType = call.call_type === "video" ? "video" : "voice";
++        const icon = callType === "video" ? "video" : "phone";
++
++        const peerProfile = callPeerProfileMap.get(String(peerId));
++
++        const peerName =
++            peerProfile?.display_name ||
++            (peerProfile?.username
++                ? `@${peerProfile.username}`
++                : "PATRIODX User");
++
++        const statusLabels = {
++            ringing: outgoing ? "Outgoing call" : "Incoming call",
++            accepted: "Call connected",
++            ended: "Call ended",
++            missed: "Missed call",
++            declined: "Call declined",
++            cancelled: "Call cancelled",
++            failed: "Call failed"
++        };
++
++        const statusLabel = statusLabels[call.status] || "Call activity";
++
++        const startTime = call.answered_at
++            ? new Date(call.answered_at).getTime()
++            : null;
++
++        const endTime = call.ended_at
++            ? new Date(call.ended_at).getTime()
++            : (call.status === "accepted" ? Date.now() : null);
++
++        let durationLabel = "";
++
++        if (startTime && endTime && endTime >= startTime) {
++            const seconds = Math.floor((endTime - startTime) / 1000);
++            const minutes = Math.floor(seconds / 60);
++            const remainder = seconds % 60;
++
++            durationLabel = minutes > 0
++                ? `${minutes}m ${remainder}s`
++                : `${remainder}s`;
++        }
++
++        const directionLabel = outgoing ? "Outgoing" : "Incoming";
++        const timeLabel = formatMessageTime(call.created_at);
++
++        return {
++            createdAt: new Date(call.created_at).getTime() || 0,
++            html: `
++                <div class="patriodx-call-event-row"
++                     data-call-event-id="${safe(call.id)}">
++
++                    <button
++                        type="button"
++                        class="patriodx-call-event-card patriodx-call-event-action"
++                        data-patriodx-chat-redial="true"
++                        data-conversation-id="${safe(requestedConversation)}"
++                        data-peer-id="${safe(peerId)}"
++                        data-peer-name="${safe(peerName)}"
++                        data-call-type="${safe(callType)}"
++                        aria-label="Call ${safe(peerName)} using ${safe(callType)}">
++
++                        <span class="patriodx-call-event-icon"
++                              aria-hidden="true">
++                            <i data-lucide="${icon}"></i>
++                        </span>
++
++                        <span class="patriodx-call-event-details">
++                            <strong>${safe(statusLabel)}</strong>
++                            <span>${safe(callType === "video" ? "Video call" : "Voice call")} ┬╖ ${safe(directionLabel)}</span>
++                            <time>${safe(timeLabel)}${durationLabel ? " ┬╖ " + safe(durationLabel) : ""}</time>
++                        </span>
++
++                        <span class="patriodx-call-event-redial"
++                              aria-hidden="true">
++                            <i data-lucide="${icon}"></i>
++                        </span>
++                    </button>
++                </div>
++            `
++        };
++    });
++    const timelineItems = [
++        ...renderedMessages.map((html, index) => ({
++            createdAt: new Date(conversationMessages[index].created_at).getTime() || 0,
++            html
++        })),
++        ...renderedCallEvents
++    ].sort((a, b) => a.createdAt - b.createdAt);
++
+     if (!isCurrentRequest()) return;
+ 
+-    requestedList.innerHTML = renderedMessages.join("");
+-    for (const voiceMessage of messages) {
++    requestedList.innerHTML = timelineItems.map(item => item.html).join("");
++
++    if (requestedList.dataset.patriodxChatCallActionsBound !== "true") {
++        requestedList.addEventListener("click", event => {
++            const button = event.target.closest(
++                "[data-patriodx-chat-redial]"
++            );
++
++            if (!button || !requestedList.contains(button)) return;
++
++            const conversationId = button.dataset.conversationId;
++            const peerId = button.dataset.peerId;
++            const callType = button.dataset.callType;
++            const peerName =
++                button.dataset.peerName || "PATRIODX User";
++
++            if (!conversationId || !peerId || !callType) return;
++
++            if (typeof startPATRIODXCall === "function") {
++                void startPATRIODXCall(
++                    conversationId,
++                    peerId,
++                    callType,
++                    peerName
++                );
++            }
++        });
++
++        requestedList.dataset.patriodxChatCallActionsBound = "true";
++    }
++    for (const voiceMessage of conversationMessages) {
+         if (voiceMessage.message_type !== "voice" || !voiceMessage.attachment_url) continue;
+         const voiceRow = requestedList.querySelector(
+             `[data-message-id="${CSS.escape(String(voiceMessage.id))}"]`
+         );
+         if (voiceRow) void attachPATRIODXVoicePlayer(voiceRow, voiceMessage);
+@@ -17224,11 +17399,11 @@ async function loadMessages(conversationId) {
+ 
+     // Resolve attachments and reactions after the messages are visible.
+     // Keep a bounded number of concurrent requests to avoid flooding Supabase.
+     const backgroundTasks = [];
+ 
+-    for (const message of messages) {
++    for (const message of conversationMessages) {
+         if (message.attachment_url &&
+             !patriodxAttachmentCache.has(message.attachment_url)) {
+             backgroundTasks.push(async () => {
+                 try {
+                     const url = await getMessageAttachmentUrl(
+@@ -20014,10 +20189,35 @@ if (typeof lucide !== "undefined") {
+         if (
+             requestId !== patriodxCallsHistoryRequestId ||
+             !list.isConnected
+         ) return;
+ 
++        if (list.dataset.patriodxCallActionsBound !== "true") {
++            list.addEventListener("click", event => {
++                const item = event.target.closest("[data-patriodx-redial]");
++                if (!item || !list.contains(item)) return;
++
++                const conversationId = item.dataset.conversationId;
++                const peerId = item.dataset.peerId;
++                const callType = item.dataset.callType;
++                const peerName = item.dataset.peerName || "PATRIODX User";
++
++                if (!conversationId || !peerId || !callType) return;
++
++                if (typeof startPATRIODXCall === "function") {
++                    void startPATRIODXCall(
++                        conversationId,
++                        peerId,
++                        callType,
++                        peerName
++                    );
++                }
++            });
++
++            list.dataset.patriodxCallActionsBound = "true";
++        }
++
+         list.innerHTML = calls.map(call => {
+ 
+             const outgoing = call.caller_id === currentUser.id;
+ 
+             const otherUserId = outgoing
+@@ -20058,33 +20258,42 @@ if (typeof lucide !== "undefined") {
+                     hour: "numeric",
+                     minute: "2-digit"
+                 });
+ 
+             return `
+-                <article class="calls-history-item">
+-
+-                    <div class="calls-history-avatar">
+-                        <i data-lucide="${icon}"></i>
+-                    </div>
+-
+-                    <div class="calls-history-person">
+-                        <strong>${safe(name)}</strong>
+-                        <span>
+-                            ${safe(type)} ┬╖
+-                            ${outgoing ? "Outgoing" : "Incoming"}
+-                        </span>
+-                    </div>
+-
+-                    <div class="calls-history-meta">
+-                        <strong class="calls-history-status">
+-                            ${safe(status)}
+-                        </strong>
+-
+-                        <time>${safe(date)}</time>
+-                    </div>
++                <button
++                    type="button"
++                    class="calls-history-item patriodx-call-history-action"
++                    data-patriodx-redial="true"
++                    data-conversation-id="${safe(call.conversation_id)}"
++                    data-peer-id="${safe(otherUserId)}"
++                    data-call-type="${safe(call.call_type)}"
++                    data-peer-name="${safe(name)}"
++                    aria-label="${safe("Call " + name + " using " + (call.call_type === "video" ? "video" : "voice"))}"
++                    title="Call ${safe(name)} again">
++
++                    <span class="calls-history-avatar">
++                        <i data-lucide="${icon}"></i>
++                    </span>
++
++                    <span class="calls-history-person">
++                        <strong>${safe(name)}</strong>
++                        <span>
++                            ${safe(type)} ┬╖
++                            ${outgoing ? "Outgoing" : "Incoming"}
++                        </span>
++                    </span>
++
++                    <span class="calls-history-meta">
++                        <strong class="calls-history-status">
++                            ${safe(status)}
++                        </strong>
++
++                        <time>${safe(date)}</time>
++                    </span>
+ 
+-                </article>
++                </button>
+             `;
+ 
+         }).join("");
+ 
+         if (typeof lucide !== "undefined") {
+@@ -38035,6 +38244,6 @@ previewElement.onload = function() {
+         };
+ 
+         decoratedRender.patriodxDecorated = true;
+         renderPATRIODXCallScreen = decoratedRender;
+     }
+-})();
+\ No newline at end of file
++})();
+diff --git a/style.css b/style.css
+index 8ff3e4e..e698c21 100644
+--- a/style.css
++++ b/style.css
+@@ -1,6 +1,6 @@
+-∩╗┐/* =========================================================
++/* =========================================================
+    BUSINESSOS
+    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
+    COMPLETE REPLACEMENT CSS
+    ========================================================= */
+ 
+@@ -33607,6 +33607,123 @@ body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type=
+     -webkit-backdrop-filter: blur(10px);
+     backdrop-filter: blur(10px);
+ }
+ 
+ .patriodx-call-action.decline svg { background: #ff3040 !important; }
+-.patriodx-call-action.accept svg { background: #22c55e !important; }
+\ No newline at end of file
++.patriodx-call-action.accept svg { background: #22c55e !important; }
++/* PATRIODX call history actions */
++.patriodx-call-history-action {
++    appearance: none;
++    width: 100%;
++    border: 0;
++    border-bottom: 1px solid var(--border-color, #e2e8f0);
++    background: transparent;
++    color: inherit;
++    font: inherit;
++    text-align: left;
++    cursor: pointer;
++}
++
++.patriodx-call-history-action:hover {
++    background: var(--surface-hover, rgba(191, 0, 255, 0.07));
++}
++
++.patriodx-call-history-action:focus-visible,
++.patriodx-call-event-redial:focus-visible {
++    outline: 2px solid #BF00FF;
++    outline-offset: 3px;
++}
++
++/* PATRIODX call events inside conversations */
++.patriodx-call-event-row {
++    display: flex;
++    justify-content: center;
++    width: 100%;
++    padding: 8px 12px;
++}
++
++.patriodx-call-event-card {
++    display: flex;
++    align-items: center;
++    gap: 12px;
++    width: min(100%, 340px);
++    padding: 12px 14px;
++    border: 1px solid var(--border-color, rgba(127, 127, 127, 0.2));
++    border-radius: 16px;
++    background: var(--surface-secondary, rgba(127, 127, 127, 0.07));
++}
++
++.patriodx-call-event-icon {
++    display: grid;
++    place-items: center;
++    width: 38px;
++    height: 38px;
++    flex: 0 0 38px;
++    border-radius: 50%;
++    color: #BF00FF;
++    background: rgba(191, 0, 255, 0.12);
++}
++
++.patriodx-call-event-details {
++    display: flex;
++    flex: 1;
++    min-width: 0;
++    flex-direction: column;
++    gap: 3px;
++}
++
++.patriodx-call-event-details strong {
++    font-size: 13px;
++}
++
++.patriodx-call-event-details span,
++.patriodx-call-event-details time {
++    font-size: 11px;
++    opacity: 0.72;
++}
++
++.patriodx-call-event-redial {
++    display: grid;
++    place-items: center;
++    width: 36px;
++    height: 36px;
++    flex: 0 0 36px;
++    border: 0;
++    border-radius: 50%;
++    color: #BF00FF;
++    background: rgba(191, 0, 255, 0.12);
++    cursor: pointer;
++}
++
++.patriodx-call-event-redial:hover {
++    background: rgba(191, 0, 255, 0.22);
++}
++/* PATRIODX: Full clickable call activity card */
++.patriodx-call-event-action {
++    appearance: none;
++    color: inherit;
++    font: inherit;
++    text-align: left;
++    cursor: pointer;
++    transition:
++        background 0.18s ease,
++        border-color 0.18s ease,
++        transform 0.18s ease;
++}
++
++.patriodx-call-event-action:hover {
++    background: var(--surface-hover, rgba(191, 0, 255, 0.08));
++    border-color: rgba(191, 0, 255, 0.45);
++}
++
++.patriodx-call-event-action:active {
++    transform: scale(0.985);
++}
++
++.patriodx-call-event-action:focus-visible {
++    outline: 2px solid #BF00FF;
++    outline-offset: 3px;
++}
++
++.patriodx-call-event-action .patriodx-call-event-redial {
++    pointer-events: none;
++}
+\ No newline at end of file

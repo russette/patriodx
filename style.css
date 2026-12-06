@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    BUSINESSOS
    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
    COMPLETE REPLACEMENT CSS
@@ -33610,3 +33610,120 @@ body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type=
 
 .patriodx-call-action.decline svg { background: #ff3040 !important; }
 .patriodx-call-action.accept svg { background: #22c55e !important; }
+/* PATRIODX call history actions */
+.patriodx-call-history-action {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.patriodx-call-history-action:hover {
+    background: var(--surface-hover, rgba(191, 0, 255, 0.07));
+}
+
+.patriodx-call-history-action:focus-visible,
+.patriodx-call-event-redial:focus-visible {
+    outline: 2px solid #BF00FF;
+    outline-offset: 3px;
+}
+
+/* PATRIODX call events inside conversations */
+.patriodx-call-event-row {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 8px 12px;
+}
+
+.patriodx-call-event-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 340px);
+    padding: 12px 14px;
+    border: 1px solid var(--border-color, rgba(127, 127, 127, 0.2));
+    border-radius: 16px;
+    background: var(--surface-secondary, rgba(127, 127, 127, 0.07));
+}
+
+.patriodx-call-event-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: 50%;
+    color: #BF00FF;
+    background: rgba(191, 0, 255, 0.12);
+}
+
+.patriodx-call-event-details {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.patriodx-call-event-details strong {
+    font-size: 13px;
+}
+
+.patriodx-call-event-details span,
+.patriodx-call-event-details time {
+    font-size: 11px;
+    opacity: 0.72;
+}
+
+.patriodx-call-event-redial {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border: 0;
+    border-radius: 50%;
+    color: #BF00FF;
+    background: rgba(191, 0, 255, 0.12);
+    cursor: pointer;
+}
+
+.patriodx-call-event-redial:hover {
+    background: rgba(191, 0, 255, 0.22);
+}
+/* PATRIODX: Full clickable call activity card */
+.patriodx-call-event-action {
+    appearance: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.patriodx-call-event-action:hover {
+    background: var(--surface-hover, rgba(191, 0, 255, 0.08));
+    border-color: rgba(191, 0, 255, 0.45);
+}
+
+.patriodx-call-event-action:active {
+    transform: scale(0.985);
+}
+
+.patriodx-call-event-action:focus-visible {
+    outline: 2px solid #BF00FF;
+    outline-offset: 3px;
+}
+
+.patriodx-call-event-action .patriodx-call-event-redial {
+    pointer-events: none;
+}
