@@ -30569,7 +30569,7 @@ body.patriodx-reels-open .app-bottom-nav {
     padding: 7px 13px;
     border: 0;
     border-radius: 9px;
-    background: var(--primary-color, #2563eb);
+    background: var(--primary-color, #BF00FF);
     color: #fff;
     cursor: pointer;
 }
@@ -30834,7 +30834,7 @@ body.dark-mode .calls-refresh-button {
 #messaging .patriodx-voice-button:focus-visible,
 .patriodx-voice-play:focus-visible,
 .patriodx-voice-waveform:focus-visible {
-    outline: 3px solid #60a5fa;
+    outline: 3px solid #BF00FF;
     outline-offset: 3px;
 }
 
@@ -30868,7 +30868,7 @@ body.dark-mode .calls-refresh-button {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: #2563eb;
+    background: #BF00FF;
     color: #ffffff;
 }
 
@@ -30904,7 +30904,7 @@ body.dark-mode .calls-refresh-button {
 }
 
 .patriodx-voice-bar.is-played {
-    background: #2563eb;
+    background: #BF00FF;
 }
 
 /* Time */
@@ -30946,7 +30946,7 @@ body.dark-mode .patriodx-voice-bar {
 }
 
 body.dark-mode .patriodx-voice-bar.is-played {
-    background: #60a5fa;
+    background: #BF00FF;
 }
 
 body.dark-mode .patriodx-voice-time {
@@ -31029,8 +31029,8 @@ body.dark-mode .patriodx-voice-time {
 
 .chat-header-call-actions .chat-call-button:hover {
     background: var(--input-bg, #f1f5f9);
-    border-color: #93c5fd;
-    color: #2563eb;
+    border-color: #BF00FF;
+    color: #BF00FF;
     transform: none;
     box-shadow: none;
 }
@@ -31042,7 +31042,7 @@ body.dark-mode .patriodx-voice-time {
 }
 
 .chat-header-call-actions .chat-call-button:focus-visible {
-    outline: 3px solid #60a5fa;
+    outline: 3px solid #BF00FF;
     outline-offset: 3px;
 }
 
@@ -31054,8 +31054,8 @@ body.dark-mode .chat-header-call-actions .chat-call-button {
 
 body.dark-mode .chat-header-call-actions .chat-call-button:hover {
     background: #000000;
-    color: #93c5fd;
-    border-color: #60a5fa;
+    color: #BF00FF;
+    border-color: #BF00FF;
 }
 
 @media (max-width: 768px) {
@@ -31144,8 +31144,8 @@ body.dark-mode .chat-header-call-actions .chat-call-button:hover {
     justify-content: center;
     margin-bottom: 20px;
     border-radius: 50%;
-    background: #dbeafe;
-    color: #2563eb;
+    background: rgba(191, 0, 255, 0.12);
+    color: #BF00FF;
 }
 
 .patriodx-call-avatar svg {
@@ -31217,7 +31217,7 @@ body.dark-mode .chat-header-call-actions .chat-call-button:hover {
 }
 
 .patriodx-call-action:focus-visible {
-    outline: 3px solid #60a5fa;
+    outline: 3px solid #BF00FF;
     outline-offset: 4px;
 }
 
@@ -31459,7 +31459,7 @@ body.dark-mode .patriodx-call-action.is-active {
     width: 4px;
     height: 10px;
     border-radius: 5px;
-    background: #2563eb;
+    background: #BF00FF;
     animation: patriodxRecordingWave .8s ease-in-out infinite alternate;
 }
 
@@ -31493,7 +31493,7 @@ body.dark-mode .patriodx-call-action.is-active {
 
 #patriodxVoicePanel button[data-voice-stop],
 #patriodxVoicePanel button[data-voice-send] {
-    background: #2563eb;
+    background: #BF00FF;
     color: #ffffff;
 }
 
@@ -31518,7 +31518,7 @@ body.dark-mode .patriodx-recording-waveform {
 }
 
 body.dark-mode .patriodx-recording-waveform span {
-    background: #60a5fa;
+    background: #BF00FF;
 }
 
 body.dark-mode #patriodxVoicePanel button[data-voice-cancel] {
@@ -31813,7 +31813,7 @@ body.dark-mode {
     --text-color: #E7E9EA;
     --muted-text: #71767B;
     --px-border: #2F3336;
-    --accent-color: #2563EB;
+    --accent-color: #BF00FF;
 }
 
 /* All structural page surfaces */
@@ -31943,7 +31943,7 @@ body.dark-mode .tooltip-panel {
 body.dark-mode .social-feed-control.active,
 body.dark-mode .settings-category.active,
 body.dark-mode .settings-nav-item.active {
-    color: #2563EB;
+    color: #BF00FF;
 }
 
 /* Preserve semantic interaction colors and media */

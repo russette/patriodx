@@ -13639,7 +13639,7 @@ function showPATRIODXUserPicker() {
             selectLabel.style.cssText = `
                 font-size:12px;
                 font-weight:700;
-                color:#2563eb;
+                color:#BF00FF;
             `;
 
             details.append(displayName, username);
