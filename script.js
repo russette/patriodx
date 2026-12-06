@@ -1,4 +1,4 @@
-const profileViewerCommentsCache = new Map();
+﻿const profileViewerCommentsCache = new Map();
 const PAYSTACK_PUBLIC_KEY =
     "pk_live_e1462983063e834b226acdca9492e980762a6ddd";
 const SUPABASE_URL = "https://saerujjsfzyxkyacbvgr.supabase.co";
@@ -969,200 +969,150 @@ function openPATRIODXHashtagSearch(tag) {
 // PATRIODX - MOBILE SCROLL-AWARE HEADER
 // =========================================================
 function setupPATRIODXMobileHeaderScroll() {
-
-    const header = document.querySelector(
-        ".patriodx-header.patriodx-clean-header"
-    );
-
+    const header = document.querySelector(".patriodx-header.patriodx-clean-header");
     if (!header) return;
 
     const mobileQuery = window.matchMedia("(max-width: 768px)");
+    const HIDDEN = "patriodx-scroll-header-hidden";
+    const lastPosition = new WeakMap();
+    let downTravel = 0;
+    let upTravel = 0;
+    let lastTouchY = null;
 
-    let lastScrollY = window.scrollY;
-    let pendingScrollY = lastScrollY;
-    let ticking = false;
+    const showHeader = () => { downTravel = 0; header.classList.remove(HIDDEN); };
+    const hideHeader = () => { upTravel = 0; header.classList.add(HIDDEN); };
 
-    function updateHeader() {
+    const isPage = t =>
+        t === document || t === document.documentElement || t === document.body;
 
-        if (!mobileQuery.matches) {
-            header.classList.remove(
-                "patriodx-scroll-header-hidden"
-            );
+    const topOf = t =>
+        isPage(t)
+            ? (window.scrollY || document.documentElement.scrollTop || 0)
+            : (t.scrollTop || 0);
 
-            ticking = false;
-            return;
+    // Capture phase: catches the page AND every inner scroller
+    document.addEventListener("scroll", event => {
+        if (!mobileQuery.matches) { showHeader(); return; }
+
+        const target = event.target;
+        const y = topOf(target);
+        const previous = lastPosition.has(target) ? lastPosition.get(target) : y;
+        lastPosition.set(target, y);
+
+        const delta = y - previous;
+        if (!delta) return;
+
+        if (isPage(target) && y <= 12) { showHeader(); return; }
+
+        if (delta > 0) {                 // scrolling down
+            downTravel += delta;
+            upTravel = 0;
+            if (downTravel > 12 && y > 60) hideHeader();
+        } else {                         // scrolling up: show immediately
+            upTravel -= delta;
+            downTravel = 0;
+            if (upTravel > 4) showHeader();
         }
+    }, { capture: true, passive: true });
 
-        const difference = pendingScrollY - lastScrollY;
+    // Finger dragging down = scrolling up: show instantly, wherever you are
+    document.addEventListener("touchstart", e => {
+        lastTouchY = e.touches[0] ? e.touches[0].clientY : null;
+    }, { passive: true });
 
-        if (pendingScrollY <= 12) {
-
-            header.classList.remove(
-                "patriodx-scroll-header-hidden"
-            );
-
-        } else if (difference > 2) {
-
-            // Scrolling down: hide the header.
-            header.classList.add(
-                "patriodx-scroll-header-hidden"
-            );
-
-        } else if (difference < -2) {
-
-            // Scrolling up: reveal the header immediately.
-            header.classList.remove(
-                "patriodx-scroll-header-hidden"
-            );
-        }
-
-        lastScrollY = pendingScrollY;
-        ticking = false;
-    }
-
-    function handleScroll() {
-
-        if (!mobileQuery.matches) return;
-
-        // Always track the actual page scroll position.
-        pendingScrollY = window.scrollY;
-
-        if (ticking) return;
-
-        ticking = true;
-
-        window.requestAnimationFrame(updateHeader);
-    }
-
-   window.addEventListener(
-    "scroll",
-    handleScroll,
-    {
-        passive: true
-    }
-);
+    document.addEventListener("touchmove", e => {
+        if (!mobileQuery.matches || lastTouchY === null || !e.touches[0]) return;
+        const y = e.touches[0].clientY;
+        const dy = y - lastTouchY;
+        if (dy > 8) showHeader();
+        if (Math.abs(dy) > 8) lastTouchY = y;
+    }, { passive: true });
 
     window.addEventListener("resize", () => {
-
-        if (!mobileQuery.matches) {
-            header.classList.remove(
-                "patriodx-scroll-header-hidden"
-            );
-        }
-
-        lastScrollY = window.scrollY;
-        pendingScrollY = lastScrollY;
+        if (!mobileQuery.matches) showHeader();
     });
 
-    lastScrollY = window.scrollY;
-    pendingScrollY = lastScrollY;
-
-    updateHeader();
+    showHeader();
 }
 /* =========================================================
    PATRIODX POST IMAGE DOUBLE-TAP TO LIKE
 ========================================================= */
-
 let patriodxPendingImageTap = null;
 
-document.addEventListener("click", function(event) {
-    const image = event.target.closest(
-        "img.social-post-image"
-    );
+function patriodxShowDoubleTapHeart(media) {
+    const heart = document.createElement("div");
+    heart.className = "patriodx-double-tap-heart";
+    heart.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';
+    media.appendChild(heart);
+    setTimeout(() => heart.remove(), 800);
+}
 
+document.addEventListener("click", function (event) {
+    const image = event.target.closest("img.social-post-image");
     if (!image) return;
 
     const card = image.closest(".social-post-card");
-
     if (!card) return;
 
     const supportedSurface =
         card.closest("#profilePosts") ||
         card.closest("#publicProfilePosts") ||
-        (
-            typeof socialFeed !== "undefined" &&
-            socialFeed?.contains(card)
-        );
+        (typeof socialFeed !== "undefined" && socialFeed?.contains(card));
 
     if (!supportedSurface) return;
 
-    // Prevent the first tap from immediately opening the post.
     event.preventDefault();
     event.stopImmediatePropagation();
 
     const now = Date.now();
+    const pending = patriodxPendingImageTap;
 
-    if (
-        patriodxPendingImageTap &&
-        patriodxPendingImageTap.image === image &&
-        now - patriodxPendingImageTap.time < 350
-    ) {
-        clearTimeout(patriodxPendingImageTap.timer);
+    // ---- second tap: like ----
+    if (pending && pending.image === image && now - pending.time < 350) {
+        clearTimeout(pending.timer);
         patriodxPendingImageTap = null;
 
-        const likeButton = card.querySelector(
-            ".social-like-button[data-post-id]"
-        );
-
+        const likeButton = card.querySelector(".social-like-button[data-post-id]");
         const postId = likeButton?.dataset.postId;
-
         if (!postId) return;
 
-        // Show the Instagram-style heart animation.
-        const wrapper = image.closest(".social-media-wrapper");
+        // Make sure the heart always has something to sit on top of
+        let media =
+            image.closest(".social-media-wrapper") ||
+            image.closest(".patriodx-double-tap-media");
 
-        if (wrapper) {
-            const heart = document.createElement("div");
-
-            heart.className = "patriodx-double-tap-heart";
-            heart.textContent = "♥";
-            heart.setAttribute("aria-hidden", "true");
-
-            wrapper.appendChild(heart);
-
-            setTimeout(() => heart.remove(), 850);
+        if (!media) {
+            media = document.createElement("div");
+            media.className = "patriodx-double-tap-media";
+            image.parentNode.insertBefore(media, image);
+            media.appendChild(image);
         }
 
-        // Double-tapping an already-liked post must not unlike it.
-        hasLikedSocialPost(postId)
-            .then(liked => {
-                if (!liked) {
-                    return likeSocialPost(postId);
-                }
-            })
-            .catch(error => {
-                console.error(
-                    "Double-tap like failed:",
-                    error
-                );
-            });
+        patriodxShowDoubleTapHeart(media);
 
+        // Like only. Never unlike. Read the state instantly, no database wait.
+        const alreadyLiked = Array.from(
+            document.querySelectorAll(`.social-like-button[data-post-id="${postId}"]`)
+        ).some(button => button.classList.contains("liked"));
+
+        if (!alreadyLiked) likeSocialPost(postId);
         return;
     }
 
-    // Finish a previous single tap if it was on another image.
-    if (patriodxPendingImageTap) {
-        clearTimeout(patriodxPendingImageTap.timer);
-        patriodxPendingImageTap.card.click();
+    // ---- first tap: wait to see if a second one comes ----
+    if (pending) {
+        clearTimeout(pending.timer);
+        pending.card.click();
     }
 
     const timer = setTimeout(() => {
         if (patriodxPendingImageTap?.image !== image) return;
-
         patriodxPendingImageTap = null;
-
-        if (card.isConnected) {
-            card.click();
-        }
+        if (card.isConnected) card.click();
     }, 350);
 
-    patriodxPendingImageTap = {
-        image,
-        card,
-        time: now,
-        timer
-    };
-
+    patriodxPendingImageTap = { image, card, time: now, timer };
 }, true);
 setupPATRIODXMobileHeaderScroll();
 // =========================================================
@@ -6826,8 +6776,6 @@ function setupPATRIODXProfileImageDoubleTap(card, postId, openThisPost) {
             openThisPost();
         }, 350);
     }
-
-    card.addEventListener("pointerup", handleImageTap, true);
 }
 function handlePATRIODXImageDoubleTap(event) {
     const image = event.target.closest(
@@ -6875,21 +6823,6 @@ function handlePATRIODXImageDoubleTap(event) {
     }
 }
 
-// Mobile double-tap
-socialFeed?.addEventListener(
-    "pointerup",
-    event => {
-        if (event.pointerType === "touch") {
-            handlePATRIODXImageDoubleTap(event);
-        }
-    }
-);
-
-// Desktop double-click
-socialFeed?.addEventListener(
-    "dblclick",
-    handlePATRIODXImageDoubleTap
-);
 const socialImageInput =
     document.getElementById("socialImageInput");
 
@@ -33903,6 +33836,9 @@ const usernameLink = document.createElement("button");
 usernameLink.type = "button";
 usernameLink.className = "social-comment-author-name";
 usernameLink.textContent = `@${username || "user"}`;
+if (profile && typeof getPATRIODXBadge === "function") {
+    usernameLink.insertAdjacentHTML("beforeend", getPATRIODXBadge(profile));
+}
 usernameLink.dataset.profileUserId = profile?.id || comment.user_id;
 
 const date = document.createElement("small");
@@ -36967,4 +36903,88 @@ previewElement.onload = function() {
         cancelCrop
     );
 
+})();
+/* PATRIODX: Instagram-style comment bar (avatar + quick emojis) */
+(function () {
+    const EMOJIS = ["❤️", "🙌", "🔥", "👏", "😢", "😍", "😮", "😂"];
+
+    const COMPOSERS = [
+        { formId: "profilePostViewerCommentForm", inputId: "profilePostViewerCommentInput", addAvatar: true },
+        { formId: "patriodxCommentsForm", inputId: "patriodxCommentInput", addAvatar: false }
+    ];
+
+    function syncAvatars() {
+        const source = document.getElementById("socialCreateAvatar");
+        if (!source || !source.innerHTML.trim()) return;
+
+        document
+            .querySelectorAll("[data-composer-avatar], #patriodxCommentAvatar")
+            .forEach(el => { el.innerHTML = source.innerHTML; });
+    }
+
+    function insertEmoji(input, emoji) {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? start;
+
+        input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+
+        const caret = start + emoji.length;
+        input.focus();
+        try { input.setSelectionRange(caret, caret); } catch (e) {}
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function setup({ formId, inputId, addAvatar }) {
+        const form = document.getElementById(formId);
+        const input = document.getElementById(inputId);
+
+        if (!form || !input || form.dataset.emojiReady === "true") return;
+        form.dataset.emojiReady = "true";
+
+        const row = document.createElement("div");
+        row.className = "patriodx-emoji-row";
+
+        EMOJIS.forEach(emoji => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "patriodx-emoji-chip";
+            chip.textContent = emoji;
+            chip.setAttribute("aria-label", "Add " + emoji);
+            chip.addEventListener("pointerdown", e => e.preventDefault()); // keep keyboard open
+            chip.addEventListener("click", () => insertEmoji(input, emoji));
+            row.appendChild(chip);
+        });
+
+        form.insertBefore(row, form.firstChild);
+
+        if (addAvatar && !form.querySelector("[data-composer-avatar]")) {
+            const avatar = document.createElement("div");
+            avatar.className = "patriodx-comment-avatar";
+            avatar.setAttribute("data-composer-avatar", "");
+            form.insertBefore(avatar, input);
+        }
+
+        syncAvatars();
+    }
+
+    function init() {
+        COMPOSERS.forEach(setup);
+        syncAvatars();
+
+        ["profilePostViewer", "patriodxCommentsSheet"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                new MutationObserver(syncAvatars).observe(el, {
+                    attributes: true,
+                    attributeFilter: ["aria-hidden", "class"]
+                });
+            }
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
 })();

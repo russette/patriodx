@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PATRIODX | Sign In</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            padding: 20px;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 430px;
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+.brand img {
+    display: block;
+    width: 150px;
+    height: 110px;
+    max-width: 100%;
+    object-fit: contain;
+    margin: 0 auto;
+    border-radius: 0;
+}
+.brand {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+        .brand p {
+            margin-top: 8px;
+            color: #666;
+        }
+
+        .auth-card {
+            background: white;
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+        }
+
+        .auth-card h2 {
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d8dce5;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: 0;
+            border-radius: 10px;
+            background: #111827;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .switch {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .switch button {
+            width: auto;
+            padding: 0;
+            background: none;
+            color: #111827;
+            font-size: inherit;
+        }
+
+        .forgot {
+            text-align: right;
+            margin-top: -8px;
+            margin-bottom: 18px;
+        }
+
+        .forgot button {
+            width: auto;
+            padding: 0;
+            background: none;
+            color: #111827;
+            font-size: 14px;
+        }
+
+        #message {
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .success {
+            background: #e8f7ed;
+            color: #176b35;
+        }
+
+        .error {
+            background: #fdecec;
+            color: #a11a1a;
+        }
+        /* PATRIODX — SIGNUP PROFILE SETUP */
+
+#authForm textarea {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d8dce5;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 15px;
+    resize: vertical;
+}
+
+#authForm small {
+    display: block;
+    margin-top: 7px;
+    color: #778195;
+    font-size: 12px;
+}
+
+.signup-avatar-picker {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 10px;
+}
+
+#signupAvatarPreview,
+#signupAvatarPlaceholder {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #eef0f5;
+}
+
+#signupAvatarPlaceholder {
+    display: grid;
+    place-items: center;
+    color: #667085;
+    font-size: 28px;
+}
+
+#signupAvatarPreview[hidden] {
+    display: none;
+}
+
+.signup-avatar-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 16px;
+    border-radius: 9px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-weight: 600;
+    cursor: pointer;
+}
+/* USERNAME LIVE AVAILABILITY */
+
+.username-availability {
+    display: none;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.username-availability.checking {
+    display: block;
+    color: #64748b;
+}
+
+.username-availability.available {
+    display: block;
+    color: #16a34a;
+}
+
+.username-availability.taken,
+.username-availability.invalid,
+.username-availability.error {
+    display: block;
+    color: #dc2626;
+}
+
+#username.username-available {
+    border-color: #16a34a;
+}
+
+#username.username-taken {
+    border-color: #dc2626;
+}
+
+#username.username-available:focus {
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, .12);
+}
+
+#username.username-taken:focus {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, .12);
+}
+#authForm input:focus,
+#authForm textarea:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 22px;
+    }
+}
+/* =========================================
+   PATRIODX MULTI-PAGE SIGNUP
+========================================= */
+
+.signup-step[hidden],
+#signupProgress[hidden] {
+    display: none !important;
+}
+
+.signup-step {
+    width: 100%;
+    animation: signupPageEnter .25s ease;
+}
+
+.signup-step h3 {
+    font-size: 23px;
+    margin: 0 0 10px;
+}
+
+.signup-step > p {
+    color: #778195;
+    line-height: 1.5;
+    margin-bottom: 25px;
+}
+
+.signup-navigation {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.signup-navigation button {
+    flex: 1;
+}
+
+.signup-navigation .signup-back {
+    background: #eef0f5;
+    color: #202938;
+}
+
+.signup-skip {
+    margin-top: 12px;
+    background: transparent;
+    color: #6366f1;
+}
+
+#signupProgress {
+    margin-top: 25px;
+}
+
+.signup-progress-track {
+    width: 100%;
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+#signupProgressFill {
+    width: 25%;
+    height: 100%;
+    background: #6366f1;
+    border-radius: 20px;
+    transition: width .25s ease;
+}
+
+#signupProgressText {
+    text-align: center;
+    font-size: 12px;
+    color: #778195;
+}
+
+@keyframes signupPageEnter {
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 12px;
+    }
+
+    .auth-container {
+        max-width: 100%;
+    }
+
+    .auth-card {
+        padding: 22px;
+    }
+}
+/* =========================================================
+   PATRIODX EMAIL VERIFICATION
+========================================================= */
+
+.signup-verification {
+    width: 100%;
+    margin: 0 auto;
+    padding: 12px 0 8px;
+    text-align: center;
+}
+
+.signup-verification-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(37, 99, 235, 0.12);
+    color: #2563eb;
+    font-size: 28px;
+}
+
+.signup-verification h3 {
+    margin-bottom: 10px;
+}
+
+.signup-verification p {
+    line-height: 1.6;
+    margin-bottom: 18px;
+}
+
+.signup-verification-email {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.signup-verification-code {
+    width: 100%;
+    max-width: 290px;
+    margin: 12px auto 20px;
+    display: block;
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 9px;
+    padding: 14px 10px;
+    border: 1px solid var(--border-color, #d1d5db);
+    border-radius: 12px;
+    background: var(--input-bg, transparent);
+    color: var(--text-color, inherit);
+}
+
+.signup-verification-actions {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.signup-verification-actions button {
+    width: 100%;
+}
+
+.signup-verification-secondary {
+    background: transparent !important;
+    color: var(--text-color, inherit) !important;
+}
+
+.signup-verification-status {
+    min-height: 22px;
+    margin-top: 14px;
+    font-size: 14px;
+}
+
+.signup-verification-status.error {
+    color: #dc2626;
+}
+
+.signup-verification-status.success {
+    color: #16a34a;
+}
+
+@media (max-width: 480px) {
+    .signup-verification-code {
+        font-size: 25px;
+        letter-spacing: 7px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="auth-container">
+
+   <div class="brand">
+    <img
+        src="assets/patriodx-logo-transparent.png"
+        alt="PATRIODX"
+    >
+</div>
+    <div class="auth-card">
+
+        <h2 id="formTitle">Sign In</h2>
+
+        <div id="message"></div>
+
+   <form id="authForm">
+
+    <!-- STEP 1: CREATE ACCOUNT -->
+    <section class="signup-step" id="signupStepAccount">
+
+        <h3>Create your account</h3>
+        <p>Start your PATRIODX journey.</p>
+
+        <div class="form-group" id="emailGroup">
+            <label for="email">Email</label>
+            <input
+                type="email"
+                id="email"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="password" id="passwordLabel">
+                Password
+            </label>
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Minimum 6 characters"
+                minlength="6"
+                autocomplete="new-password"
+                required
+            >
+        </div>
+
+        <div class="forgot" id="forgotGroup">
+            <button type="button" id="forgotButton">
+                Forgot Password?
+            </button>
+        </div>
+
+        <button type="submit" id="submitButton">
+            Sign In
+        </button>
+
+    </section>
+
+
+    <!-- STEP 2: BIRTHDAY -->
+    <section class="signup-step" id="signupStepBirthday" hidden>
+
+        <h3>When's your birthday?</h3>
+
+        <p>
+            Your birthday helps us create a safer experience.
+            It won't appear on your public profile.
+        </p>
+
+        <div class="form-group">
+            <label for="signupBirthday">Date of birth</label>
+
+            <input
+                type="date"
+                id="signupBirthday"
+                autocomplete="bday"
+            >
+        </div>
+
+        <div class="signup-navigation">
+            <button type="button" class="signup-back"
+                data-signup-back="account">
+                Back
+            </button>
+
+            <button type="button" id="signupBirthdayNext">
+                Continue
+            </button>
+        </div>
+
+    </section>
+
+
+    <!-- STEP 3: PROFILE PHOTO -->
+    <section class="signup-step" id="signupStepPhoto" hidden>
+
+        <h3>Add a profile photo</h3>
+
+        <p>
+            Let people recognize you. You can also do this later.
+        </p>
+
+        <div class="form-group" id="avatarGroup">
+
+            <div class="signup-avatar-picker">
+
+                <img
+                    id="signupAvatarPreview"
+                    alt="Profile photo preview"
+                    hidden
+                >
+
+                <div id="signupAvatarPlaceholder">
+                    <i data-lucide="user-round"></i>
+                </div>
+
+                <label for="signupAvatar"
+                    class="signup-avatar-button">
+                    Choose photo
+                </label>
+
+            </div>
+
+            <input
+                type="file"
+                id="signupAvatar"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+            >
+
+            <small>JPG, PNG or WEBP. Maximum 1.5 MB.</small>
+
+        </div>
+
+        <div class="signup-navigation">
+
+            <button type="button" class="signup-back"
+                data-signup-back="birthday">
+                Back
+            </button>
+
+            <button type="button" id="signupPhotoNext">
+                Continue
+            </button>
+
+        </div>
+
+        <button type="button" id="signupPhotoSkip"
+            class="signup-skip">
+            Skip for now
+        </button>
+
+    </section>
+
+
+    <!-- STEP 4: PROFILE DETAILS -->
+    <section class="signup-step" id="signupStepProfile" hidden>
+
+        <h3>Complete your profile</h3>
+
+        <p>Choose how people will see you on PATRIODX.</p>
+
+        <div class="form-group" id="nameGroup">
+
+            <label for="name">Full name</label>
+
+            <input
+                type="text"
+                id="name"
+                placeholder="Your full name"
+                autocomplete="name"
+                maxlength="80"
+            >
+
+        </div>
+
+      <div class="form-group" id="usernameGroup">
+
+    <label for="username">Username</label>
+
+    <input
+        type="text"
+        id="username"
+        placeholder="@yourusername"
+        minlength="3"
+        maxlength="30"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+    >
+
+    <small>Letters, numbers and underscores only.</small>
+
+    <div
+        id="usernameAvailability"
+        class="username-availability"
+        aria-live="polite"
+        role="status"
+    ></div>
+
+</div>
+
+        <div class="form-group" id="bioGroup">
+
+            <label for="signupBio">Bio</label>
+
+            <textarea
+                id="signupBio"
+                placeholder="Tell people about yourself..."
+                maxlength="160"
+                rows="3"
+            ></textarea>
+
+            <small>Maximum 160 characters.</small>
+
+        </div>
+
+        <div class="signup-navigation">
+
+            <button type="button" class="signup-back"
+                data-signup-back="photo">
+                Back
+            </button>
+
+            <button type="button" id="signupCompleteButton">
+                Complete profile
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- SIGNUP PROGRESS -->
+    <div id="signupProgress" hidden>
+
+        <div class="signup-progress-track">
+            <div id="signupProgressFill"></div>
+        </div>
+
+        <p id="signupProgressText">Step 1 of 4</p>
+
+    </div>
+
+</form>
+
+        <!-- PATRIODX EMAIL VERIFICATION -->
+        <section id="signupVerification"
+            class="signup-verification" hidden>
+
+            <div class="signup-verification-icon">
+                <i data-lucide="mail-check"></i>
+            </div>
+
+            <h3>Verify your email</h3>
+
+            <p>
+                We've sent a six-digit verification code to:
+            </p>
+
+            <p class="signup-verification-email"
+                id="signupVerificationEmail"></p>
+
+            <p>
+                Enter the code below to activate your PATRIODX account.
+            </p>
+
+            <input
+                type="text"
+                id="signupVerificationCode"
+                class="signup-verification-code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                placeholder="000000"
+                aria-label="Six-digit verification code"
+            >
+
+            <div class="signup-verification-actions">
+
+                <button type="button"
+                    id="signupVerifyButton">
+                    Verify email
+                </button>
+
+                <button type="button"
+                    id="signupResendButton"
+                    class="signup-verification-secondary">
+                    Resend code
+                </button>
+
+            </div>
+
+            <p id="signupVerificationStatus"
+                class="signup-verification-status"
+                aria-live="polite"></p>
+
+        </section>
+
+        <div class="switch" id="switchArea">
+            <span id="switchText">
+                Don't have an account?
+            </span>
+
+            <button type="button" id="switchButton">
+                Create Account
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+const SUPABASE_URL =
+    "https://saerujjsfzyxkyacbvgr.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_l50YIYtYLXkjWE1iQSTyoA_GkrIKWn7";
+
+const supabaseClient =
+    window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+
+let isSignUp = false;
+// PATRIODX MULTI-PAGE SIGNUP STATE
+let signupStep = 1;
+let signupUserId = null;
+let signupUserEmail = "";
+let signupBirthday = "";
+let signupProfilePhoto = null;
+let signupVerificationBusy = false;
+
+const signupSteps = [
+    "signupStepAccount",
+    "signupStepBirthday",
+    "signupStepPhoto",
+    "signupStepProfile"
+];
+
+function showSignupStep(step) {
+    if (step < 1 || step > 4) return;
+
+    signupStep = step;
+
+    signupSteps.forEach((id, index) => {
+        const page = document.getElementById(id);
+
+        if (page) {
+            page.hidden = index + 1 !== step;
+        }
+    });
+
+    document.getElementById("signupVerification").hidden = true;
+
+    const progress = document.getElementById("signupProgress");
+    const progressFill = document.getElementById("signupProgressFill");
+    const progressText = document.getElementById("signupProgressText");
+
+    if (progress) progress.hidden = false;
+
+    if (progressFill) {
+        progressFill.style.width = `${step * 25}%`;
+    }
+
+    if (progressText) {
+        progressText.textContent = `Step ${step} of 4`;
+    }
+
+    formTitle.textContent = [
+        "Create Account",
+        "Your Birthday",
+        "Profile Photo",
+        "Your Profile"
+    ][step - 1];
+
+    message.style.display = "none";
+}
+
+function showSignupVerification() {
+    signupVerificationBusy = false;
+
+    signupSteps.forEach((id) => {
+        const page = document.getElementById(id);
+        if (page) page.hidden = true;
+    });
+
+    document.getElementById("signupProgress").hidden = true;
+
+    const verification = document.getElementById("signupVerification");
+    verification.hidden = false;
+
+    document.getElementById("signupVerificationEmail").textContent =
+        signupUserEmail;
+
+    document.getElementById("signupVerificationCode").value = "";
+
+    document.getElementById("signupVerificationStatus").textContent = "";
+    document.getElementById("signupVerificationStatus").className =
+        "signup-verification-status";
+
+    document.getElementById("signupVerifyButton").disabled = false;
+    document.getElementById("signupResendButton").disabled = false;
+
+    formTitle.textContent = "Verify your email";
+    switchArea.style.display = "none";
+
+    message.style.display = "none";
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+
+    setTimeout(() => {
+        document.getElementById("signupVerificationCode").focus();
+    }, 100);
+}
+
+
+function calculateSignupAge(birthday) {
+    const birthDate = new Date(`${birthday}T00:00:00`);
+    const today = new Date();
+
+    if (Number.isNaN(birthDate.getTime())) return -1;
+
+    let age = today.getFullYear() - birthDate.getFullYear();
+
+    const birthdayNotReached =
+        today.getMonth() < birthDate.getMonth() ||
+        (
+            today.getMonth() === birthDate.getMonth() &&
+            today.getDate() < birthDate.getDate()
+        );
+
+    if (birthdayNotReached) age--;
+
+    return age;
+}
+let isResetting = false;
+
+
+const form =
+    document.getElementById("authForm");
+
+const formTitle =
+    document.getElementById("formTitle");
+
+const submitButton =
+    document.getElementById("submitButton");
+
+const switchButton =
+    document.getElementById("switchButton");
+
+const switchText =
+    document.getElementById("switchText");
+
+const switchArea =
+    document.getElementById("switchArea");
+
+const nameGroup =
+    document.getElementById("nameGroup");
+const usernameGroup =
+    document.getElementById("usernameGroup");
+
+const usernameInput =
+    document.getElementById("username");
+    // =========================================
+// PATRIODX LIVE USERNAME AVAILABILITY
+// =========================================
+
+const usernameAvailability =
+    document.getElementById("usernameAvailability");
+
+let usernameCheckTimer = null;
+let usernameCheckRequest = 0;
+let checkedUsername = "";
+let usernameIsAvailable = false;
+
+function resetUsernameAvailability() {
+    usernameIsAvailable = false;
+    checkedUsername = "";
+
+    usernameAvailability.textContent = "";
+    usernameAvailability.className = "";
+
+    usernameInput.classList.remove(
+        "username-available",
+        "username-taken"
+    );
+}
+
+async function checkSignupUsername() {
+
+    const username = usernameInput.value
+        .trim()
+        .replace(/^@/, "")
+        .toLowerCase();
+
+    usernameInput.value = username;
+
+    const requestId = ++usernameCheckRequest;
+
+    usernameIsAvailable = false;
+    checkedUsername = "";
+
+    usernameInput.classList.remove(
+        "username-available",
+        "username-taken"
+    );
+
+    if (!username) {
+        usernameAvailability.textContent = "";
+        usernameAvailability.className = "";
+        return;
+    }
+
+    if (username.length < 3) {
+        usernameAvailability.textContent =
+            "Username must contain at least 3 characters.";
+
+        usernameAvailability.className =
+            "username-availability invalid";
+
+        return;
+    }
+
+    if (!/^[a-z0-9_]+$/.test(username)) {
+        usernameAvailability.textContent =
+            "Only letters, numbers and underscores are allowed.";
+
+        usernameAvailability.className =
+            "username-availability invalid";
+
+        return;
+    }
+
+    usernameAvailability.textContent =
+        "Checking availability...";
+
+    usernameAvailability.className =
+        "username-availability checking";
+
+    try {
+
+      const { data, error } = await supabaseClient
+    .rpc("check_signup_username_available", {
+        p_username: username
+    });
+
+        if (requestId !== usernameCheckRequest) return;
+
+        if (error) throw error;
+
+      const taken = data === false;
+
+        if (taken) {
+
+            usernameAvailability.textContent =
+                `@${username} is already taken. Try another username.`;
+
+            usernameAvailability.className =
+                "username-availability taken";
+
+            usernameInput.classList.add("username-taken");
+
+            usernameIsAvailable = false;
+
+        } else {
+
+            usernameAvailability.textContent =
+                `@${username} is available!`;
+
+            usernameAvailability.className =
+                "username-availability available";
+
+            usernameInput.classList.add("username-available");
+
+            usernameIsAvailable = true;
+            checkedUsername = username;
+        }
+
+    } catch (error) {
+
+        if (requestId !== usernameCheckRequest) return;
+
+        console.error(
+            "PATRIODX username availability check failed:",
+            error
+        );
+
+        usernameAvailability.textContent =
+            "Unable to check username. Please try again.";
+
+        usernameAvailability.className =
+            "username-availability error";
+
+        usernameIsAvailable = false;
+        checkedUsername = "";
+    }
+}
+
+usernameInput.addEventListener("input", function () {
+
+    clearTimeout(usernameCheckTimer);
+
+    usernameCheckRequest++;
+
+    usernameIsAvailable = false;
+    checkedUsername = "";
+
+    usernameInput.classList.remove(
+        "username-available",
+        "username-taken"
+    );
+
+    usernameAvailability.textContent = "";
+    usernameAvailability.className = "";
+
+    usernameCheckTimer = setTimeout(
+        checkSignupUsername,
+        450
+    );
+});
+
+usernameInput.addEventListener("blur", function () {
+
+    clearTimeout(usernameCheckTimer);
+
+    checkSignupUsername();
+});
+    const bioGroup = document.getElementById("bioGroup");
+const avatarGroup = document.getElementById("avatarGroup");
+const bioInput = document.getElementById("signupBio");
+const avatarInput = document.getElementById("signupAvatar");
+const avatarPreview = document.getElementById("signupAvatarPreview");
+const avatarPlaceholder = document.getElementById("signupAvatarPlaceholder");
+
+let signupAvatarData = "";
+const emailGroup =
+    document.getElementById("emailGroup");
+
+const passwordLabel =
+    document.getElementById("passwordLabel");
+
+const passwordInput =
+    document.getElementById("password");
+
+const forgotGroup =
+    document.getElementById("forgotGroup");
+
+const forgotButton =
+    document.getElementById("forgotButton");
+
+const message =
+    document.getElementById("message");
+
+avatarInput.addEventListener("change", () => {
+    const file = avatarInput.files[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        showMessage("Choose a JPG, PNG, or WEBP image.", "error");
+        avatarInput.value = "";
+        return;
+    }
+
+    if (file.size > 1.5 * 1024 * 1024) {
+        showMessage("Your profile photo must be smaller than 1.5 MB.", "error");
+        avatarInput.value = "";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+        signupAvatarData = reader.result;
+        avatarPreview.src = signupAvatarData;
+        avatarPreview.hidden = false;
+        avatarPlaceholder.style.display = "none";
+    };
+
+    reader.onerror = () => {
+        showMessage("Could not read that image. Please try another.", "error");
+    };
+
+    reader.readAsDataURL(file);
+});
+// =========================================================
+// PATRIODX EMAIL VERIFICATION HANDLERS
+// =========================================================
+
+const verificationCodeInput =
+    document.getElementById("signupVerificationCode");
+
+const verificationStatus =
+    document.getElementById("signupVerificationStatus");
+
+function setVerificationStatus(text, type) {
+    verificationStatus.textContent = text;
+    verificationStatus.className =
+        "signup-verification-status" + (type ? " " + type : "");
+}
+
+verificationCodeInput.addEventListener("input", () => {
+    verificationCodeInput.value =
+        verificationCodeInput.value.replace(/[^0-9]/g, "").slice(0, 6);
+
+    setVerificationStatus("", "");
+});
+
+async function verifySignupEmail() {
+    if (signupVerificationBusy) return;
+
+    const token = verificationCodeInput.value.trim();
+
+    if (!signupUserEmail) {
+        setVerificationStatus(
+            "Your signup email could not be found. Please restart signup.",
+            "error"
+        );
+        return;
+    }
+
+    if (!/^[0-9]{6}$/.test(token)) {
+        setVerificationStatus(
+            "Please enter the complete six-digit code.",
+            "error"
+        );
+        verificationCodeInput.focus();
+        return;
+    }
+
+    signupVerificationBusy = true;
+
+    const button = document.getElementById("signupVerifyButton");
+    button.disabled = true;
+    button.textContent = "Verifying...";
+
+    try {
+        const { data, error } = await supabaseClient.auth.verifyOtp({
+            email: signupUserEmail,
+            token,
+            type: "signup"
+        });
+
+        if (error) throw error;
+
+        if (!data.user || !data.session) {
+            throw new Error(
+                "Verification succeeded, but your login session was not created. Please try signing in."
+            );
+        }
+
+        try {
+            const storageKey = "patriodxSavedAccountEmails";
+            const savedEmails = JSON.parse(
+                localStorage.getItem(storageKey) || "[]"
+            );
+
+            if (!savedEmails.includes(signupUserEmail)) {
+                savedEmails.push(signupUserEmail);
+                localStorage.setItem(
+                    storageKey,
+                    JSON.stringify(savedEmails)
+                );
+            }
+        } catch (storageError) {
+            console.warn(
+                "Could not save verified account identity:",
+                storageError
+            );
+        }
+
+        setVerificationStatus(
+            "Email verified! Opening PATRIODX...",
+            "success"
+        );
+
+        window.location.replace("index.html");
+
+    } catch (error) {
+        console.error("PATRIODX email verification failed:", error);
+
+        setVerificationStatus(
+            error.message || "That code could not be verified. Please try again.",
+            "error"
+        );
+
+        button.disabled = false;
+        button.textContent = "Verify email";
+
+    } finally {
+        signupVerificationBusy = false;
+    }
+}
+
+document.getElementById("signupVerifyButton")
+    .addEventListener("click", verifySignupEmail);
+
+verificationCodeInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        verifySignupEmail();
+    }
+});
+
+document.getElementById("signupResendButton")
+    .addEventListener("click", async () => {
+        if (signupVerificationBusy) return;
+
+        if (!signupUserEmail) {
+            setVerificationStatus(
+                "Your signup email could not be found.",
+                "error"
+            );
+            return;
+        }
+
+        signupVerificationBusy = true;
+
+        const button = document.getElementById("signupResendButton");
+        button.disabled = true;
+        button.textContent = "Sending...";
+
+        try {
+            const { error } = await supabaseClient.auth.resend({
+                type: "signup",
+                email: signupUserEmail
+            });
+
+            if (error) throw error;
+
+            setVerificationStatus(
+                "A new verification code has been sent. Check your inbox and spam folder.",
+                "success"
+            );
+
+            button.textContent = "Code sent";
+
+            setTimeout(() => {
+                button.disabled = false;
+                button.textContent = "Resend code";
+            }, 30000);
+
+        } catch (error) {
+            console.error("PATRIODX verification resend failed:", error);
+
+            setVerificationStatus(
+                error.message || "Could not resend the code. Please try again.",
+                "error"
+            );
+
+            button.disabled = false;
+            button.textContent = "Resend code";
+
+        } finally {
+            signupVerificationBusy = false;
+        }
+    });
+
+
+function showMessage(text, type) {
+
+    message.textContent = text;
+
+    message.className = type;
+
+    message.style.display = "block";
+
+}
+
+function showResetForm() {
+    document.getElementById("signupVerification").hidden = true;
+    isResetting = true;
+    isSignUp = false;
+
+    signupSteps.forEach((id, index) => {
+        const page = document.getElementById(id);
+        if (page) page.hidden = index !== 0;
+    });
+
+    document.getElementById("signupProgress").hidden = true;
+
+    formTitle.textContent = "Reset Password";
+
+    emailGroup.style.display = "none";
+    forgotGroup.style.display = "none";
+    switchArea.style.display = "none";
+
+    passwordLabel.textContent = "New Password";
+    passwordInput.placeholder = "Enter your new password";
+    passwordInput.value = "";
+
+    submitButton.textContent = "Update Password";
+
+    showMessage(
+        "Enter your new password below.",
+        "success"
+    );
+}
+
+
+function showLoginForm() {
+    document.getElementById("signupVerification").hidden = true;
+    isResetting = false;
+    isSignUp = false;
+
+    signupSteps.forEach((id, index) => {
+        const page = document.getElementById(id);
+        if (page) page.hidden = index !== 0;
+    });
+
+    document.getElementById("signupProgress").hidden = true;
+
+    formTitle.textContent = "Sign In";
+
+    emailGroup.style.display = "block";
+    forgotGroup.style.display = "block";
+    switchArea.style.display = "block";
+
+    passwordLabel.textContent = "Password";
+    passwordInput.placeholder = "Minimum 6 characters";
+
+    submitButton.textContent = "Sign In";
+
+    switchText.textContent = "Don't have an account?";
+    switchButton.textContent = "Create Account";
+
+    message.style.display = "none";
+}
+
+
+function updateForm() {
+    if (isSignUp) {
+        isResetting = false;
+
+        showSignupStep(1);
+
+        formTitle.textContent = "Create Account";
+        submitButton.textContent = "Create Account";
+
+        switchText.textContent = "Already have an account?";
+        switchButton.textContent = "Sign In";
+
+        emailGroup.style.display = "block";
+        forgotGroup.style.display = "none";
+        switchArea.style.display = "block";
+
+    } else {
+        showLoginForm();
+    }
+
+    message.style.display = "none";
+}
+
+
+switchButton.addEventListener("click", () => {
+
+    isSignUp = !isSignUp;
+
+    updateForm();
+
+});
+
+/* PATRIODX ACCOUNT SWITCHER AUTH MODES */
+
+const authParams = new URLSearchParams(
+    window.location.search
+);
+
+const requestedAuthMode = authParams.get("mode");
+const requestedEmail = authParams.get("email");
+
+if (requestedEmail) {
+    document.getElementById("email").value =
+        requestedEmail;
+}
+if (requestedAuthMode === "signup") {
+    isSignUp = true;
+    updateForm();
+} else if (requestedAuthMode === "login") {
+    showLoginForm();
+}
+forgotButton.addEventListener("click", async () => {
+
+    const email =
+        document.getElementById("email").value.trim();
+
+
+    if (!email) {
+
+        showMessage(
+            "Please enter your email address first.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    forgotButton.disabled =
+        true;
+
+    forgotButton.textContent =
+        "Sending...";
+
+
+    try {
+const redirectUrl =
+    window.location.origin +
+    window.location.pathname.replace(
+        "auth.html",
+        "reset-password.html"
+    );
+
+        const { error } =
+            await supabaseClient.auth
+                .resetPasswordForEmail(
+                    email,
+                    {
+                        redirectTo:
+                            redirectUrl
+                    }
+                );
+
+
+        if (error) {
+            throw error;
+        }
+
+
+        showMessage(
+            "Password reset email sent. Check your inbox and click the reset link.",
+            "success"
+        );
+
+
+    } catch (error) {
+
+        showMessage(
+            error.message ||
+            "Unable to send password reset email.",
+            "error"
+        );
+
+    } finally {
+
+        forgotButton.disabled =
+            false;
+
+        forgotButton.textContent =
+            "Forgot Password?";
+
+    }
+
+});
+// PATRIODX: VALIDATE ACCOUNT DETAILS BEFORE ONBOARDING.
+form.addEventListener("submit", function (event) {
+    if (!isSignUp) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (signupStep !== 1) return;
+
+    const email =
+        document.getElementById("email").value.trim();
+
+    const password = passwordInput.value;
+
+    if (!email || !password) {
+        showMessage(
+            "Enter your email and password.",
+            "error"
+        );
+        return;
+    }
+
+    if (password.length < 6) {
+        showMessage(
+            "Password must contain at least 6 characters.",
+            "error"
+        );
+        return;
+    }
+
+    signupUserEmail = email;
+
+    showSignupStep(2);
+}, true);
+/* =========================================
+   PATRIODX MULTI-PAGE SIGNUP NAVIGATION
+========================================= */
+
+// BIRTHDAY: enforce minimum age of 13.
+document.getElementById("signupBirthdayNext")
+    .addEventListener("click", function () {
+
+        const birthday =
+            document.getElementById("signupBirthday").value;
+
+        if (!birthday) {
+            showMessage("Please enter your birthday.", "error");
+            return;
+        }
+
+        const age = calculateSignupAge(birthday);
+
+        if (age < 0) {
+            showMessage("Please enter a valid birthday.", "error");
+            return;
+        }
+
+        if (age < 13) {
+            showMessage(
+                "You must be at least 13 years old to use PATRIODX.",
+                "error"
+            );
+            return;
+        }
+
+        signupBirthday = birthday;
+        showSignupStep(3);
+    });
+
+
+// PROFILE PHOTO: continue.
+document.getElementById("signupPhotoNext")
+    .addEventListener("click", function () {
+        showSignupStep(4);
+    });
+
+
+// PROFILE PHOTO: skip.
+document.getElementById("signupPhotoSkip")
+    .addEventListener("click", function () {
+        showSignupStep(4);
+    });
+
+
+// BACK BUTTONS.
+document.querySelectorAll("[data-signup-back]")
+    .forEach(button => {
+
+        button.addEventListener("click", function () {
+
+            const destinations = {
+                account: 1,
+                birthday: 2,
+                photo: 3
+            };
+
+            const destination =
+                destinations[this.dataset.signupBack];
+
+            if (destination) {
+                showSignupStep(destination);
+            }
+        });
+    });
+
+
+// FINAL PROFILE VALIDATION AND ACCOUNT CREATION.
+document.getElementById("signupCompleteButton")
+    .addEventListener("click", async function () {
+        const fullName =
+            document.getElementById("name").value.trim();
+
+        const username =
+            usernameInput.value.trim().toLowerCase();
+
+        const bio = bioInput.value.trim();
+
+        const email =
+            document.getElementById("email").value.trim();
+
+        const password = passwordInput.value;
+
+        if (!email || !password) {
+            showMessage("Enter your email and password.", "error");
+            showSignupStep(1);
+            return;
+        }
+
+        if (!signupBirthday) {
+            showMessage("Please enter your birthday.", "error");
+            showSignupStep(2);
+            return;
+        }
+
+        if (!fullName) {
+            showMessage("Please enter your full name.", "error");
+            return;
+        }
+
+        if (username.length < 3 || !/^[a-z0-9_]+$/.test(username)) {
+            showMessage(
+                "Choose a valid username using letters, numbers and underscores.",
+                "error"
+            );
+            return;
+        }
+
+        if (!usernameIsAvailable || checkedUsername !== username) {
+            await checkSignupUsername();
+
+            if (!usernameIsAvailable || checkedUsername !== username) {
+                showMessage(
+                    "Please choose an available username.",
+                    "error"
+                );
+                usernameInput.focus();
+                return;
+            }
+        }
+
+        const button = this;
+
+        button.disabled = true;
+        button.textContent = "Creating account...";
+
+        try {
+            const emailRedirectTo = new URL(
+                "auth.html",
+                window.location.href
+            ).href;
+
+            const { data, error } =
+                await supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        emailRedirectTo,
+                        data: {
+                            full_name: fullName,
+                            display_name: fullName,
+                            username,
+                            bio,
+                            birthday: signupBirthday
+                        }
+                    }
+                });
+
+            if (error) throw error;
+
+            if (!data.user) {
+                throw new Error(
+                    "Account creation could not be confirmed."
+                );
+            }
+
+            signupUserId = data.user.id;
+            signupUserEmail = email;
+
+            // Save onboarding information for same-device
+            // photo processing after authentication.
+            const pendingProfile = {
+                full_name: fullName,
+                username,
+                bio,
+                birthday: signupBirthday,
+                savedAt: Date.now()
+            };
+
+            try {
+                localStorage.setItem(
+                    `patriodxPendingOnboarding:${signupUserId}`,
+                    JSON.stringify(pendingProfile)
+                );
+
+                if (signupAvatarData) {
+                    localStorage.setItem(
+                        `patriodxPendingSignupProfile:${signupUserId}`,
+                        JSON.stringify({
+                            avatar: signupAvatarData,
+                            savedAt: Date.now()
+                        })
+                    );
+                }
+            } catch (storageError) {
+                console.warn(
+                    "PATRIODX temporary onboarding storage failed:",
+                    storageError
+                );
+            }
+
+            if (data.session) {
+                // Save the new account identity.
+try {
+    const storageKey = "patriodxSavedAccountEmails";
+
+    const savedEmails = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+    );
+
+    if (!savedEmails.includes(email)) {
+        savedEmails.push(email);
+
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify(savedEmails)
+        );
+    }
+} catch (storageError) {
+    console.warn(
+        "Could not save account identity:",
+        storageError
+    );
+}
+                showMessage(
+                    "Your account has been created. Opening PATRIODX...",
+                    "success"
+                );
+
+                window.location.href = "index.html";
+                return;
+            }
+
+            showSignupVerification();
+
+        } catch (error) {
+            console.error("PATRIODX signup failed:", error);
+
+            showMessage(
+                error.message || "Could not create your account.",
+                "error"
+            );
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Complete profile";
+        }
+    });
+form.addEventListener("submit", async (event) => {
+
+    event.preventDefault();
+
+
+    const email =
+        document.getElementById("email")
+            .value
+            .trim();
+
+    const password =
+        passwordInput.value;
+
+    const fullName =
+    document.getElementById("name")
+        .value
+        .trim();
+const username =
+    usernameInput.value
+        .trim()
+        .toLowerCase();
+const bio = bioInput.value.trim();
+    submitButton.disabled =
+        true;
+
+
+    submitButton.textContent =
+        "Please wait...";
+
+
+    try {
+
+        /* ==========================
+           PASSWORD RESET
+           ========================== */
+
+        if (isResetting) {
+
+            if (password.length < 6) {
+
+                throw new Error(
+                    "Password must be at least 6 characters."
+                );
+
+            }
+
+
+            const { error } =
+                await supabaseClient.auth
+                    .updateUser({
+                        password: password
+                    });
+
+
+            if (error) {
+                throw error;
+            }
+
+
+            showMessage(
+                "Password updated successfully!",
+                "success"
+            );
+
+
+            passwordInput.value =
+                "";
+
+
+            setTimeout(() => {
+
+                showLoginForm();
+
+                document.getElementById(
+                    "email"
+                ).value = email;
+
+                showMessage(
+                    "Your password has been changed. You can now sign in.",
+                    "success"
+                );
+
+            }, 1500);
+
+
+            return;
+        }
+
+
+        /* ==========================
+           SIGN UP
+           ========================== */
+
+      if (isSignUp) {
+    throw new Error(
+        "Please complete signup using the four-step onboarding process."
+    );
+if (!fullName) {
+    throw new Error(
+        "Please enter your name."
+    );
+}
+if (!username) {
+
+    throw new Error(
+        "Please choose a username."
+    );
+
+}
+
+if (username.length < 3) {
+
+    throw new Error(
+        "Username must be at least 3 characters."
+    );
+
+}
+
+if (!/^[a-z0-9_]+$/.test(username)) {
+
+    throw new Error(
+        "Username can only contain letters, numbers, and underscores."
+    );
+
+}
+
+          const emailRedirectTo = new URL(
+    "index.html",
+    window.location.href
+).href;
+
+const { data, error } =
+    await supabaseClient.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+            emailRedirectTo: emailRedirectTo,
+         data: {
+    full_name: fullName,
+    username: username,
+    bio: bio
+}
+        }
+    });
+
+
+            if (error) {
+                throw error;
+            }
+// Preserve the selected photo until the user signs in.
+if (data.user && signupAvatarData) {
+    try {
+        localStorage.setItem(
+            `patriodxPendingSignupProfile:${data.user.id}`,
+            JSON.stringify({
+                avatar: signupAvatarData,
+                savedAt: Date.now()
+            })
+        );
+    } catch (storageError) {
+        console.warn(
+            "Could not temporarily save signup photo:",
+            storageError
+        );
+
+        showMessage(
+            "Your account was created, but your photo could not be saved. You can add it from your profile after signing in.",
+            "success"
+        );
+    }
+}
+if (data.user && data.session) {
+
+    /* Save the new account identity. */
+    try {
+        const storageKey = "patriodxSavedAccountEmails";
+
+        const savedEmails = JSON.parse(
+            localStorage.getItem(storageKey) || "[]"
+        );
+
+        if (!savedEmails.includes(email)) {
+            savedEmails.push(email);
+
+            localStorage.setItem(
+                storageKey,
+                JSON.stringify(savedEmails)
+            );
+        }
+    } catch (storageError) {
+        console.warn("Could not save account identity:", storageError);
+    }
+
+    showMessage(
+        "Account created successfully. Opening PATRIODX...",
+        "success"
+    );
+
+    window.location.href = "index.html";
+
+} else if (data.user) {
+
+    showMessage(
+        "Account created successfully. Please check your email to confirm your account, then sign in.",
+        "success"
+    );
+
+}
+
+return;
+        }
+
+
+        /* ==========================
+           SIGN IN
+           ========================== */
+
+        const { data, error } =
+            await supabaseClient.auth
+                .signInWithPassword({
+
+                    email: email,
+
+                    password: password
+
+                });
+
+
+        if (error) {
+            throw error;
+        }
+
+
+        if (!data.session) {
+
+            throw new Error(
+                "Login succeeded, but no session was created."
+            );
+
+        }
+/* Save account identity, never the password. */
+
+try {
+    const storageKey = "patriodxSavedAccountEmails";
+
+    const savedEmails = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+    );
+
+    if (!savedEmails.includes(email)) {
+        savedEmails.push(email);
+
+        localStorage.setItem(
+            storageKey,
+            JSON.stringify(savedEmails)
+        );
+    }
+} catch (storageError) {
+    console.warn(
+        "Could not save account identity:",
+        storageError
+    );
+}
+
+        window.location.href =
+            "index.html";
+
+
+    } catch (error) {
+
+        showMessage(
+            error.message ||
+            "Something went wrong.",
+            "error"
+        );
+
+    } finally {
+
+        submitButton.disabled =
+            false;
+
+
+        if (isResetting) {
+
+            submitButton.textContent =
+                "Update Password";
+
+        } else {
+
+            submitButton.textContent =
+                isSignUp
+                    ? "Create Account"
+                    : "Sign In";
+
+        }
+
+    }
+
+});
+
+/* =====================================
+   PASSWORD RECOVERY AND EMAIL CONFIRMATION
+===================================== */
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+
+    console.log("Supabase Auth Event:", event);
+
+    // Preserve password recovery.
+    if (event === "PASSWORD_RECOVERY") {
+        showResetForm();
+        return;
+    }
+
+    // Email confirmation or successful sign-in.
+    // Profile details are already saved by the database trigger.
+    if (event === "SIGNED_IN" && session?.user?.id) {
+
+        console.log(
+            "PATRIODX authentication successful:",
+            session.user.id
+        );
+
+setTimeout(() => {
+    window.location.replace("index.html");
+}, 0);
+    }
+
+});
+
+
+/* =====================================
+   CHECK THE URL FOR RECOVERY FLOW
+   ===================================== */
+
+const hash =
+    window.location.hash;
+
+
+if (
+    hash.includes("type=recovery") ||
+    hash.includes("type%3Drecovery")
+) {
+
+    /*
+       Give Supabase a moment to process
+       the recovery session, then display
+       the password form.
+    */
+
+    setTimeout(() => {
+
+        showResetForm();
+
+    }, 500);
+
+}
+
+
+/* =====================================
+   INITIAL FORM
+   ===================================== */
+
+updateForm();
+
+</script>
+
+</body>
+</html>
