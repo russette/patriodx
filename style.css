@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    BUSINESSOS
    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
    COMPLETE REPLACEMENT CSS
@@ -32331,4 +32331,44 @@ body.dark-mode #account .settings-row {
 
 body.dark-mode #account .settings-row + .settings-row {
     border-top: 1px solid #2F3336 !important;
+}
+/* ===== DOUBLE BORDER FIX ===== */
+
+/* 1. Search box: wrapper keeps the border, input gets none */
+#messaging .messaging-people-search input,
+.messaging-people-search input {
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    background: transparent !important;
+}
+
+/* 2. Messages card on mobile: no outer box */
+@media (max-width: 768px) {
+    #messaging .conversations-card,
+    #messaging .chat-card {
+        border: 0 !important;
+    }
+}
+
+/* 3. Notifications: no card borders on the list wrappers,
+      and only one divider between header and tabs */
+.notifications-card,
+.notifications-page,
+.notifications-list {
+    border: 0;
+}
+
+.notifications-header {
+    border-bottom: 0;
+}
+
+.notifications-toolbar {
+    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+/* 4. Notification items: ONE border rule, not two */
+.notification-item {
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-bottom-width: 1px;
 }
