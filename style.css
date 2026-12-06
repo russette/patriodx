@@ -32802,3 +32802,496 @@ body.dark-mode #patriodxCommentsSheet .patriodx-comments-panel {
 html, body {
     overflow-x: clip !important;
 }
+/* ===== COMMENT BAR: avatar | input | send on one line ===== */
+#patriodxCommentsSheet .patriodx-comments-composer,
+#profilePostViewer .profile-post-viewer-comment-form {
+    display: grid !important;
+    grid-template-columns: 38px minmax(0, 1fr) auto !important;
+    column-gap: 10px !important;
+    row-gap: 8px !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+}
+
+#patriodxCommentsSheet .patriodx-comments-composer .patriodx-emoji-row,
+#profilePostViewer .profile-post-viewer-comment-form .patriodx-emoji-row {
+    grid-column: 1 / -1;
+    order: -1;
+}
+
+#patriodxCommentAvatar,
+.patriodx-comment-avatar[data-composer-avatar] {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 50% !important;
+    overflow: hidden;
+    background: rgba(128, 128, 128, 0.2);
+}
+
+#patriodxCommentAvatar img,
+.patriodx-comment-avatar[data-composer-avatar] img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* Send button: visible in dark mode */
+#patriodxCommentsSheet .patriodx-comments-composer button[type="submit"],
+#profilePostViewer .profile-post-viewer-comment-form button[type="submit"] {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+body.dark-mode #patriodxCommentsSheet .patriodx-comments-composer button[type="submit"],
+body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type="submit"] {
+    color: #a78bfa !important;
+}
+
+#patriodxCommentsSheet .patriodx-comments-composer button[type="submit"] svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor !important;
+}
+
+/* ===== REPLY AVATARS: perfect circles ===== */
+body .social-comment-replies .social-comment-avatar,
+body #patriodxCommentsSheet .social-comment-replies .social-comment-avatar,
+body .profile-post-viewer-comments .social-comment-replies .social-comment-avatar {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+    border-radius: 50% !important;
+}
+
+/* ===== REPLY MODE: use the main comment bar, not the inline form ===== */
+.profile-comment-reply-form {
+    display: none !important;
+}
+
+.patriodx-reply-chip {
+    grid-column: 1 / -1;
+    order: -2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 0;
+    font-size: 13px;
+    color: #8e8e8e;
+}
+
+.patriodx-reply-chip strong {
+    color: inherit;
+    font-weight: 700;
+}
+
+#patriodxCommentsSheet .patriodx-reply-chip button,
+#profilePostViewer .patriodx-reply-chip button {
+    display: inline-flex !important;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    align-items: center;
+    justify-content: center;
+    border: 0 !important;
+    background: transparent !important;
+    color: #8e8e8e !important;
+    font-size: 16px !important;
+    line-height: 1;
+}
+
+/* ===== SWIPE-BACK HINT ===== */
+.patriodx-swipe-back-hint {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    z-index: 100000;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(124, 58, 237, 0.9);
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50px, -50%);
+}
+/* ===== BADGES: clear numbers ===== */
+.mobile-nav-badge,
+.notification-unread-badge {
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    padding: 0 5px !important;
+    border-radius: 999px !important;
+    background: #ff3040 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.mobile-nav-badge {
+    position: absolute !important;
+    top: -9px !important;
+    right: -13px !important;
+    border: 2px solid var(--card-bg, #ffffff) !important;
+}
+
+body.dark-mode .mobile-nav-badge {
+    border-color: #000000 !important;
+}
+/* ===== ADD STORY: Instagram-style ===== */
+#addStoryModal.story-composer-modal {
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.72);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+#addStoryModal .story-composer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(440px, 100%);
+    height: min(780px, 100dvh);
+    max-height: 100dvh;
+    box-sizing: border-box;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    background: #000;
+    color: #fff;
+    border: 1px solid #262626;
+    border-radius: 26px;
+    overflow: hidden;
+}
+
+#addStoryModal form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+}
+
+.story-composer-header {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    padding: 4px 0 12px;
+}
+
+.story-composer-header h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+}
+
+#addStoryModal .story-composer-close {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.story-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.story-stage {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1.5px dashed rgba(167, 139, 250, 0.55);
+    background:
+        radial-gradient(circle at 30% 20%, rgba(124, 58, 237, 0.28), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(192, 38, 211, 0.22), transparent 55%),
+        #0b0b0f;
+    cursor: pointer;
+}
+
+.story-stage-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 24px;
+    text-align: center;
+}
+
+.story-stage-icon {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c3aed, #c026d3);
+    color: #fff;
+}
+
+.story-stage-icon svg { width: 32px; height: 32px; }
+
+.story-stage-empty strong { font-size: 20px; color: #fff; }
+.story-stage-empty small { font-size: 13px; color: #a1a1aa; }
+
+.story-stage-pick {
+    margin-top: 12px;
+    padding: 11px 22px;
+    border-radius: 999px;
+    background: #fff;
+    color: #000;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.story-stage-preview {
+    position: absolute;
+    inset: 0;
+    background: #000;
+}
+
+.story-stage-preview img,
+.story-stage-preview video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.story-stage.has-media { border-style: solid; border-color: transparent; }
+.story-stage.has-media .story-stage-empty { display: none; }
+
+.story-stage-change {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: none;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.story-stage.has-media .story-stage-change { display: block; }
+
+.story-composer-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#addStoryModal .story-share-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 54px;
+    border: 0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #7c3aed, #c026d3);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
+}
+
+#addStoryModal .story-share-btn:disabled { opacity: 0.6; }
+
+#addStoryModal .story-cancel-btn {
+    width: 100%;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: #a1a1aa;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    #addStoryModal .story-composer {
+        width: 100%;
+        height: 100dvh;
+        border: 0;
+        border-radius: 0;
+    }
+}
+/* ===== TOP BANNERS (messages + notifications) ===== */
+#patriodxBannerStack {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2147483000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px 0;
+    pointer-events: none;
+}
+
+.patriodx-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(440px, 100%);
+    box-sizing: border-box;
+    padding: 12px 14px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #111827;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.25);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(-150%);
+    transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.08), opacity 0.25s ease;
+}
+
+body.dark-mode .patriodx-banner {
+    background: rgba(28, 28, 32, 0.94);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.patriodx-banner.is-in { opacity: 1; transform: translateY(0); }
+.patriodx-banner.is-leaving { opacity: 0; transform: translateY(-150%); }
+
+.patriodx-banner-avatar {
+    position: relative;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+}
+
+.patriodx-banner-avatar img,
+.patriodx-banner-initial {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: linear-gradient(135deg, #7c3aed, #c026d3);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.patriodx-banner-kind {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #7c3aed;
+    font-size: 11px;
+    line-height: 1;
+}
+
+body.dark-mode .patriodx-banner-kind { border-color: #1c1c20; }
+
+.patriodx-banner-body { flex: 1; min-width: 0; }
+
+.patriodx-banner-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.patriodx-banner-title span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.patriodx-banner-time {
+    margin-left: auto;
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0.55;
+}
+
+.patriodx-banner-text {
+    margin: 2px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+.patriodx-banner-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, #7c3aed, #c026d3);
+    transform-origin: left;
+    animation: patriodxBannerLife 5s linear forwards;
+}
+
+@keyframes patriodxBannerLife {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .patriodx-banner { transition: opacity 0.2s ease; transform: none; }
+    .patriodx-banner-progress { animation: none; }
+}

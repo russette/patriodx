@@ -5706,76 +5706,52 @@ body.patriodx-splash-active #mobileBottomNav {
 <!-- =========================================================
      ADD STORY MODAL
 ========================================================= -->
+<div id="addStoryModal" class="modal story-composer-modal" style="display:none;">
 
-<div
-    id="addStoryModal"
-    class="modal"
-    style="display:none;"
->
+    <div class="modal-content story-composer">
 
-    <div class="modal-content">
-
-        <button
-            type="button"
-            class="close-btn"
-            onclick="closeAddStoryModal()"
-        >
-            ×
-        </button>
-
-        <div class="modal-header">
-
-            <p class="eyebrow">
-                PATRIODX STORIES
-            </p>
-
-            <h2>
-                Add Story
-            </h2>
-
-            <p>
-                Share a photo or video that disappears after 24 hours.
-            </p>
-
-        </div>
+        <header class="story-composer-header">
+            <button type="button" class="story-composer-close" onclick="closeAddStoryModal()" aria-label="Close">
+                <i data-lucide="x"></i>
+            </button>
+            <h2>New story</h2>
+            <span class="story-composer-spacer"></span>
+        </header>
 
         <form id="addStoryForm">
-
-            <label for="storyMedia">
-                Photo or Video
-            </label>
 
             <input
                 type="file"
                 id="storyMedia"
+                class="story-file-input"
                 accept="image/*,video/*"
                 required
             >
 
-            <div
-                id="storyPreview"
-                style="display:none; margin-top:15px;"
-            ></div>
+            <label for="storyMedia" id="storyStage" class="story-stage">
 
-            <div class="form-buttons">
+                <div id="storyPreview" class="story-stage-preview" style="display:none;"></div>
 
-                <button
-                    type="button"
-                    class="secondary-btn"
-                    onclick="closeAddStoryModal()"
-                >
-                    Cancel
-                </button>
+                <div class="story-stage-empty">
+                    <span class="story-stage-icon"><i data-lucide="image-plus"></i></span>
+                    <strong>Add to your story</strong>
+                    <small>Photo or video · disappears after 24 hours</small>
+                    <span class="story-stage-pick">Choose from gallery</span>
+                </div>
 
-                <button
-                    type="submit"
-                    class="primary-btn"
-                    id="postStoryButton"
-                >
+                <span class="story-stage-change">Change</span>
+
+            </label>
+
+            <div class="story-composer-actions">
+                <button type="submit" class="story-share-btn" id="postStoryButton">
                     <i data-lucide="send"></i>
                     Post Story
                 </button>
 
+                <button type="button" class="story-cancel-btn" onclick="closeAddStoryModal()">
+                    Cancel
+                </button>
             </div>
 
         </form>
@@ -5783,7 +5759,6 @@ body.patriodx-splash-active #mobileBottomNav {
     </div>
 
 </div>
-
 <!-- =========================================================
      FOOTER
 ========================================================= -->

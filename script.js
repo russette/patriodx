@@ -36988,3 +36988,771 @@ previewElement.onload = function() {
         init();
     }
 })();
+/* =========================================================
+   PATRIODX: Instagram-style replies (use the main comment bar)
+========================================================= */
+(function () {
+    const CONFIG = {
+        sheet: {
+            formId: "patriodxCommentsForm",
+            inputId: "patriodxCommentInput",
+            postId: () => patriodxActiveCommentPostId
+        },
+        viewer: {
+            formId: "profilePostViewerCommentForm",
+            inputId: "profilePostViewerCommentInput",
+            postId: () => window.currentProfileViewerPostId
+        }
+    };
+
+    let replyTarget = null;
+
+    function clearReply() {
+        if (!replyTarget) return;
+
+        const { cfg } = replyTarget;
+        document.getElementById(cfg.formId)
+            ?.querySelector(".patriodx-reply-chip")
+            ?.remove();
+
+        const input = document.getElementById(cfg.inputId);
+        if (input) input.placeholder = "Add a comment...";
+
+        replyTarget = null;
+    }
+
+    function startReply(cfg, row, button) {
+        clearReply();
+
+        const form = document.getElementById(cfg.formId);
+        const input = document.getElementById(cfg.inputId);
+        if (!form || !input) return;
+
+        const nameElement = row.querySelector(".social-comment-author-name");
+        let username =
+            (nameElement?.textContent || "").trim().split(/\s+/)[0] || "user";
+        if (!username.startsWith("@")) username = "@" + username;
+
+        replyTarget = {
+            cfg,
+            commentId: button.dataset.commentId,
+            postId: cfg.postId(),
+            username
+        };
+
+        const chip = document.createElement("div");
+        chip.className = "patriodx-reply-chip";
+
+        const label = document.createElement("span");
+        label.append("Replying to ");
+        const strong = document.createElement("strong");
+        strong.textContent = username;
+        label.appendChild(strong);
+
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.setAttribute("aria-label", "Cancel reply");
+        cancel.textContent = "✕";
+
+        chip.append(label, cancel);
+        form.insertBefore(chip, form.firstChild);
+
+        input.placeholder = `Reply to ${username}...`;
+        input.value = username + " ";
+        input.focus();
+        try {
+            input.setSelectionRange(input.value.length, input.value.length);
+        } catch (error) {}
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    window.addEventListener("click", event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        // Cancel button on the chip
+        if (target.closest(".patriodx-reply-chip button")) {
+            event.preventDefault();
+            if (replyTarget) {
+                const input = document.getElementById(replyTarget.cfg.inputId);
+                if (input && input.value.trim() === replyTarget.username) {
+                    input.value = "";
+                }
+            }
+            clearReply();
+            return;
+        }
+
+        // Reply button under a comment
+        const button = target.closest(".profile-comment-reply-button");
+        if (!button) return;
+
+        const cfg = button.closest("#patriodxCommentsList")
+            ? CONFIG.sheet
+            : button.closest("#profilePostViewerComments")
+                ? CONFIG.viewer
+                : null;
+
+        const row = button.closest(".social-comment");
+        if (!cfg || !row) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        startReply(cfg, row, button);
+    }, true);
+
+    window.addEventListener("submit", async event => {
+        const form = event.target;
+
+        if (
+            !replyTarget ||
+            !(form instanceof HTMLFormElement) ||
+            form.id !== replyTarget.cfg.formId
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        const { cfg, commentId, username } = replyTarget;
+        const input = document.getElementById(cfg.inputId);
+        const button = form.querySelector('button[type="submit"]');
+        const content = input?.value.trim();
+        const postId = cfg.postId();
+
+        if (!content || content === username) return;
+
+        if (!currentUser) {
+            showPATRIODXToast("Please sign in before replying.", "warning");
+            return;
+        }
+
+        if (!postId || String(postId) !== String(replyTarget.postId)) {
+            clearReply();
+            return;
+        }
+
+        if (button) button.disabled = true;
+
+        try {
+            await createPATRIODXComment(postId, content, commentId);
+
+            window.patriodxCommentScrollAnchorId = commentId;
+            input.value = "";
+            clearReply();
+
+            void refreshPATRIODXCommentsSurface(postId).catch(error => {
+                console.error("Could not refresh comments:", error);
+            });
+            void refreshBothPostStats(postId);
+
+            showPATRIODXToast("Reply added.", "success");
+        } catch (error) {
+            console.error("Reply failed:", error);
+            showPATRIODXToast(
+                error.message || "Could not add your reply.",
+                "error"
+            );
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }, true);
+
+    // Leave reply mode when the sheet or viewer closes
+    function watchClose() {
+        const sheet = document.getElementById("patriodxCommentsSheet");
+        const viewer = document.getElementById("profilePostViewer");
+
+        const check = () => {
+            if (!replyTarget) return;
+            const sheetOpen = sheet?.classList.contains("is-open");
+            const viewerOpen = viewer?.getAttribute("aria-hidden") !== "true";
+            if (replyTarget.cfg === CONFIG.sheet && !sheetOpen) clearReply();
+            if (replyTarget.cfg === CONFIG.viewer && !viewerOpen) clearReply();
+        };
+
+        [sheet, viewer].forEach(element => {
+            if (element) {
+                new MutationObserver(check).observe(element, {
+                    attributes: true,
+                    attributeFilter: ["class", "aria-hidden"]
+                });
+            }
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", watchClose);
+    } else {
+        watchClose();
+    }
+})();
+
+/* =========================================================
+   PATRIODX: swipe from the left edge = Back,
+   swipe left/right = switch tabs (mobile only)
+========================================================= */
+(function () {
+    const mobile = window.matchMedia("(max-width: 768px)");
+    const EDGE = 24;
+    const BACK_DISTANCE = 80;
+    const TAB_DISTANCE = 60;
+
+    // Topmost screens first
+    const BACK_SELECTORS = [
+        "#patriodxCommentsSheet.is-open .patriodx-comments-header [data-comments-close]",
+        "#storyViewerClose",
+        "#patriodxReelsClose",
+        ".patriodx-follow-directory-back",
+        ".profile-post-viewer-close",
+        "#closeGlobalSearch",
+        "#closeAccountCenter",
+        "#closeProfileCrop",
+        "#profileEditorBack",
+        "#ownProfileSwitcherBack",
+        "#closeNewConversationModal",
+        "#callsBackButton",
+        ".patriodx-story-share-back",
+        ".mobile-chat-back",
+        ".patriodx-settings-back",
+        "#publicProfileBackButton"
+    ];
+
+    const TAB_GROUPS = [
+        {
+            area: "#patriodxFollowDirectory",
+            tabs: "[data-follow-directory-tab]",
+            isActive: b => b.getAttribute("aria-selected") === "true"
+        },
+        {
+            area: "#profile",
+            tabs: "[data-public-profile-tab]",
+            isActive: b => b.classList.contains("is-active")
+        },
+        {
+            area: "#profile",
+            tabs: "[data-own-profile-tab]",
+            isActive: b => b.classList.contains("is-active")
+        },
+        {
+            area: "#notifications",
+            tabs: "[data-notification-filter]",
+            isActive: b => b.classList.contains("active")
+        }
+    ];
+
+    // True only if the element is really visible AND on top (not covered)
+    function onTop(element) {
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+
+        const hit = document.elementFromPoint(x, y);
+        return !!hit && (hit === element || element.contains(hit));
+    }
+
+    function goBack() {
+        for (const selector of BACK_SELECTORS) {
+            for (const element of document.querySelectorAll(selector)) {
+                if (onTop(element)) {
+                    element.click();
+                    return;
+                }
+            }
+        }
+
+        const page = location.hash.replace("#", "").trim();
+        if (page && page !== "social" && history.length > 1) {
+            history.back();
+        }
+    }
+
+    function swipeTabs(target, direction) {
+        for (const group of TAB_GROUPS) {
+            const area = document.querySelector(group.area);
+            if (!area || !area.contains(target)) continue;
+
+            const tabs = Array.from(document.querySelectorAll(group.tabs))
+                .filter(tab => tab.getClientRects().length > 0);
+            if (tabs.length < 2) continue;
+
+            const current = tabs.findIndex(group.isActive);
+            if (current === -1) continue;
+
+            const next = tabs[current + direction];
+            if (next) next.click();
+            return;
+        }
+    }
+
+    function inHorizontalScroller(element) {
+        for (let node = element; node && node !== document.body; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            if (
+                /(auto|scroll)/.test(style.overflowX) &&
+                node.scrollWidth > node.clientWidth + 4
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Edge hint bubble
+    let hint = null;
+    function showHint(distance) {
+        if (!hint) {
+            hint = document.createElement("div");
+            hint.className = "patriodx-swipe-back-hint";
+            hint.textContent = "‹";
+            document.body.appendChild(hint);
+        }
+        const progress = Math.min(distance / BACK_DISTANCE, 1);
+        hint.style.opacity = String(progress);
+        hint.style.transform =
+            `translate(${Math.min(distance, 70) - 50}px, -50%)`;
+    }
+    function hideHint() {
+        if (hint) {
+            hint.style.opacity = "0";
+            hint.style.transform = "translate(-50px, -50%)";
+        }
+    }
+
+    let start = null;
+
+    document.addEventListener("touchstart", event => {
+        if (!mobile.matches || event.touches.length !== 1) {
+            start = null;
+            return;
+        }
+        const touch = event.touches[0];
+        start = {
+            x: touch.clientX,
+            y: touch.clientY,
+            time: Date.now(),
+            target: event.target,
+            edge: touch.clientX <= EDGE,
+            horizontal: null
+        };
+    }, { passive: true });
+
+    document.addEventListener("touchmove", event => {
+        if (!start || !start.edge || !event.touches[0]) return;
+
+        const dx = event.touches[0].clientX - start.x;
+        const dy = event.touches[0].clientY - start.y;
+
+        if (start.horizontal === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+            start.horizontal = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5;
+        }
+        if (start.horizontal) showHint(dx);
+    }, { passive: true });
+
+    document.addEventListener("touchend", event => {
+        const s = start;
+        start = null;
+        hideHint();
+
+        if (!s || !event.changedTouches[0]) return;
+
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - s.x;
+        const dy = touch.clientY - s.y;
+        const elapsed = Date.now() - s.time;
+
+        if (elapsed > 800 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+
+        if (s.edge) {
+            if (dx > BACK_DISTANCE) goBack();
+            return;
+        }
+
+        if (Math.abs(dx) < TAB_DISTANCE) return;
+        if (!(s.target instanceof Element)) return;
+        if (
+            s.target.closest("input, textarea, select, video, canvas, [data-no-swipe]") ||
+            inHorizontalScroller(s.target)
+        ) {
+            return;
+        }
+
+        swipeTabs(s.target, dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", () => {
+        start = null;
+        hideHint();
+    }, { passive: true });
+})();
+/* =========================================================
+   PATRIODX: Add Story preview
+========================================================= */
+(function () {
+    function setupStoryStage() {
+        const input = document.getElementById("storyMedia");
+        const stage = document.getElementById("storyStage");
+        const preview = document.getElementById("storyPreview");
+        const form = document.getElementById("addStoryForm");
+
+        if (!input || !stage || !preview || input.dataset.stageReady === "true") return;
+        input.dataset.stageReady = "true";
+
+        let objectUrl = null;
+
+        function clearPreview() {
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+            preview.replaceChildren();
+            preview.style.display = "none";
+            stage.classList.remove("has-media");
+        }
+
+        input.addEventListener("change", () => {
+            const file = input.files && input.files[0];
+            clearPreview();
+            if (!file) return;
+
+            objectUrl = URL.createObjectURL(file);
+            let media;
+
+            if (file.type.startsWith("video/")) {
+                media = document.createElement("video");
+                media.src = objectUrl;
+                media.muted = true;
+                media.loop = true;
+                media.autoplay = true;
+                media.setAttribute("playsinline", "");
+            } else {
+                media = document.createElement("img");
+                media.src = objectUrl;
+                media.alt = "Story preview";
+            }
+
+            preview.appendChild(media);
+            preview.style.display = "block";
+            stage.classList.add("has-media");
+
+            if (media.play) media.play().catch(() => {});
+        });
+
+        // Your upload code calls form.reset() after posting
+        form?.addEventListener("reset", () => setTimeout(clearPreview, 0));
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupStoryStage);
+    } else {
+        setupStoryStage();
+    }
+})();
+
+/* =========================================================
+   PATRIODX: Instagram-style top banners
+========================================================= */
+(function () {
+    const MAX_VISIBLE = 3;
+    const LIFETIME = 5000;
+
+    function getStack() {
+        let stack = document.getElementById("patriodxBannerStack");
+        if (!stack) {
+            stack = document.createElement("div");
+            stack.id = "patriodxBannerStack";
+            stack.setAttribute("aria-live", "polite");
+            document.body.appendChild(stack);
+        }
+        return stack;
+    }
+
+    function dismiss(banner) {
+        if (!banner || banner.dataset.leaving === "true") return;
+        banner.dataset.leaving = "true";
+        clearTimeout(banner._timer);
+        banner.classList.remove("is-in");
+        banner.classList.add("is-leaving");
+        setTimeout(() => banner.remove(), 300);
+    }
+
+    function makeAvatar(profile, icon) {
+        const wrap = document.createElement("span");
+        wrap.className = "patriodx-banner-avatar";
+
+        const name = profile?.display_name || profile?.username || "P";
+
+        function initial() {
+            const el = document.createElement("span");
+            el.className = "patriodx-banner-initial";
+            el.textContent = name.charAt(0).toUpperCase();
+            return el;
+        }
+
+        if (profile?.avatar_url) {
+            const img = document.createElement("img");
+            img.src = profile.avatar_url;
+            img.alt = "";
+            img.addEventListener("error", () => {
+                img.replaceWith(initial());
+            });
+            wrap.appendChild(img);
+        } else {
+            wrap.appendChild(initial());
+        }
+
+        if (icon) {
+            const kind = document.createElement("span");
+            kind.className = "patriodx-banner-kind";
+            kind.textContent = icon;
+            wrap.appendChild(kind);
+        }
+
+        return wrap;
+    }
+
+    window.showPATRIODXBanner = function (options) {
+        const { key, profile, title, text, icon, onClick } = options || {};
+        const stack = getStack();
+
+        // Same chat or sender: replace the old banner
+        if (key) {
+            stack.querySelectorAll(".patriodx-banner").forEach(old => {
+                if (old.dataset.key === key) old.remove();
+            });
+        }
+
+        while (stack.children.length >= MAX_VISIBLE) {
+            stack.firstElementChild.remove();
+        }
+
+        const banner = document.createElement("div");
+        banner.className = "patriodx-banner";
+        banner.setAttribute("role", "button");
+        banner.tabIndex = 0;
+        if (key) banner.dataset.key = key;
+
+        const body = document.createElement("div");
+        body.className = "patriodx-banner-body";
+
+        const titleRow = document.createElement("div");
+        titleRow.className = "patriodx-banner-title";
+
+        const titleText = document.createElement("span");
+        titleText.textContent = title || "PATRIODX";
+        titleRow.appendChild(titleText);
+
+        if (profile && typeof getPATRIODXBadge === "function" &&
+            (profile.is_verified || profile.is_owner)) {
+            titleRow.insertAdjacentHTML("beforeend", getPATRIODXBadge(profile));
+        }
+
+        const time = document.createElement("span");
+        time.className = "patriodx-banner-time";
+        time.textContent = "now";
+        titleRow.appendChild(time);
+
+        const message = document.createElement("p");
+        message.className = "patriodx-banner-text";
+        message.textContent = text || "";
+
+        body.append(titleRow, message);
+
+        const progress = document.createElement("span");
+        progress.className = "patriodx-banner-progress";
+
+        banner.append(makeAvatar(profile, icon), body, progress);
+        stack.appendChild(banner);
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => banner.classList.add("is-in"));
+        });
+
+        try { navigator.vibrate?.(12); } catch (e) {}
+
+        const startTimer = () => {
+            clearTimeout(banner._timer);
+            banner._timer = setTimeout(() => dismiss(banner), LIFETIME);
+        };
+        startTimer();
+
+        banner.addEventListener("click", async () => {
+            dismiss(banner);
+            try { if (typeof onClick === "function") await onClick(); }
+            catch (error) { console.error("Banner action failed:", error); }
+        });
+
+        banner.addEventListener("keydown", event => {
+            if (event.key === "Enter") banner.click();
+        });
+
+        // Swipe up to dismiss
+        let startY = null;
+        let dy = 0;
+
+        banner.addEventListener("touchstart", event => {
+            startY = event.touches[0].clientY;
+            dy = 0;
+            clearTimeout(banner._timer);
+            banner.style.transition = "none";
+        }, { passive: true });
+
+        banner.addEventListener("touchmove", event => {
+            if (startY === null) return;
+            dy = Math.min(0, event.touches[0].clientY - startY);
+            banner.style.transform = `translateY(${dy}px)`;
+            banner.style.opacity = String(Math.max(0.2, 1 + dy / 120));
+        }, { passive: true });
+
+        banner.addEventListener("touchend", () => {
+            if (startY === null) return;
+            startY = null;
+            banner.style.transition = "";
+
+            if (dy < -28) {
+                banner.style.transform = "";
+                banner.style.opacity = "";
+                dismiss(banner);
+            } else {
+                banner.style.transform = "";
+                banner.style.opacity = "";
+                startTimer();
+            }
+        }, { passive: true });
+
+        return banner;
+    };
+
+    /* ---------- Messages: replace the old alert ---------- */
+    window.showPATRIODXMessageAlert = function (message, senderProfile = null) {
+        if (!message || !message.id) return;
+
+        let preview =
+            message.content?.trim() ||
+            (message.attachment_url ? "Sent an attachment" : "New message");
+
+        if (preview.startsWith("PATRIODX_STORY_SHARE:")) {
+            preview = "Shared a story with you";
+        } else if (/^PATRIODX_[A-Z_]+:/.test(preview)) {
+            preview = "Shared something with you";
+        }
+
+        window.showPATRIODXBanner({
+            key: "msg-" + message.conversation_id,
+            profile: senderProfile,
+            title: senderProfile?.display_name || senderProfile?.username || "New message",
+            text: preview,
+            icon: "💬",
+            onClick: async () => {
+                if (typeof navigatePATRIODX === "function") {
+                    navigatePATRIODX("messaging");
+                }
+                if (typeof openConversation === "function") {
+                    await openConversation(message.conversation_id);
+                }
+            }
+        });
+    };
+
+    /* ---------- Notifications: likes, comments, follows... ---------- */
+    const NOTIFICATION_TEXT = {
+        like: { text: "liked your post", icon: "❤️" },
+        comment: { text: "commented on your post", icon: "💬" },
+        follow: { text: "started following you", icon: "👤" },
+        repost: { text: "reposted your post", icon: "🔁" },
+        tag: { text: "mentioned you in a post", icon: "🏷️" },
+        sale: { text: "You made a new sale", icon: "🛒" },
+        system: { text: "New update", icon: "🔔" }
+    };
+
+    let toastUserId = null;
+    let toastChannel = null;
+
+    async function subscribeNotificationBanners(userId) {
+        if (typeof supabaseClient === "undefined") return;
+
+        toastChannel = supabaseClient
+            .channel("patriodx-notification-banners-" + userId)
+            .on(
+                "postgres_changes",
+                {
+                    event: "INSERT",
+                    schema: "public",
+                    table: "notifications",
+                    filter: "user_id=eq." + userId
+                },
+                async payload => {
+                    const row = payload.new;
+                    if (!row) return;
+
+                    const type = String(row.type || "").toLowerCase();
+
+                    // Messages already get their own banner
+                    if (type === "message") return;
+                    if (row.sender_id && row.sender_id === userId) return;
+
+                    // Already looking at Notifications
+                    if (
+                        location.hash === "#notifications" &&
+                        document.visibilityState === "visible"
+                    ) {
+                        return;
+                    }
+
+                    let profile = null;
+
+                    if (row.sender_id) {
+                        try {
+                            const { data } = await supabaseClient
+                                .from("profiles")
+                                .select("id, username, display_name, avatar_url, is_verified, is_owner, verification_expires_at")
+                                .eq("id", row.sender_id)
+                                .maybeSingle();
+                            profile = data || null;
+                        } catch (error) {
+                            console.warn("Banner profile lookup failed:", error);
+                        }
+                    }
+
+                    const info = NOTIFICATION_TEXT[type] || { text: "New notification", icon: "🔔" };
+                    const extra = row.message || row.content || "";
+
+                    window.showPATRIODXBanner({
+                        key: "notif-" + type + "-" + (row.sender_id || row.id),
+                        profile,
+                        title: profile?.display_name || profile?.username || "PATRIODX",
+                        text: type === "system" && extra ? extra : info.text,
+                        icon: info.icon,
+                        onClick: () => {
+                            if (typeof navigatePATRIODX === "function") {
+                                navigatePATRIODX("notifications");
+                            }
+                        }
+                    });
+                }
+            )
+            .subscribe();
+    }
+
+    // Follow login / logout
+    setInterval(() => {
+        const userId =
+            typeof currentUser !== "undefined" && currentUser
+                ? currentUser.id
+                : null;
+
+        if (userId === toastUserId) return;
+
+        if (toastChannel && typeof supabaseClient !== "undefined") {
+            supabaseClient.removeChannel(toastChannel).catch(() => {});
+            toastChannel = null;
+        }
+
+        toastUserId = userId;
+        if (userId) subscribeNotificationBanners(userId);
+    }, 2000);
+})();
