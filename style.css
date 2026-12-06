@@ -31680,12 +31680,10 @@ body.dark-mode *::after {
 }
 /* =========================================================
    PATRIODX - SOCIAL MOBILE FULL-BLEED FIX
-   Extends Social beyond the padded main.container.
-   Desktop layout remains unchanged.
+   Theme-aware backgrounds; preserve existing full-bleed layout.
 ========================================================= */
 
 @media (max-width: 768px) {
-
     #social.section {
         position: relative;
         width: calc(100% + 32px);
@@ -31694,7 +31692,7 @@ body.dark-mode *::after {
         margin-right: -16px;
         padding: 12px 0 calc(88px + env(safe-area-inset-bottom));
         box-sizing: border-box;
-        background: #000000 !important;
+        background: var(--page-bg, #f8fafc) !important;
     }
 
     #social .social-page-heading {
@@ -31711,7 +31709,7 @@ body.dark-mode *::after {
         border-left: 0;
         border-right: 0;
         border-radius: 0;
-        background: #000000 !important;
+        background: var(--card-bg, #ffffff) !important;
     }
 
     #social .social-feed-container {
@@ -31719,14 +31717,14 @@ body.dark-mode *::after {
         max-width: none;
         min-width: 0;
         margin: 0;
-        background: #000000 !important;
+        background: var(--page-bg, #f8fafc) !important;
     }
 
     #social .social-feed-header {
         width: 100%;
         padding: 0 16px;
         box-sizing: border-box;
-        background: #000000 !important;
+        background: var(--page-bg, #f8fafc) !important;
     }
 
     #social #socialFeed {
@@ -31734,7 +31732,7 @@ body.dark-mode *::after {
         max-width: none;
         min-width: 0;
         margin: 0;
-        background: #000000 !important;
+        background: var(--page-bg, #f8fafc) !important;
     }
 
     #social #socialFeed .social-post-card {
@@ -31749,7 +31747,6 @@ body.dark-mode *::after {
 
 /* Match the smaller-phone container gutter. */
 @media (max-width: 420px) {
-
     #social.section {
         width: calc(100% + 24px);
         margin-left: -12px;
@@ -31764,6 +31761,15 @@ body.dark-mode *::after {
 }
 
 /* Pure black Social surfaces in Lights Out mode. */
+body.dark-mode #social,
+body.dark-mode #social .social-feed-container,
+body.dark-mode #social .social-feed-header,
+body.dark-mode #social #socialFeed,
+body.dark-mode #social .social-stories-card,
+body.dark-mode #social #socialFeed .social-post-card {
+    background: #000000 !important;
+    background-color: #000000 !important;
+}
 body.dark-mode #social,
 body.dark-mode #social .social-feed-container,
 body.dark-mode #social .social-feed-header,
@@ -32334,20 +32340,51 @@ body.dark-mode #account .settings-row + .settings-row {
 }
 /* ===== DOUBLE BORDER FIX ===== */
 
-/* 1. Search: wrapper owns the border, input has none */
 #messaging .messaging-people-search input,
-.messaging-people-search input {
+#messaging .messaging-people-search input[type="search"],
+.messaging-people-search input,
+.messaging-people-search input[type="search"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
     border: 0 !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     outline: none !important;
     background: transparent !important;
 }
 
-/* 2. Notifications: keep only the line under the tabs */
+#notifications .notifications-header,
 .notifications-header {
     border-bottom: 0 !important;
 }
 
+#notifications .notifications-toolbar,
 .notifications-toolbar {
     border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+/* ===== VOICE MESSAGE: no bubble inside the bubble ===== */
+
+#messaging .message-bubble .patriodx-voice-player {
+    background: transparent;
+    padding: 2px 0;
+    border-radius: 0;
+    color: inherit;
+}
+
+/* My messages (purple bubble): white controls */
+#messaging .message-bubble.mine .patriodx-voice-play {
+    background: #ffffff;
+    color: #7c3aed;
+}
+
+#messaging .message-bubble.mine .patriodx-voice-bar {
+    background: rgba(255, 255, 255, 0.45);
+}
+
+#messaging .message-bubble.mine .patriodx-voice-bar.is-played {
+    background: #ffffff;
+}
+
+#messaging .message-bubble.mine .patriodx-voice-time {
+    color: #ffffff;
 }
