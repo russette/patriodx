@@ -37756,3 +37756,285 @@ previewElement.onload = function() {
         if (userId) subscribeNotificationBanners(userId);
     }, 2000);
 })();
+/* =========================================================
+   PATRIODX FIXES v2
+   1) Comment button always opens the comments sheet
+   2) Double-tap to like: feed, home, profile, post viewer, reels
+   3) Instagram-style call screen avatar
+========================================================= */
+(function () {
+
+    /* ---------- 1. Comment button never opens the viewer ---------- */
+
+    const COMMENT_SELECTOR =
+        ".social-comment-button, .profile-own-comment-button, " +
+        ".public-profile-comment-button, [aria-label='Comment on post'], " +
+        "[data-action-count='comments']";
+
+    window.patriodxLastCommentTap = 0;
+
+    function markCommentTap(event) {
+        const target = event.target;
+        if (!(target instanceof Element)) return null;
+
+        const hit = target.closest(COMMENT_SELECTOR);
+        if (!hit) return null;
+
+        if (hit.closest("#profilePostViewer, #patriodxCommentsSheet, #patriodxReelsViewer")) {
+            return null;
+        }
+
+        window.patriodxLastCommentTap = Date.now();
+        return hit;
+    }
+
+    // Record the tap BEFORE any feed re-render can swap the button out
+    window.addEventListener("pointerdown", markCommentTap, true);
+
+    window.addEventListener("click", event => {
+        const hit = markCommentTap(event);
+        if (!hit || hit.closest("button")) return;
+        if (!window.matchMedia("(max-width: 768px)").matches) return;
+
+        // A comment count that is not a real button: open the sheet ourselves
+        const card = hit.closest(".social-post-card, .home-feed-post");
+        const postId =
+            hit.dataset.postId ||
+            hit.closest("[data-post-id]")?.dataset.postId ||
+            card?.querySelector(".social-like-button[data-post-id]")?.dataset.postId;
+
+        if (postId && typeof openPATRIODXComments === "function") {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.currentProfileViewerPostId = postId;
+            openPATRIODXComments(postId);
+        }
+    }, true);
+
+    // Ignore "open viewer" calls caused by that same tap
+    if (
+        typeof openProfilePostViewer === "function" &&
+        !openProfilePostViewer.patriodxGuarded
+    ) {
+        const originalOpenViewer = openProfilePostViewer;
+
+        const guardedOpenViewer = function () {
+            if (Date.now() - window.patriodxLastCommentTap < 800) {
+                return Promise.resolve();
+            }
+            return originalOpenViewer.apply(this, arguments);
+        };
+
+        guardedOpenViewer.patriodxGuarded = true;
+        openProfilePostViewer = guardedOpenViewer;
+    }
+
+    /* ---------- 2. Double-tap to like everywhere ---------- */
+
+    const DOUBLE_TAP_MS = 320;
+    let lastTap = null;
+
+    function showTapHeart(x, y) {
+        const heart = document.createElement("div");
+        heart.className = "patriodx-tap-heart";
+        heart.style.left = x + "px";
+        heart.style.top = y + "px";
+        heart.innerHTML =
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 850);
+    }
+
+    function isLiked(postId) {
+        const id = CSS.escape(String(postId));
+
+        const feedLiked = Array.from(
+            document.querySelectorAll(`.social-like-button[data-post-id="${id}"]`)
+        ).some(button => button.classList.contains("liked"));
+
+        const viewerLiked =
+            String(window.currentProfileViewerPostId) === String(postId) &&
+            Boolean(document.querySelector("#profilePostViewerLike.liked"));
+
+        return feedLiked || viewerLiked;
+    }
+
+    function likeOnce(postId, viaViewer) {
+        if (!postId || isLiked(postId)) return;
+
+        if (!currentUser) {
+            showPATRIODXToast("Please log in to like posts.", "warning");
+            return;
+        }
+
+        if (viaViewer && document.getElementById("profilePostViewerLike")) {
+            document.getElementById("profilePostViewerLike").click();
+            return;
+        }
+
+        if (typeof likeSocialPost === "function") likeSocialPost(postId);
+    }
+
+    function resolveTapTarget(target) {
+        if (!(target instanceof Element)) return null;
+
+        if (target.closest(
+            "button, a, input, textarea, select, [data-profile-user-id], " +
+            ".social-post-menu-actions, .patriodx-reel-actions, " +
+            ".patriodx-reel-info, #patriodxCommentsSheet"
+        )) {
+            return null;
+        }
+
+        const video = target.closest("video");
+        const image = target.closest("img");
+
+        // Reels
+        const reelItem = target.closest(".patriodx-reel-item");
+        if (reelItem) {
+            return {
+                kind: "reel",
+                media: reelItem,
+                video: reelItem.querySelector("video"),
+                postId: reelItem.querySelector(".social-like-button[data-post-id]")
+                    ?.dataset.postId
+            };
+        }
+
+        // Post viewer
+        const viewerMedia = target.closest("#profilePostViewerMedia");
+        if (viewerMedia && (video || image)) {
+            return {
+                kind: "viewer",
+                media: viewerMedia,
+                video,
+                postId: window.currentProfileViewerPostId
+            };
+        }
+
+        // Feed, home and profile posts
+        const card = target.closest(".social-post-card, .home-feed-post");
+        if (card && (video || image)) {
+            if (image) {
+                const rect = image.getBoundingClientRect();
+                if (rect.width < 120 || rect.height < 80) return null; // avatars/icons
+            }
+
+            return {
+                kind: "card",
+                media: video || image,
+                video,
+                image,
+                card,
+                postId: card.querySelector(".social-like-button[data-post-id]")
+                    ?.dataset.postId
+            };
+        }
+
+        return null;
+    }
+
+    // window + capture = runs before every other click handler
+    window.addEventListener("click", event => {
+        const ctx = resolveTapTarget(event.target);
+        if (!ctx || !ctx.postId) return;
+
+        const now = Date.now();
+        const isDouble =
+            lastTap &&
+            lastTap.media === ctx.media &&
+            now - lastTap.time < DOUBLE_TAP_MS;
+
+        if (isDouble) {
+            const previous = lastTap;
+            lastTap = null;
+            clearTimeout(previous.timer);
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            // Undo the first tap's play/pause on videos
+            if (ctx.video && previous.wasPaused !== undefined) {
+                if (previous.wasPaused) {
+                    ctx.video.pause();
+                } else {
+                    const playing = ctx.video.play();
+                    if (playing && playing.catch) playing.catch(() => {});
+                }
+            }
+
+            showTapHeart(event.clientX, event.clientY);
+            likeOnce(ctx.postId, ctx.kind === "viewer");
+            return;
+        }
+
+        const record = {
+            media: ctx.media,
+            time: now,
+            wasPaused: ctx.video ? ctx.video.paused : undefined,
+            timer: null
+        };
+
+        lastTap = record;
+
+        // Feed images normally open the post: wait to see if a 2nd tap comes
+        if (ctx.kind === "card" && ctx.image) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            record.timer = setTimeout(() => {
+                if (lastTap === record) lastTap = null;
+                if (ctx.card.isConnected) ctx.card.click();
+            }, DOUBLE_TAP_MS);
+        }
+    }, true);
+
+    /* ---------- 3. Calls: show the real profile photo ---------- */
+
+    if (
+        typeof renderPATRIODXCallScreen === "function" &&
+        !renderPATRIODXCallScreen.patriodxDecorated
+    ) {
+        const originalRender = renderPATRIODXCallScreen;
+
+        const decoratedRender = function (options) {
+            originalRender.apply(this, arguments);
+
+            try {
+                const avatar = document.querySelector(
+                    "#patriodxActiveCallOverlay .patriodx-call-avatar"
+                );
+                if (!avatar) return;
+
+                const call =
+                    typeof patriodxCallState !== "undefined"
+                        ? patriodxCallState.call
+                        : null;
+
+                const myId = currentUser?.id;
+                const peerId = call
+                    ? (call.caller_id === myId ? call.callee_id : call.caller_id)
+                    : null;
+
+                const profile = peerId
+                    ? window.patriodxConversationProfileCache?.get(peerId)
+                    : null;
+
+                if (profile?.avatar_url) {
+                    const img = document.createElement("img");
+                    img.src = profile.avatar_url;
+                    img.alt = "";
+                    avatar.replaceChildren(img);
+                } else {
+                    avatar.textContent =
+                        String(options?.name || "P").trim().charAt(0).toUpperCase();
+                }
+            } catch (error) {
+                console.warn("Call avatar decoration failed:", error);
+            }
+        };
+
+        decoratedRender.patriodxDecorated = true;
+        renderPATRIODXCallScreen = decoratedRender;
+    }
+})();

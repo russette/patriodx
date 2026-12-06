@@ -33295,3 +33295,318 @@ body.dark-mode .patriodx-banner-kind { border-color: #1c1c20; }
     .patriodx-banner { transition: opacity 0.2s ease; transform: none; }
     .patriodx-banner-progress { animation: none; }
 }
+/* ===== BADGES v2: readable, and hidden when empty ===== */
+.mobile-nav-badge,
+.notification-unread-badge {
+    box-sizing: border-box !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    padding: 0 5px !important;
+    border-radius: 999px !important;
+    background: #ff3040 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.mobile-nav-badge {
+    position: absolute !important;
+    top: -9px !important;
+    right: -13px !important;
+    border: 2px solid var(--card-bg, #ffffff) !important;
+}
+
+body.dark-mode .mobile-nav-badge { border-color: #000000 !important; }
+
+/* Your JS hides a zero count with style="display:none": let that win */
+.mobile-nav-badge[style*="display: none"],
+.mobile-nav-badge[style*="display:none"],
+.notification-unread-badge[style*="display: none"],
+.notification-unread-badge[style*="display:none"],
+.mobile-nav-badge:empty,
+.notification-unread-badge:empty {
+    display: none !important;
+}
+
+/* ===== COMMENT BAR v2: emoji row on top, avatar | input | send below ===== */
+#profilePostViewer .profile-post-viewer-comment-form,
+#patriodxCommentsSheet .patriodx-comments-composer {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px 10px !important;
+}
+
+#profilePostViewer .profile-post-viewer-comment-form .patriodx-reply-chip,
+#patriodxCommentsSheet .patriodx-comments-composer .patriodx-reply-chip {
+    flex: 0 0 100% !important;
+    order: -3 !important;
+}
+
+#profilePostViewer .profile-post-viewer-comment-form .patriodx-emoji-row,
+#patriodxCommentsSheet .patriodx-comments-composer .patriodx-emoji-row {
+    flex: 0 0 100% !important;
+    order: -2 !important;
+}
+
+#profilePostViewer .profile-post-viewer-comment-form [data-composer-avatar],
+#patriodxCommentsSheet .patriodx-comments-composer #patriodxCommentAvatar {
+    flex: 0 0 38px !important;
+    order: 0 !important;
+}
+
+#profilePostViewer .profile-post-viewer-comment-form #profilePostViewerCommentInput,
+#patriodxCommentsSheet .patriodx-comments-composer #patriodxCommentInput {
+    order: 1 !important;
+    flex: 1 1 0% !important;
+    width: auto !important;
+    min-width: 0 !important;
+}
+
+#profilePostViewer .profile-post-viewer-comment-form #profilePostViewerCommentInput {
+    min-height: 42px !important;
+    padding: 0 16px !important;
+    border: 1px solid rgba(128, 128, 128, 0.35) !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    font-size: 15px !important;
+}
+
+#profilePostViewer .profile-post-viewer-comment-form button[type="submit"],
+#patriodxCommentsSheet .patriodx-comments-composer button[type="submit"] {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+}
+
+body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type="submit"] {
+    color: #a78bfa !important;
+}
+
+/* The bar is taller now: keep the last comment visible above it */
+#profilePostViewer .profile-post-viewer-scroll {
+    padding-bottom: 150px !important;
+}
+
+/* ===== DOUBLE-TAP HEART (works anywhere) ===== */
+.patriodx-tap-heart {
+    position: fixed;
+    z-index: 2147483200;
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
+    pointer-events: none;
+    animation: patriodxTapHeart 0.8s ease forwards;
+}
+
+.patriodx-tap-heart svg {
+    width: 100%;
+    height: 100%;
+    fill: #ffffff;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+}
+
+@keyframes patriodxTapHeart {
+    0%   { opacity: 0; transform: scale(0.3) rotate(-12deg); }
+    18%  { opacity: 1; transform: scale(1.15) rotate(-6deg); }
+    35%  { transform: scale(0.95) rotate(-6deg); }
+    70%  { opacity: 1; transform: scale(1) translateY(-8px); }
+    100% { opacity: 0; transform: scale(1.1) translateY(-40px); }
+}
+
+.social-post-image,
+#profilePostViewerMedia img,
+#profilePostViewerMedia video,
+.patriodx-reel-item video {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+}
+
+/* ===== CALLS: Instagram-style ===== */
+.patriodx-call-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483600;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    background: radial-gradient(120% 80% at 50% 0%, #3b1d6e 0%, #140a2a 45%, #000000 100%);
+    color: #ffffff;
+    animation: patriodxCallIn 0.3s ease-out;
+}
+
+@keyframes patriodxCallIn {
+    from { opacity: 0; transform: scale(1.04); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.patriodx-call-card {
+    position: relative;
+    display: flex !important;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100%;
+    margin: 0 !important;
+    padding: 56px 24px 40px !important;
+    box-sizing: border-box;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: center;
+}
+
+.patriodx-call-type {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.7;
+}
+
+.patriodx-call-avatar {
+    position: relative;
+    z-index: 2;
+    display: grid !important;
+    place-items: center;
+    width: 132px !important;
+    height: 132px !important;
+    margin: 40px 0 18px !important;
+    overflow: hidden;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #7c3aed, #c026d3) !important;
+    color: #ffffff;
+    font-size: 56px;
+    font-weight: 800;
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08);
+}
+
+.patriodx-call-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.patriodx-call-avatar svg { width: 56px; height: 56px; }
+
+.patriodx-call-overlay:has(.patriodx-incoming-actions) .patriodx-call-avatar {
+    animation: patriodxCallPulse 1.8s ease-out infinite;
+}
+
+@keyframes patriodxCallPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(167, 139, 250, 0.55); }
+    100% { box-shadow: 0 0 0 38px rgba(167, 139, 250, 0); }
+}
+
+.patriodx-call-card h2 {
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.patriodx-call-status,
+.patriodx-call-duration {
+    position: relative;
+    z-index: 2;
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: #ffffff;
+    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
+}
+
+.patriodx-call-audio-placeholder { display: none !important; }
+
+/* Video calls: remote video fills the screen, you are a small picture */
+.patriodx-call-media { position: absolute; inset: 0; z-index: 0; }
+
+.patriodx-call-media:not([data-call-type="video"]) video { display: none !important; }
+
+#patriodxRemoteVideo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: transparent;
+}
+
+#patriodxLocalVideo {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    right: 16px;
+    z-index: 3;
+    width: 108px;
+    height: 160px;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-radius: 16px;
+    transform: scaleX(-1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.patriodx-call-card:has(.patriodx-call-media[data-call-type="video"]) .patriodx-call-avatar {
+    display: none !important;
+}
+
+.patriodx-call-card:has(.patriodx-call-media[data-call-type="video"]) h2,
+.patriodx-call-card:has(.patriodx-call-media[data-call-type="video"]) .patriodx-call-status {
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Round action buttons with the label underneath */
+.patriodx-call-actions,
+.patriodx-incoming-actions {
+    position: absolute !important;
+    left: 0;
+    right: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+    z-index: 5;
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 22px;
+    padding: 0 16px;
+}
+
+.patriodx-call-action {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.patriodx-call-action svg {
+    box-sizing: content-box;
+    width: 26px;
+    height: 26px;
+    padding: 18px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.patriodx-call-action.decline svg { background: #ff3040 !important; }
+.patriodx-call-action.accept svg { background: #22c55e !important; }
