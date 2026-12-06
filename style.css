@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    BUSINESSOS
    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
    COMPLETE REPLACEMENT CSS
@@ -32199,4 +32199,136 @@ body.dark-mode #account .settings-section {
 body.dark-mode #account .settings-card {
     border: 1px solid #2F3336 !important;
     box-shadow: none !important;
+}
+/* =========================================================
+   PATRIODX — FINAL SINGLE-BORDER CLEANUP
+   Dark mode only. Preserve light mode and public profiles.
+========================================================= */
+
+/* OWN PROFILE: edge-to-edge, without an outer card outline */
+body.dark-mode #profile > #ownProfileContent {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #000 !important;
+}
+
+/* Remove the extra mobile side spacing previously added */
+@media (max-width: 430px) {
+    body.dark-mode #profile #ownProfileContent {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+}
+
+/* Profile statistics: plain text, not three separate cards */
+body.dark-mode #ownProfileContent > .profile-stats {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+body.dark-mode #ownProfileContent > .profile-stats > * {
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+/* Three-dot menu: remove its button box, retain its click target */
+body.dark-mode #ownProfileContent #ownProfileMoreButton {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+body.dark-mode #ownProfileContent #ownProfileMoreButton:hover {
+    border: 0 !important;
+    background: #202327 !important;
+}
+
+/* Profile tabs: remove container outlines, retain tab selection styling */
+body.dark-mode #profile .own-profile-tabs {
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Own posts: separators between posts, not boxes around the feed */
+body.dark-mode #profile #ownProfilePostsContent,
+body.dark-mode #profile #ownProfilePostsContent > .profile-posts,
+body.dark-mode #profile #ownProfilePostsContent #profilePosts,
+body.dark-mode #profile #ownProfilePostsContent #profileReposts {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode #profile #ownProfilePostsContent .social-post-card {
+    border: 0 !important;
+    border-bottom: 1px solid #2F3336 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* NOTIFICATIONS: no enclosing outline; retain one outline per item */
+body.dark-mode #notifications.section,
+body.dark-mode #notifications .notifications-page,
+body.dark-mode #notifications .notifications-list {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+
+body.dark-mode #notifications .notification-item {
+    border: 1px solid #2F3336 !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode #notifications .notification-item.unread {
+    border-color: #6d28d9 !important;
+}
+
+/* SETTINGS: one outline on each actual settings card */
+body.dark-mode #account.section {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode #account .settings-card {
+    border: 1px solid #2F3336 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Inner card elements must not create another surrounding box */
+body.dark-mode #account .settings-card-heading,
+body.dark-mode #account .settings-card-content,
+body.dark-mode #account .settings-list,
+body.dark-mode #account .settings-section {
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Keep clean single separators between settings rows */
+body.dark-mode #account .settings-row {
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode #account .settings-row + .settings-row {
+    border-top: 1px solid #2F3336 !important;
 }
