@@ -32525,3 +32525,30 @@ body.dark-mode .patriodx-settings-category:hover {
     padding: 14px 16px !important;
     margin: 0 !important;
 }
+/* ===== COMMENTS: plain rows, one line between ===== */
+
+body .social-comment,
+body.dark-mode .social-comment,
+body .profile-post-viewer-comments .social-comment,
+body #patriodxCommentsSheet .social-comment {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 12px 16px !important;
+}
+
+/* Replies inside a comment: no extra box or line */
+body .social-comment-replies .social-comment,
+body .profile-post-viewer-comments .social-comment-replies .social-comment,
+body #patriodxCommentsSheet .social-comment-replies .social-comment {
+    border-bottom: 0 !important;
+    padding: 8px 0 !important;
+}
+
+/* The list itself adds no side gap, so rows reach the screen edge */
+body .profile-post-viewer-comments {
+    padding: 0 !important;
+}
