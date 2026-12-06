@@ -32552,3 +32552,143 @@ body #patriodxCommentsSheet .social-comment-replies .social-comment {
 body .profile-post-viewer-comments {
     padding: 0 !important;
 }
+/* ===== INSTAGRAM-STYLE COMMENTS ===== */
+
+/* Row: avatar left, content right, no box, no lines */
+body .social-comment,
+body.dark-mode .social-comment,
+body .profile-post-viewer-comments .social-comment,
+body #patriodxCommentsSheet .social-comment {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    gap: 4px 12px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 10px 16px !important;
+}
+
+body .social-comment-avatar,
+body .profile-post-viewer-comments .social-comment-avatar {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 50% !important;
+}
+
+body .social-comment-content,
+body .profile-post-viewer-comments .social-comment-content {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding-right: 30px !important;   /* room for the heart */
+}
+
+/* Username + time on top */
+body .social-comment-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 0 2px !important;
+}
+
+body .social-comment-header .social-comment-author-name {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+}
+
+body .social-comment-header .social-comment-date {
+    font-size: 12px !important;
+    color: #8e8e8e !important;
+}
+
+/* Heart pinned to the far right of the row */
+body .social-comment-header .profile-comment-like-button {
+    position: absolute !important;
+    right: 16px !important;
+    top: 12px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    color: #8e8e8e !important;
+}
+
+body .social-comment-header .profile-comment-like-button.liked {
+    color: #ed4956 !important;
+}
+
+/* Comment text */
+body .social-comment-content > .social-comment-text {
+    margin: 0 !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+}
+
+/* "Reply" / "Delete" as small grey text, not icon circles */
+body .social-comment-actions,
+body #patriodxCommentsSheet .social-comment-actions {
+    gap: 16px !important;
+    margin-top: 4px !important;
+}
+
+body .social-comment-actions button,
+body #patriodxCommentsSheet .social-comment-actions button {
+    display: inline-flex !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #8e8e8e !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+body .social-comment-actions button svg,
+body .social-comment-actions button i {
+    display: none !important;
+}
+
+body .social-comment-actions button span,
+body #patriodxCommentsSheet .social-comment-actions button span {
+    display: inline !important;
+}
+
+/* Replies: indented under the parent, no side line */
+body .social-comment-replies,
+body .profile-post-viewer-comments .social-comment-replies,
+body #patriodxCommentsSheet .social-comment-replies {
+    width: calc(100% - 48px) !important;
+    margin: 0 0 0 48px !important;
+    padding: 0 !important;
+    border-left: 0 !important;
+    gap: 0 !important;
+}
+
+body .social-comment-replies .social-comment-avatar {
+    flex-basis: 26px !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+}
+
+/* "View 3 replies" lines up with the comment text */
+body .social-comment-view-replies {
+    margin: 0 0 6px 64px !important;
+    padding: 0 !important;
+    color: #8e8e8e !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+/* No side gap on the list so rows reach the edge */
+body .profile-post-viewer-comments {
+    padding: 0 !important;
+}
