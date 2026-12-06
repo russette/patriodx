@@ -32506,3 +32506,22 @@ body.dark-mode #notifications .notification-item.unread {
         box-shadow: none !important;
     }
 }
+/* ===== SETTINGS MENU: plain list, one line per row ===== */
+
+#patriodxSettingsLanding {
+    gap: 0 !important;
+    margin-top: 8px !important;
+}
+
+.patriodx-settings-category,
+.patriodx-settings-category:hover,
+body.dark-mode .patriodx-settings-category,
+body.dark-mode .patriodx-settings-category:hover {
+    border: 0 !important;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 14px 16px !important;
+    margin: 0 !important;
+}
