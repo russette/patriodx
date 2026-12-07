@@ -1,4 +1,52 @@
 ﻿const profileViewerCommentsCache = new Map();
+/* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
+(function setupPATRIODXChristmasLogo() {
+    let midnightTimer = null;
+
+    function updateChristmasLogo() {
+        const logo = document.querySelector(".patriodx-centered-logo");
+
+        if (!logo) return;
+
+        const now = new Date();
+        const month = now.getMonth();
+        const day = now.getDate();
+
+        const christmasSeason =
+            (month === 11 && day >= 1) ||
+            (month === 0 && day <= 5);
+
+        logo.classList.toggle("is-christmas", christmasSeason);
+
+        clearTimeout(midnightTimer);
+
+        const nextMidnight = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() + 1,
+            0, 0, 1
+        );
+
+        midnightTimer = setTimeout(
+            updateChristmasLogo,
+            Math.max(1000, nextMidnight.getTime() - now.getTime())
+        );
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener(
+            "DOMContentLoaded",
+            updateChristmasLogo,
+            { once: true }
+        );
+    } else {
+        updateChristmasLogo();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) updateChristmasLogo();
+    });
+})();
 const PAYSTACK_PUBLIC_KEY =
     "pk_live_e1462983063e834b226acdca9492e980762a6ddd";
 const SUPABASE_URL = "https://saerujjsfzyxkyacbvgr.supabase.co";
