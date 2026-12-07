@@ -33987,3 +33987,127 @@ body:not(.dark-mode) #patriodxPtr {
     background: #ffffff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
+/* =========================================================
+   PATRIODX — PREMIUM 3D CHRISTMAS HEADER LOGO
+========================================================= */
+
+.patriodx-centered-logo.is-christmas {
+    position: relative !important;
+}
+
+.patriodx-christmas-hat {
+    display: none;
+    position: absolute;
+    top: -8px;
+    left: -2px;
+    width: 32px;
+    height: 29px;
+    z-index: 20;
+    pointer-events: none;
+    transform: rotate(-20deg);
+    transform-origin: bottom left;
+    color-scheme: light;
+}
+
+.patriodx-centered-logo.is-christmas .patriodx-christmas-hat {
+    display: block;
+}
+
+/* Curved red Santa cap */
+.patriodx-hat-body {
+    position: absolute;
+    left: 5px;
+    bottom: 7px;
+    width: 24px;
+    height: 19px;
+
+    border: none !important;
+
+    background:
+        linear-gradient(
+            115deg,
+            #ff7777 0%,
+            #ed2525 25%,
+            #c90016 65%,
+            #85000b 100%
+        ) !important;
+
+    clip-path: polygon(
+        0% 100%,
+        13% 66%,
+        31% 35%,
+        58% 10%,
+        83% 0%,
+        72% 29%,
+        85% 42%,
+        100% 53%,
+        86% 100%
+    );
+
+    filter:
+        drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+/* Soft highlight on the red fabric */
+.patriodx-hat-body::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 7px;
+    width: 5px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    transform: rotate(25deg);
+}
+
+/* Fluffy white brim */
+.patriodx-hat-brim {
+    position: absolute;
+    left: 2px;
+    bottom: 3px;
+    width: 26px;
+    height: 8px;
+
+    border-radius: 50% 50% 45% 45%;
+
+    background:
+        radial-gradient(
+            circle at 25% 25%,
+            #ffffff 0%,
+            #ffffff 30%,
+            #e8e8e8 75%,
+            #bcbcbc 100%
+        ) !important;
+
+    border: 1px solid #ffffff;
+
+    box-shadow:
+        0 2px 3px rgba(0, 0, 0, 0.35),
+        inset 0 2px 2px rgba(255, 255, 255, 0.95);
+}
+
+/* White fluffy pom-pom */
+.patriodx-hat-pom {
+    position: absolute;
+    top: 0;
+    right: 0;
+
+    width: 10px;
+    height: 10px;
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle at 30% 25%,
+            #ffffff 0%,
+            #ffffff 35%,
+            #eeeeee 70%,
+            #bdbdbd 100%
+        ) !important;
+
+    box-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.4),
+        inset 1px 1px 2px #ffffff;
+}
