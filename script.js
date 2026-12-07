@@ -1,4 +1,4 @@
-const profileViewerCommentsCache = new Map();
+﻿const profileViewerCommentsCache = new Map();
 const PAYSTACK_PUBLIC_KEY =
     "pk_live_e1462983063e834b226acdca9492e980762a6ddd";
 const SUPABASE_URL = "https://saerujjsfzyxkyacbvgr.supabase.co";
@@ -34266,15 +34266,67 @@ repliesToggle.dataset.replyCount = String(directReplies.length);
 
     parentContainer.appendChild(thread);
 }
-        const topLevelComments = commentsByParent.get(null) || [];
+const topLevelComments = commentsByParent.get(null) || [];
 
-        if (topLevelComments.length === 0) {
-            commentsContainer.textContent = "No comments yet. Be the first!";
-        } else {
-            topLevelComments.forEach(comment => {
-                appendCommentTree(comment);
-            });
+if (topLevelComments.length === 0) {
+    commentsContainer.textContent = "No comments yet. Be the first!";
+} else {
+    const FRESH_MS = 5 * 60 * 1000;
+    const PAGE_SIZE = 10;
+
+    const countAllReplies = id =>
+        (commentsByParent.get(id) || []).reduce(
+            (sum, reply) => sum + 1 + countAllReplies(reply.id),
+            0
+        );
+
+    const ranked = topLevelComments
+        .map(comment => {
+            const time = new Date(comment.created_at).getTime() || 0;
+            const age = Date.now() - time;
+            const mine = Boolean(currentUser && comment.user_id === currentUser.id);
+            const likes = (commentLikesById.get(comment.id) || []).length;
+
+            return {
+                comment,
+                time,
+                fresh: mine && age >= 0 && age < FRESH_MS,
+                score: countAllReplies(comment.id) * 3 + likes
+            };
+        })
+        .sort((a, b) => {
+            if (a.fresh !== b.fresh) return a.fresh ? -1 : 1;
+            if (a.fresh && b.fresh) return b.time - a.time;
+            if (b.score !== a.score) return b.score - a.score;
+            return b.time - a.time;
+        });
+
+    ranked.forEach((item, index) => {
+        appendCommentTree(item.comment);
+
+        const thread = commentsContainer.lastElementChild;
+        if (!thread) return;
+
+        if (item.fresh) thread.dataset.fresh = "true";
+
+        if (index >= PAGE_SIZE) {
+            thread.hidden = true;
+            thread.dataset.extra = "true";
         }
+    });
+
+    const extraCount = ranked.length - PAGE_SIZE;
+
+    if (extraCount > 0) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "social-comments-view-more";
+        more.dataset.viewMoreComments = "";
+        more.textContent =
+            `View ${extraCount} more comment${extraCount === 1 ? "" : "s"}`;
+        commentsContainer.appendChild(more);
+    }
+}
 // PATRIODX — Preserve post viewer when opening profiles from comments.
 if (!commentsContainer.dataset.profileNavigationBound) {
     commentsContainer.dataset.profileNavigationBound = "true";
@@ -38038,166 +38090,6 @@ previewElement.onload = function() {
         openProfilePostViewer = guardedOpenViewer;
     }
 
-    /* ---------- 2. Double-tap to like everywhere ---------- */
-
-    const DOUBLE_TAP_MS = 320;
-    let lastTap = null;
-
-    function showTapHeart(x, y) {
-        const heart = document.createElement("div");
-        heart.className = "patriodx-tap-heart";
-        heart.style.left = x + "px";
-        heart.style.top = y + "px";
-        heart.innerHTML =
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';
-        document.body.appendChild(heart);
-        setTimeout(() => heart.remove(), 850);
-    }
-
-    function isLiked(postId) {
-        const id = CSS.escape(String(postId));
-
-        const feedLiked = Array.from(
-            document.querySelectorAll(`.social-like-button[data-post-id="${id}"]`)
-        ).some(button => button.classList.contains("liked"));
-
-        const viewerLiked =
-            String(window.currentProfileViewerPostId) === String(postId) &&
-            Boolean(document.querySelector("#profilePostViewerLike.liked"));
-
-        return feedLiked || viewerLiked;
-    }
-
-    function likeOnce(postId, viaViewer) {
-        if (!postId || isLiked(postId)) return;
-
-        if (!currentUser) {
-            showPATRIODXToast("Please log in to like posts.", "warning");
-            return;
-        }
-
-        if (viaViewer && document.getElementById("profilePostViewerLike")) {
-            document.getElementById("profilePostViewerLike").click();
-            return;
-        }
-
-        if (typeof likeSocialPost === "function") likeSocialPost(postId);
-    }
-
-    function resolveTapTarget(target) {
-        if (!(target instanceof Element)) return null;
-
-        if (target.closest(
-            "button, a, input, textarea, select, [data-profile-user-id], " +
-            ".social-post-menu-actions, .patriodx-reel-actions, " +
-            ".patriodx-reel-info, #patriodxCommentsSheet"
-        )) {
-            return null;
-        }
-
-        const video = target.closest("video");
-        const image = target.closest("img");
-
-        // Reels
-        const reelItem = target.closest(".patriodx-reel-item");
-        if (reelItem) {
-            return {
-                kind: "reel",
-                media: reelItem,
-                video: reelItem.querySelector("video"),
-                postId: reelItem.querySelector(".social-like-button[data-post-id]")
-                    ?.dataset.postId
-            };
-        }
-
-        // Post viewer
-        const viewerMedia = target.closest("#profilePostViewerMedia");
-        if (viewerMedia && (video || image)) {
-            return {
-                kind: "viewer",
-                media: viewerMedia,
-                video,
-                postId: window.currentProfileViewerPostId
-            };
-        }
-
-        // Feed, home and profile posts
-        const card = target.closest(".social-post-card, .home-feed-post");
-        if (card && (video || image)) {
-            if (image) {
-                const rect = image.getBoundingClientRect();
-                if (rect.width < 120 || rect.height < 80) return null; // avatars/icons
-            }
-
-            return {
-                kind: "card",
-                media: video || image,
-                video,
-                image,
-                card,
-                postId: card.querySelector(".social-like-button[data-post-id]")
-                    ?.dataset.postId
-            };
-        }
-
-        return null;
-    }
-
-    // window + capture = runs before every other click handler
-    window.addEventListener("click", event => {
-        const ctx = resolveTapTarget(event.target);
-        if (!ctx || !ctx.postId) return;
-
-        const now = Date.now();
-        const isDouble =
-            lastTap &&
-            lastTap.media === ctx.media &&
-            now - lastTap.time < DOUBLE_TAP_MS;
-
-        if (isDouble) {
-            const previous = lastTap;
-            lastTap = null;
-            clearTimeout(previous.timer);
-
-            event.preventDefault();
-            event.stopImmediatePropagation();
-
-            // Undo the first tap's play/pause on videos
-            if (ctx.video && previous.wasPaused !== undefined) {
-                if (previous.wasPaused) {
-                    ctx.video.pause();
-                } else {
-                    const playing = ctx.video.play();
-                    if (playing && playing.catch) playing.catch(() => {});
-                }
-            }
-
-            showTapHeart(event.clientX, event.clientY);
-            likeOnce(ctx.postId, ctx.kind === "viewer");
-            return;
-        }
-
-        const record = {
-            media: ctx.media,
-            time: now,
-            wasPaused: ctx.video ? ctx.video.paused : undefined,
-            timer: null
-        };
-
-        lastTap = record;
-
-        // Feed images normally open the post: wait to see if a 2nd tap comes
-        if (ctx.kind === "card" && ctx.image) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-
-            record.timer = setTimeout(() => {
-                if (lastTap === record) lastTap = null;
-                if (ctx.card.isConnected) ctx.card.click();
-            }, DOUBLE_TAP_MS);
-        }
-    }, true);
-
     /* ---------- 3. Calls: show the real profile photo ---------- */
 
     if (
@@ -38246,4 +38138,1025 @@ previewElement.onload = function() {
         decoratedRender.patriodxDecorated = true;
         renderPATRIODXCallScreen = decoratedRender;
     }
+})();
+/* =========================================================
+   PATRIODX v3
+   1) View more comments + scroll to a freshly posted comment
+   2) Skeleton loaders (replace every "Loading..." text)
+   3) Pull down to refresh + tap Social again to refresh
+   4) Smooth iPhone-style swipe back + tab swipe animation
+========================================================= */
+
+/* ---------- 1. View more comments + fresh comment ---------- */
+(function () {
+    let justPostedAt = 0;
+    const handled = new WeakSet();
+
+    // Remember that this user just posted (does not block the submit)
+    window.addEventListener("submit", event => {
+        const id = event.target && event.target.id;
+        if (id === "patriodxCommentsForm" || id === "profilePostViewerCommentForm") {
+            justPostedAt = Date.now();
+        }
+    }, true);
+
+    window.addEventListener("click", event => {
+        const button = event.target.closest && event.target.closest("[data-view-more-comments]");
+        if (!button) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const container = button.parentElement;
+        const hiddenThreads = Array.from(container.children).filter(
+            el => el.matches(".social-comment-thread[data-extra='true']") && el.hidden
+        );
+
+        hiddenThreads.slice(0, 10).forEach(thread => { thread.hidden = false; });
+
+        const remaining = hiddenThreads.length - 10;
+        if (remaining <= 0) {
+            button.remove();
+        } else {
+            button.textContent =
+                `View ${remaining} more comment${remaining === 1 ? "" : "s"}`;
+        }
+    }, true);
+
+    function watchComments() {
+        [
+            ["patriodxCommentsList", "sheet"],
+            ["profilePostViewerComments", "viewer"]
+        ].forEach(([id, kind]) => {
+            const list = document.getElementById(id);
+            if (!list || list.dataset.freshWatch === "true") return;
+            list.dataset.freshWatch = "true";
+
+            new MutationObserver(() => {
+                requestAnimationFrame(() => {
+                    if (Date.now() - justPostedAt > 12000) return;
+
+                    const thread = list.querySelector(
+                        ":scope > .social-comment-thread[data-fresh='true']"
+                    );
+                    if (!thread || handled.has(thread)) return;
+
+                    handled.add(thread);
+                    thread.classList.add("is-fresh");
+
+                    if (kind === "sheet") {
+                        list.scrollTo({ top: 0, behavior: "smooth" });
+                    } else {
+                        thread.scrollIntoView({ block: "center", behavior: "smooth" });
+                    }
+                });
+            }).observe(list, { childList: true });
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", watchComments);
+    } else {
+        watchComments();
+    }
+})();
+
+/* ---------- 2. Skeleton loaders ---------- */
+(function () {
+    const RULES = [
+        { test: /loading comments/i, type: "comments" },
+        { test: /loading (your )?(feed|posts|saved posts)/i, type: "posts" },
+        { test: /loading reposts/i, type: "posts" },
+        { test: /loading messages/i, type: "messages" },
+        {
+            test: /loading (conversations|users|call history|notifications|blocked accounts|viewers)/i,
+            type: "list"
+        }
+    ];
+
+    const ROW =
+        '<div class="sk-row"><span class="sk sk-avatar"></span>' +
+        '<span class="sk-col"><span class="sk sk-line sk-w60"></span>' +
+        '<span class="sk sk-line sk-w90"></span></span></div>';
+
+    const POST =
+        '<div class="sk-post"><div class="sk-row"><span class="sk sk-avatar"></span>' +
+        '<span class="sk-col"><span class="sk sk-line sk-w40"></span>' +
+        '<span class="sk sk-line sk-w25"></span></span></div>' +
+        '<span class="sk sk-line sk-w90"></span><span class="sk sk-line sk-w70"></span>' +
+        '<span class="sk sk-media"></span></div>';
+
+    const BUBBLES =
+        '<span class="sk sk-bubble"></span><span class="sk sk-bubble me sk-w60"></span>' +
+        '<span class="sk sk-bubble sk-w70"></span><span class="sk sk-bubble me"></span>' +
+        '<span class="sk sk-bubble sk-w60"></span>';
+
+    function markupFor(type) {
+        if (type === "posts") return POST.repeat(3);
+        if (type === "messages") return BUBBLES;
+        if (type === "comments") return ROW.repeat(5);
+        return ROW.repeat(7);
+    }
+
+    function typeFor(text) {
+        const clean = (text || "").trim();
+        if (!clean || clean.length > 90) return null;
+
+        const rule = RULES.find(item => item.test.test(clean));
+        return rule ? rule.type : null;
+    }
+
+    function makeSkeleton(type) {
+        const wrap = document.createElement("div");
+        wrap.className = "patriodx-skeleton";
+        wrap.setAttribute("role", "status");
+        wrap.setAttribute("aria-label", "Loading");
+        wrap.innerHTML = markupFor(type);
+        return wrap;
+    }
+
+    function replacePlaceholder(node) {
+        if (node.nodeType === 3) {
+            const type = typeFor(node.nodeValue);
+            const host = node.parentElement;
+            if (!type || !host || host.closest(".patriodx-skeleton")) return;
+
+            if (host.textContent.trim() === node.nodeValue.trim()) {
+                host.replaceChildren(makeSkeleton(type));
+            } else {
+                node.replaceWith(makeSkeleton(type));
+            }
+            return;
+        }
+
+        if (node.nodeType !== 1) return;
+        if (node.classList.contains("patriodx-skeleton")) return;
+        if (node.childElementCount > 6) return;
+
+        const type = typeFor(node.textContent);
+        if (type) node.replaceWith(makeSkeleton(type));
+    }
+
+    function start() {
+        new MutationObserver(records => {
+            for (const record of records) {
+                record.addedNodes.forEach(replacePlaceholder);
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.body) start();
+    else document.addEventListener("DOMContentLoaded", start);
+})();
+
+/* ---------- 3 + 4. Pull to refresh, swipe back, tab swipe ---------- */
+(function () {
+    const mobile = window.matchMedia("(max-width: 768px)");
+    const EDGE = 28;
+    const COMMIT_RATIO = 0.33;
+    const FLICK_VELOCITY = 0.5;
+    const PTR_TRIGGER = 64;
+    const PTR_MAX = 130;
+
+    // Topmost screens first. drag:false = just close it (no sliding)
+    const BACK_SELECTORS = [
+        { selector: "#patriodxCommentsSheet.is-open .patriodx-comments-header [data-comments-close]", drag: false },
+        { selector: "#storyViewerClose", drag: false },
+        { selector: "#patriodxReelsClose", drag: false },
+        { selector: ".patriodx-follow-directory-back" },
+        { selector: ".profile-post-viewer-close" },
+        { selector: "#closeGlobalSearch", drag: false },
+        { selector: "#closeAccountCenter" },
+        { selector: "#closeProfileCrop", drag: false },
+        { selector: "#profileEditorBack" },
+        { selector: "#ownProfileSwitcherBack" },
+        { selector: "#closeNewConversationModal", drag: false },
+        { selector: "#callsBackButton" },
+        { selector: ".patriodx-story-share-back" },
+        { selector: ".mobile-chat-back" },
+        { selector: ".patriodx-settings-back" },
+        { selector: "#publicProfileBackButton" }
+    ];
+
+    const TAB_GROUPS = [
+        {
+            area: "#patriodxFollowDirectory",
+            tabs: "[data-follow-directory-tab]",
+            content: "#patriodxFollowDirectoryList",
+            isActive: b => b.getAttribute("aria-selected") === "true"
+        },
+        {
+            area: "#profile",
+            tabs: "[data-public-profile-tab]",
+            content: "#publicProfilePosts",
+            isActive: b => b.classList.contains("is-active")
+        },
+        {
+            area: "#profile",
+            tabs: "[data-own-profile-tab]",
+            content: "#profilePosts",
+            isActive: b => b.classList.contains("is-active")
+        },
+        {
+            area: "#notifications",
+            tabs: "[data-notification-filter]",
+            content: "#notificationsList",
+            isActive: b => b.classList.contains("active")
+        }
+    ];
+
+    /* ----- helpers ----- */
+
+    function onTop(element) {
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height) return false;
+
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+
+        const hit = document.elementFromPoint(x, y);
+        return !!hit && (hit === element || element.contains(hit));
+    }
+
+    function overlayOpen() {
+        return BACK_SELECTORS.some(item =>
+            Array.from(document.querySelectorAll(item.selector)).some(onTop)
+        );
+    }
+
+    function findScreen(button) {
+        for (let node = button.parentElement; node && node !== document.body; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            const rect = node.getBoundingClientRect();
+
+            if (
+                (style.position === "fixed" || style.position === "absolute") &&
+                rect.width >= innerWidth * 0.9 &&
+                rect.height >= innerHeight * 0.5
+            ) {
+                return node;
+            }
+            if (node.matches(".section")) return node;
+        }
+        return null;
+    }
+
+    function visibleSection() {
+        if (typeof PATRIODX_PAGES === "undefined") return null;
+
+        return PATRIODX_PAGES
+            .map(id => document.getElementById(id))
+            .find(el => el && el.getClientRects().length > 0 &&
+                getComputedStyle(el).display !== "none") || null;
+    }
+
+    function findBackAction() {
+        for (const item of BACK_SELECTORS) {
+            for (const element of document.querySelectorAll(item.selector)) {
+                if (onTop(element)) {
+                    return {
+                        run: () => element.click(),
+                        screen: item.drag === false ? null : findScreen(element)
+                    };
+                }
+            }
+        }
+
+        const page = location.hash.replace("#", "").trim();
+        if (page && page !== "social" && history.length > 1) {
+            return { run: () => history.back(), screen: visibleSection() };
+        }
+        return null;
+    }
+
+    function inHorizontalScroller(element) {
+        for (let node = element; node && node !== document.body; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            if (/(auto|scroll)/.test(style.overflowX) && node.scrollWidth > node.clientWidth + 4) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function inVerticalScroller(element) {
+        for (let node = element; node && node !== document.body; node = node.parentElement) {
+            if (node.scrollTop > 0) return true;
+        }
+        return false;
+    }
+
+    const pageTop = () => window.scrollY || document.documentElement.scrollTop || 0;
+
+    /* ----- pull to refresh ----- */
+
+    const REFRESHERS = {
+        social: () => Promise.allSettled([
+            typeof loadSocialPosts === "function" ? loadSocialPosts() : null,
+            typeof loadPATRIODXStories === "function" ? loadPATRIODXStories() : null
+        ]),
+        home: () => Promise.allSettled([
+            typeof loadHomePosts === "function" ? loadHomePosts() : null,
+            typeof loadHomeMarketplaceProducts === "function" ? loadHomeMarketplaceProducts() : null
+        ]),
+        messaging: () => loadConversations({ silent: false }),
+        notifications: () => loadNotifications(),
+        calls: () => loadPATRIODXCallHistory(),
+        saved: () => loadSavedPosts(),
+        profile: () => {
+            if (typeof viewedProfileUserId !== "undefined" && viewedProfileUserId &&
+                typeof loadPublicProfile === "function") {
+                return loadPublicProfile(viewedProfileUserId);
+            }
+            return Promise.allSettled([loadMyProfile(), loadMyProfilePosts()]);
+        }
+    };
+
+    const currentPage = () =>
+        (location.hash || "#social").replace("#", "").trim() || "social";
+
+    let ptr = null;
+    let ptrBusy = false;
+
+    function indicator() {
+        let el = document.getElementById("patriodxPtr");
+        if (!el) {
+            el = document.createElement("div");
+            el.id = "patriodxPtr";
+            el.setAttribute("aria-hidden", "true");
+            el.innerHTML =
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>';
+            document.body.appendChild(el);
+        }
+        return el;
+    }
+
+    function paintPtr(pull, loading, animate) {
+        const el = indicator();
+        el.style.transition = animate ? "transform 0.28s cubic-bezier(0.22,0.8,0.24,1), opacity 0.2s" : "none";
+        el.style.transform = `translate3d(-50%, ${pull - 60}px, 0)`;
+        el.style.opacity = String(Math.min(1, pull / 36));
+        el.classList.toggle("is-loading", loading);
+        el.style.setProperty("--ptr-rotate", `${pull * 4}deg`);
+    }
+
+    function hidePtr() {
+        paintPtr(0, false, true);
+    }
+
+    async function runRefresh() {
+        if (ptrBusy) return;
+        ptrBusy = true;
+
+        paintPtr(56, true, true);
+        const started = Date.now();
+
+        try {
+            const refresher = REFRESHERS[currentPage()];
+            if (refresher) {
+                await refresher();
+            } else {
+                location.reload();
+                return;
+            }
+        } catch (error) {
+            console.warn("Refresh failed:", error);
+        }
+
+        const wait = Math.max(0, 700 - (Date.now() - started));
+        await new Promise(resolve => setTimeout(resolve, wait));
+
+        hidePtr();
+        ptrBusy = false;
+    }
+
+    // Tap the Social button: at top = refresh, otherwise scroll to top
+    document.addEventListener("click", event => {
+        const link = event.target.closest && event.target.closest('.mobile-nav-link[data-page="social"]');
+        if (!link || currentPage() !== "social" || overlayOpen()) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if (pageTop() > 80) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+            runRefresh();
+        }
+    }, true);
+
+    /* ----- gestures ----- */
+
+    let g = null;
+    let raf = 0;
+
+    document.addEventListener("touchstart", event => {
+        g = null;
+        ptr = null;
+
+        if (!mobile.matches || event.touches.length !== 1) return;
+
+        const touch = event.touches[0];
+
+        if (touch.clientX <= EDGE) {
+            g = {
+                mode: "back", x: touch.clientX, y: touch.clientY, time: Date.now(),
+                state: "pending", action: null, screen: null, lastX: 0, saved: null
+            };
+            return;
+        }
+
+        g = { mode: "tab", x: touch.clientX, y: touch.clientY, time: Date.now(), target: event.target };
+
+        // Pull to refresh candidate
+        if (
+            !ptrBusy &&
+            touch.clientY >= 56 &&
+            pageTop() <= 0 &&
+            event.target instanceof Element &&
+            !event.target.closest("input, textarea, select, video, canvas, [data-no-ptr]") &&
+            !inVerticalScroller(event.target) &&
+            !overlayOpen()
+        ) {
+            ptr = { x: touch.clientX, y: touch.clientY, pull: 0, active: false, crossed: false };
+        }
+    }, { passive: true });
+
+    document.addEventListener("touchmove", event => {
+        const touch = event.touches[0];
+        if (!touch) return;
+
+        /* ---- pull to refresh ---- */
+        if (ptr) {
+            const dy = touch.clientY - ptr.y;
+            const dx = touch.clientX - ptr.x;
+
+            if (!ptr.active) {
+                if (dy < 8) {
+                    if (dy < -8 || Math.abs(dx) > 12) ptr = null;
+                } else if (Math.abs(dx) > dy || pageTop() > 0) {
+                    ptr = null;
+                } else {
+                    ptr.active = true;
+                }
+            }
+
+            if (ptr && ptr.active) {
+                if (event.cancelable) event.preventDefault();
+
+                const pull = Math.min(PTR_MAX, dy * 0.55);
+                ptr.pull = pull;
+
+                if (!ptr.crossed && pull >= PTR_TRIGGER) {
+                    ptr.crossed = true;
+                    try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+                }
+                if (ptr.crossed && pull < PTR_TRIGGER) ptr.crossed = false;
+
+                paintPtr(pull, false, false);
+                return;
+            }
+        }
+
+        /* ---- swipe back: the screen follows your finger ---- */
+        if (!g || g.mode !== "back") return;
+
+        const dx = touch.clientX - g.x;
+        const dy = touch.clientY - g.y;
+
+        if (g.state === "pending") {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+
+            if (dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                g.action = findBackAction();
+                if (!g.action) { g = null; return; }
+
+                g.state = "dragging";
+                g.screen = g.action.screen;
+
+                if (g.screen) {
+                    g.saved = {
+                        transform: g.screen.style.transform,
+                        transition: g.screen.style.transition,
+                        willChange: g.screen.style.willChange,
+                        boxShadow: g.screen.style.boxShadow
+                    };
+                    g.screen.style.transition = "none";
+                    g.screen.style.willChange = "transform";
+                    g.screen.style.boxShadow = "-14px 0 40px rgba(0,0,0,0.45)";
+                }
+            } else {
+                g = null;
+                return;
+            }
+        }
+
+        if (g.state === "dragging") {
+            if (event.cancelable) event.preventDefault();
+            g.lastX = Math.max(0, dx);
+
+            if (!raf) {
+                raf = requestAnimationFrame(() => {
+                    raf = 0;
+                    if (g && g.screen) {
+                        g.screen.style.transform = `translate3d(${g.lastX}px,0,0)`;
+                    }
+                });
+            }
+        }
+    }, { passive: false });
+
+    function finishBack(s) {
+        const width = window.innerWidth;
+        const elapsed = Math.max(1, Date.now() - s.time);
+        const velocity = s.lastX / elapsed;
+        const commit =
+            s.lastX > width * COMMIT_RATIO ||
+            (velocity > FLICK_VELOCITY && s.lastX > 40);
+
+        if (!s.screen) {
+            if (commit) s.action.run();
+            return;
+        }
+
+        const restore = () => {
+            if (!s.saved) return;
+            s.screen.style.transform = s.saved.transform;
+            s.screen.style.transition = s.saved.transition;
+            s.screen.style.willChange = s.saved.willChange;
+            s.screen.style.boxShadow = s.saved.boxShadow;
+        };
+
+        s.screen.style.transition = "transform 0.24s cubic-bezier(0.22, 0.8, 0.24, 1)";
+        s.screen.style.transform = commit
+            ? `translate3d(${width}px,0,0)`
+            : "translate3d(0,0,0)";
+
+        setTimeout(() => {
+            if (commit) {
+                s.action.run();
+                setTimeout(restore, 320);
+            } else {
+                restore();
+            }
+        }, 250);
+    }
+
+    function swipeTabs(target, direction) {
+        for (const group of TAB_GROUPS) {
+            const area = document.querySelector(group.area);
+            if (!area || !area.contains(target)) continue;
+
+            const tabs = Array.from(document.querySelectorAll(group.tabs))
+                .filter(tab => tab.getClientRects().length > 0);
+            if (tabs.length < 2) continue;
+
+            const current = tabs.findIndex(group.isActive);
+            if (current === -1) continue;
+
+            const next = tabs[current + direction];
+            if (!next) return;
+
+            next.click();
+
+            const content = Array.from(document.querySelectorAll(group.content))
+                .find(el => el.getClientRects().length > 0);
+
+            if (content) {
+                content.classList.remove("patriodx-slide-next", "patriodx-slide-prev");
+                void content.offsetWidth;
+                content.classList.add(direction > 0 ? "patriodx-slide-next" : "patriodx-slide-prev");
+            }
+            return;
+        }
+    }
+
+    function finishTab(s, touch) {
+        if (!touch) return;
+
+        const dx = touch.clientX - s.x;
+        const dy = touch.clientY - s.y;
+        const elapsed = Date.now() - s.time;
+
+        if (elapsed > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (!(s.target instanceof Element)) return;
+        if (
+            s.target.closest("input, textarea, select, video, canvas, [data-no-swipe]") ||
+            inHorizontalScroller(s.target)
+        ) {
+            return;
+        }
+
+        swipeTabs(s.target, dx < 0 ? 1 : -1);
+    }
+
+    document.addEventListener("touchend", event => {
+        const pullState = ptr;
+        ptr = null;
+
+        if (pullState && pullState.active) {
+            g = null;
+            if (pullState.pull >= PTR_TRIGGER) runRefresh();
+            else hidePtr();
+            return;
+        }
+
+        const s = g;
+        g = null;
+        if (!s) return;
+
+        if (s.mode === "tab") {
+            finishTab(s, event.changedTouches[0]);
+        } else if (s.state === "dragging") {
+            finishBack(s);
+        }
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", () => {
+        if (g && g.state === "dragging" && g.screen && g.saved) {
+            g.screen.style.transform = g.saved.transform;
+            g.screen.style.transition = g.saved.transition;
+            g.screen.style.willChange = g.saved.willChange;
+            g.screen.style.boxShadow = g.saved.boxShadow;
+        }
+        if (ptr && ptr.active) hidePtr();
+        g = null;
+        ptr = null;
+    }, { passive: true });
+})();
+/* =========================================================
+   PATRIODX v4
+   1) Double-tap to like EVERYTHING: photos, videos, text posts
+      (tweets), the post viewer, reels and comments
+   2) Feed videos autoplay when visible (muted, tap for sound)
+========================================================= */
+
+/* ---------- 1. Double-tap to like ---------- */
+(function () {
+    const DOUBLE_TAP_MS = 320;
+    let lastTap = null;
+
+    // Never treat these as a "like" tap
+    const BLOCKED =
+        "button, a, input, textarea, select, label, form, " +
+        "[data-profile-user-id], .social-post-menu-actions, " +
+        ".social-post-actions-bar, .patriodx-reel-actions, " +
+        ".patriodx-reel-info, .patriodx-video-mute, " +
+        ".profile-post-viewer-comment-form, .profile-post-viewer-header, " +
+        "#patriodxCommentsSheet .patriodx-comments-composer, " +
+        "#patriodxCommentsSheet .patriodx-comments-header";
+
+    function showTapHeart(x, y, small) {
+        const heart = document.createElement("div");
+        heart.className = "patriodx-tap-heart" + (small ? " is-small" : "");
+        heart.style.left = (x == null ? window.innerWidth / 2 : x) + "px";
+        heart.style.top = (y == null ? window.innerHeight / 2 : y) + "px";
+        heart.innerHTML =
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 850);
+    }
+
+    function isLiked(postId) {
+        const id = CSS.escape(String(postId));
+
+        const feedLiked = Array.from(
+            document.querySelectorAll(`.social-like-button[data-post-id="${id}"]`)
+        ).some(button => button.classList.contains("liked"));
+
+        const viewerLiked =
+            String(window.currentProfileViewerPostId) === String(postId) &&
+            Boolean(document.querySelector("#profilePostViewerLike.liked"));
+
+        return feedLiked || viewerLiked;
+    }
+
+    function likeOnce(postId, viaViewer) {
+        if (!postId || isLiked(postId)) return;
+
+        if (!currentUser) {
+            showPATRIODXToast("Please log in to like posts.", "warning");
+            return;
+        }
+
+        const viewerButton = document.getElementById("profilePostViewerLike");
+
+        if (viaViewer && viewerButton) {
+            viewerButton.click();
+            return;
+        }
+
+        if (typeof likeSocialPost === "function") likeSocialPost(postId);
+    }
+
+    function likeComment(button) {
+        if (!button || button.classList.contains("liked")) return;
+
+        if (!currentUser) {
+            showPATRIODXToast("Please log in to like comments.", "warning");
+            return;
+        }
+
+        button.click();
+    }
+
+    function togglePlayback(video) {
+        if (video.paused) {
+            delete video.dataset.userPaused;
+            const playing = video.play();
+            if (playing && playing.catch) playing.catch(() => {});
+        } else {
+            video.dataset.userPaused = "true";
+            video.pause();
+        }
+    }
+
+    function openCard(card) {
+        window.patriodxSyntheticOpen = true;
+        try { card.click(); } finally { window.patriodxSyntheticOpen = false; }
+    }
+
+    function resolveTapTarget(target) {
+        if (!(target instanceof Element)) return null;
+        if (target.closest(BLOCKED)) return null;
+
+        // Comments (viewer, sheet, feed)
+        const commentRow = target.closest(".social-comment");
+        if (commentRow) {
+            return {
+                kind: "comment",
+                media: commentRow,
+                likeButton: commentRow.querySelector(".profile-comment-like-button")
+            };
+        }
+
+        const video = target.closest("video");
+        const image = target.closest("img");
+
+        // Reels
+        const reelItem = target.closest(".patriodx-reel-item");
+        if (reelItem) {
+            return {
+                kind: "reel",
+                media: reelItem,
+                video: reelItem.querySelector("video"),
+                postId: reelItem.querySelector(".social-like-button[data-post-id]")
+                    ?.dataset.postId
+            };
+        }
+
+        // Post viewer: photo, video, or the written post itself
+        const viewer = target.closest("#profilePostViewer");
+        if (viewer) {
+            if (target.closest("#profilePostViewerComments")) return null;
+
+            return {
+                kind: "viewer",
+                media: target.closest("#profilePostViewerMedia") || viewer,
+                video,
+                postId: window.currentProfileViewerPostId
+            };
+        }
+
+        // Feed, home and profile posts (photo, video or text-only)
+        const card = target.closest(".social-post-card, .home-feed-post");
+        if (card) {
+            if (target.closest(".social-comments")) return null;
+
+            const postId = card.querySelector(".social-like-button[data-post-id]")
+                ?.dataset.postId;
+
+            let realImage = null;
+            if (image) {
+                const rect = image.getBoundingClientRect();
+                if (rect.width >= 120 && rect.height >= 80) realImage = image;
+            }
+
+            return {
+                kind: "card",
+                media: video || realImage || card,
+                video,
+                image: realImage,
+                card,
+                postId
+            };
+        }
+
+        return null;
+    }
+
+    // window + capture = runs before every other click handler
+    window.addEventListener("click", event => {
+        if (window.patriodxSyntheticOpen) return;
+
+        const ctx = resolveTapTarget(event.target);
+        if (!ctx) return;
+        if (ctx.kind !== "comment" && !ctx.postId) return;
+
+        const now = Date.now();
+        const isDouble =
+            lastTap &&
+            lastTap.media === ctx.media &&
+            now - lastTap.time < DOUBLE_TAP_MS;
+
+        if (isDouble) {
+            const previous = lastTap;
+            lastTap = null;
+            clearTimeout(previous.timer);
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            // Reels and the viewer toggle play on the first tap: undo it
+            if (
+                ctx.video &&
+                (ctx.kind === "reel" || ctx.kind === "viewer") &&
+                previous.wasPaused !== undefined
+            ) {
+                if (previous.wasPaused) {
+                    ctx.video.pause();
+                } else {
+                    const playing = ctx.video.play();
+                    if (playing && playing.catch) playing.catch(() => {});
+                }
+            }
+
+            showTapHeart(event.clientX, event.clientY, ctx.kind === "comment");
+
+            if (ctx.kind === "comment") {
+                likeComment(ctx.likeButton);
+            } else {
+                likeOnce(ctx.postId, ctx.kind === "viewer");
+            }
+            return;
+        }
+
+        const record = {
+            media: ctx.media,
+            time: now,
+            wasPaused: ctx.video ? ctx.video.paused : undefined,
+            timer: null
+        };
+
+        lastTap = record;
+
+        if (ctx.kind === "card") {
+            // Feed video: a single tap = play / pause
+            if (ctx.video) {
+                record.timer = setTimeout(() => {
+                    if (lastTap === record) lastTap = null;
+                    togglePlayback(ctx.video);
+                }, DOUBLE_TAP_MS);
+                return;
+            }
+
+            // Photo or written post: a single tap opens the post, so wait
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            record.timer = setTimeout(() => {
+                if (lastTap === record) lastTap = null;
+                if (ctx.card.isConnected) openCard(ctx.card);
+            }, DOUBLE_TAP_MS);
+        }
+    }, true);
+})();
+
+/* ---------- 2. Feed videos: autoplay when visible ---------- */
+(function () {
+    const SELECTOR = ".social-post-card video, .home-feed-post video";
+    const ratios = new Map();
+    let soundOn = false;
+
+    const ICON_MUTED =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>';
+    const ICON_SOUND =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+
+    function play(video) {
+        video.muted = !soundOn;
+
+        const playing = video.play();
+        if (playing && playing.catch) {
+            playing.catch(() => {
+                video.muted = true;
+                const retry = video.play();
+                if (retry && retry.catch) retry.catch(() => {});
+            });
+        }
+    }
+
+    function choose() {
+        let best = null;
+        let bestRatio = 0.6;
+
+        ratios.forEach((ratio, video) => {
+            if (!video.isConnected) {
+                ratios.delete(video);
+                observer.unobserve(video);
+                return;
+            }
+            if (ratio >= bestRatio) {
+                best = video;
+                bestRatio = ratio;
+            }
+        });
+
+        ratios.forEach((ratio, video) => {
+            if (video === best) {
+                if (video.paused && video.dataset.userPaused !== "true") play(video);
+            } else if (!video.paused) {
+                video.pause();
+            }
+        });
+    }
+
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            const ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+            ratios.set(entry.target, ratio);
+
+            // Left the screen: next time it comes back it may autoplay again
+            if (ratio < 0.25) delete entry.target.dataset.userPaused;
+        });
+        choose();
+    }, { threshold: [0, 0.25, 0.5, 0.6, 0.75, 1] });
+
+    function syncButtons() {
+        document.querySelectorAll(".patriodx-video-mute").forEach(button => {
+            button.innerHTML = soundOn ? ICON_SOUND : ICON_MUTED;
+            button.setAttribute("aria-label", soundOn ? "Mute video" : "Unmute video");
+        });
+
+        document.querySelectorAll(SELECTOR).forEach(video => {
+            if (video.dataset.feedVideo === "true") video.muted = !soundOn;
+        });
+    }
+
+    function addMuteButton(video) {
+        const wrapper = video.parentElement;
+        if (!wrapper || !wrapper.classList.contains("social-media-wrapper")) return;
+        if (wrapper.querySelector(".patriodx-video-mute")) return;
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "patriodx-video-mute";
+        button.innerHTML = soundOn ? ICON_SOUND : ICON_MUTED;
+        button.setAttribute("aria-label", soundOn ? "Mute video" : "Unmute video");
+
+        button.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            soundOn = !soundOn;
+            syncButtons();
+        });
+
+        wrapper.appendChild(button);
+    }
+
+    function setup(video) {
+        if (video.dataset.feedVideo === "true") return;
+        if (!video.matches(SELECTOR)) return;
+        if (video.closest("#profilePostViewer, #patriodxReelsViewer")) return;
+
+        video.dataset.feedVideo = "true";
+        video.controls = false;
+        video.removeAttribute("controls");
+        video.muted = !soundOn;
+        video.loop = true;
+        video.playsInline = true;
+        video.setAttribute("playsinline", "");
+        video.preload = "metadata";
+
+        addMuteButton(video);
+        observer.observe(video);
+    }
+
+    function scan(root) {
+        if (root.nodeType !== 1) return;
+        if (root.matches("video")) setup(root);
+        root.querySelectorAll("video").forEach(setup);
+    }
+
+    function start() {
+        scan(document.body);
+
+        new MutationObserver(records => {
+            records.forEach(record => record.addedNodes.forEach(scan));
+        }).observe(document.body, { childList: true, subtree: true });
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                ratios.forEach((ratio, video) => { if (!video.paused) video.pause(); });
+            } else {
+                choose();
+            }
+        });
+    }
+
+    if (document.body) start();
+    else document.addEventListener("DOMContentLoaded", start);
 })();

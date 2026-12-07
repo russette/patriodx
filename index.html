@@ -90,7 +90,32 @@ body.dark-mode {
     visibility: hidden;
     pointer-events: none;
 }
+#patriodxSplash {
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+}
 
+#patriodxSplash img {
+    transform-origin: 50% 50%;
+    animation: patriodxSplashIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+#patriodxSplash img.is-wiggling {
+    animation: patriodxSplashWiggle 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes patriodxSplashIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes patriodxSplashWiggle {
+    0%   { transform: rotate(0deg) scale(1); }
+    18%  { transform: rotate(-14deg) scale(1.04); }
+    40%  { transform: rotate(12deg) scale(1.06); }
+    62%  { transform: rotate(-7deg) scale(1.04); }
+    82%  { transform: rotate(3deg) scale(1.02); }
+    100% { transform: rotate(0deg) scale(1); }
+}
 /* Keep mobile navigation hidden until the splash is completely gone */
 body.patriodx-splash-active #mobileBottomNav {
     display: none !important;
@@ -110,20 +135,47 @@ body.patriodx-splash-active #mobileBottomNav {
     >
 </div>
 <script>
-    window.patriodxSplashTimer = setTimeout(() => {
-        const splash = document.getElementById("patriodxSplash");
+(function () {
+    var MIN_VISIBLE = 900;   // logo rests first (like X)
+    var MAX_WAIT = 3500;     // never hold the splash longer than this
+    var WIGGLE_MS = 650;     // rotate left and right
+    var started = Date.now();
+    var finished = false;
 
-        if (splash) {
+    function finish() {
+        if (finished) return;
+        finished = true;
+
+        var splash = document.getElementById("patriodxSplash");
+
+        if (!splash) {
+            document.body.classList.remove("patriodx-splash-active");
+            return;
+        }
+
+        var logo = splash.querySelector("img");
+        if (logo) logo.classList.add("is-wiggling");
+
+        setTimeout(function () {
             splash.classList.add("is-hidden");
 
-            setTimeout(() => {
+            setTimeout(function () {
                 splash.remove();
                 document.body.classList.remove("patriodx-splash-active");
-            }, 500);
-        } else {
-            document.body.classList.remove("patriodx-splash-active");
-        }
-}, 1200);
+            }, 400);
+        }, WIGGLE_MS);
+    }
+
+    function whenReady() {
+        var wait = Math.max(0, MIN_VISIBLE - (Date.now() - started));
+        setTimeout(finish, wait);
+    }
+
+    if (document.readyState === "complete") whenReady();
+    else window.addEventListener("load", whenReady, { once: true });
+
+    window.patriodxSplashTimer = setTimeout(finish, MAX_WAIT);
+})();
 </script>
 <!-- =========================================================
      PATRIODX PLATFORM HEADER

@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    BUSINESSOS
    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
    COMPLETE REPLACEMENT CSS
@@ -33726,4 +33726,207 @@ body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type=
 
 .patriodx-call-event-action .patriodx-call-event-redial {
     pointer-events: none;
+}
+/* ===== v3: COMMENTS, Instagram details ===== */
+.social-comment-thread[hidden] { display: none !important; }
+
+/* "Replying to @x" is redundant for direct replies */
+.social-comment-thread[data-depth="1"] > .social-comment .social-comment-reply-context {
+    display: none !important;
+}
+
+/* Deep replies stay at the same indent, like Instagram */
+.social-comment-replies .social-comment-replies {
+    width: 100% !important;
+    margin-left: 0 !important;
+}
+
+.social-comments-view-more {
+    display: block !important;
+    margin: 8px 16px 14px !important;
+    padding: 6px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #8e8e8e !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-align: left;
+}
+
+/* Your new comment: soft purple flash */
+.social-comment-thread.is-fresh {
+    position: relative;
+}
+
+.social-comment-thread.is-fresh::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(124, 58, 237, 0.22);
+    pointer-events: none;
+    animation: patriodxFreshFade 2.4s ease-out forwards;
+}
+
+@keyframes patriodxFreshFade {
+    0%, 35% { opacity: 1; }
+    100%    { opacity: 0; }
+}
+
+/* ===== v3: SKELETON LOADERS ===== */
+.patriodx-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 14px 16px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.patriodx-skeleton .sk {
+    display: block;
+    border-radius: 8px;
+    background: linear-gradient(
+        90deg,
+        rgba(128, 128, 128, 0.14) 25%,
+        rgba(128, 128, 128, 0.28) 37%,
+        rgba(128, 128, 128, 0.14) 63%
+    );
+    background-size: 400% 100%;
+    animation: patriodxShimmer 1.4s ease infinite;
+}
+
+.patriodx-skeleton .sk-row { display: flex; align-items: center; gap: 12px; }
+.patriodx-skeleton .sk-col { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
+.patriodx-skeleton .sk-avatar { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; }
+.patriodx-skeleton .sk-line { height: 12px; }
+.patriodx-skeleton .sk-media { height: 220px; border-radius: 14px; }
+.patriodx-skeleton .sk-post { display: flex; flex-direction: column; gap: 12px; }
+.patriodx-skeleton .sk-bubble { width: 55%; height: 38px; border-radius: 18px; }
+.patriodx-skeleton .sk-bubble.me { align-self: flex-end; }
+.patriodx-skeleton .sk-w25 { width: 25%; }
+.patriodx-skeleton .sk-w40 { width: 40%; }
+.patriodx-skeleton .sk-w60 { width: 60%; }
+.patriodx-skeleton .sk-w70 { width: 70%; }
+.patriodx-skeleton .sk-w90 { width: 90%; }
+
+@keyframes patriodxShimmer {
+    0%   { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .patriodx-skeleton .sk { animation: none; }
+}
+
+/* ===== v3: PULL TO REFRESH ===== */
+html, body { overscroll-behavior-y: contain; }
+
+#patriodxPtr {
+    position: fixed;
+    left: 50%;
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    z-index: 2147482000;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(28, 28, 32, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #a78bfa;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transform: translate3d(-50%, -60px, 0);
+    pointer-events: none;
+}
+
+body:not(.dark-mode) #patriodxPtr {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+#patriodxPtr svg {
+    width: 22px;
+    height: 22px;
+    transform: rotate(var(--ptr-rotate, 0deg));
+}
+
+#patriodxPtr.is-loading svg {
+    animation: patriodxSpin 0.8s linear infinite;
+}
+
+@keyframes patriodxSpin { to { transform: rotate(360deg); } }
+
+/* ===== v3: TAB SWIPE SLIDE ===== */
+.patriodx-slide-next { animation: patriodxSlideNext 0.26s cubic-bezier(0.22, 0.8, 0.24, 1); }
+.patriodx-slide-prev { animation: patriodxSlidePrev 0.26s cubic-bezier(0.22, 0.8, 0.24, 1); }
+
+@keyframes patriodxSlideNext {
+    from { opacity: 0; transform: translate3d(36px, 0, 0); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes patriodxSlidePrev {
+    from { opacity: 0; transform: translate3d(-36px, 0, 0); }
+    to   { opacity: 1; transform: none; }
+}
+/* ===== v4: DOUBLE-TAP HEART (red) + FEED VIDEO ===== */
+.patriodx-tap-heart svg {
+    fill: #ff3040 !important;
+    stroke: none;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
+}
+
+/* smaller heart when you double-tap a comment */
+.patriodx-tap-heart.is-small {
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+}
+
+.social-media-wrapper { position: relative; }
+
+.social-post-card video,
+.home-feed-post video {
+    background: #000;
+}
+
+.patriodx-video-mute {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #ffffff;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.patriodx-video-mute svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* No double-tap zoom, and no text selection popping up on phones */
+.social-post-card,
+.home-feed-post,
+.social-comment,
+#profilePostViewer {
+    touch-action: manipulation;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .social-post-content,
+    .social-comment-text {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
 }
