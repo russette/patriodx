@@ -33988,8 +33988,13 @@ body:not(.dark-mode) #patriodxPtr {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 /* =========================================================
-   PATRIODX — PREMIUM 3D CHRISTMAS HEADER LOGO
+   PATRIODX — PREMIUM 3D SANTA HAT
+   Header logo only — desktop and mobile
 ========================================================= */
+
+.patriodx-centered-logo {
+    overflow: visible !important;
+}
 
 .patriodx-centered-logo.is-christmas {
     position: relative !important;
@@ -33998,98 +34003,120 @@ body:not(.dark-mode) #patriodxPtr {
 .patriodx-christmas-hat {
     display: none;
     position: absolute;
-    top: -8px;
-    left: -2px;
+
+    /* Keep the entire hat inside the logo area */
+    top: 1px;
+    left: 1px;
+
     width: 32px;
     height: 29px;
+
     z-index: 20;
     pointer-events: none;
-    transform: rotate(-20deg);
-    transform-origin: bottom left;
-    color-scheme: light;
+
+    transform: rotate(-12deg);
+    transform-origin: 30% 80%;
 }
 
 .patriodx-centered-logo.is-christmas .patriodx-christmas-hat {
     display: block;
 }
 
-/* Curved red Santa cap */
+/* RED VELVET CAP */
 .patriodx-hat-body {
     position: absolute;
+
     left: 5px;
-    bottom: 7px;
-    width: 24px;
-    height: 19px;
+    top: 3px;
+
+    width: 25px;
+    height: 21px;
 
     border: none !important;
+    border-radius: 85% 15% 12% 12%;
 
     background:
         linear-gradient(
             115deg,
-            #ff7777 0%,
-            #ed2525 25%,
-            #c90016 65%,
-            #85000b 100%
+            rgba(255,255,255,.65) 0%,
+            transparent 24%
+        ),
+        linear-gradient(
+            145deg,
+            #ff8585 0%,
+            #ed2929 24%,
+            #c90016 58%,
+            #79000d 100%
         ) !important;
 
     clip-path: polygon(
-        0% 100%,
-        13% 66%,
-        31% 35%,
-        58% 10%,
-        83% 0%,
+        0 100%,
+        13% 65%,
+        30% 37%,
+        54% 13%,
+        82% 0,
         72% 29%,
-        85% 42%,
-        100% 53%,
-        86% 100%
+        89% 44%,
+        100% 57%,
+        91% 100%
     );
 
     filter:
-        drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.35));
+        drop-shadow(2px 3px 2px rgba(0,0,0,.35));
 }
 
-/* Soft highlight on the red fabric */
+/* FABRIC HIGHLIGHT */
 .patriodx-hat-body::after {
     content: "";
     position: absolute;
-    top: 4px;
+
     left: 7px;
+    top: 3px;
+
     width: 5px;
-    height: 12px;
+    height: 13px;
+
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.35);
+
+    background: linear-gradient(
+        180deg,
+        rgba(255,255,255,.7),
+        rgba(255,255,255,.05)
+    );
+
     transform: rotate(25deg);
 }
 
-/* Fluffy white brim */
+/* THICK, FLUFFY WHITE BRIM */
 .patriodx-hat-brim {
     position: absolute;
+
     left: 2px;
     bottom: 3px;
-    width: 26px;
-    height: 8px;
 
-    border-radius: 50% 50% 45% 45%;
-
-    background:
-        radial-gradient(
-            circle at 25% 25%,
-            #ffffff 0%,
-            #ffffff 30%,
-            #e8e8e8 75%,
-            #bcbcbc 100%
-        ) !important;
+    width: 27px;
+    height: 9px;
 
     border: 1px solid #ffffff;
+    border-radius: 50%;
+
+    background:
+        radial-gradient(circle at 15% 35%, #ffffff 0 2px, transparent 3px),
+        radial-gradient(circle at 38% 25%, #ffffff 0 3px, transparent 4px),
+        radial-gradient(circle at 65% 35%, #ffffff 0 3px, transparent 4px),
+        radial-gradient(circle at 88% 40%, #ffffff 0 2px, transparent 3px),
+        linear-gradient(180deg, #ffffff 0%, #f3f3f3 55%, #c9c9c9 100%);
 
     box-shadow:
-        0 2px 3px rgba(0, 0, 0, 0.35),
-        inset 0 2px 2px rgba(255, 255, 255, 0.95);
+        inset 0 2px 3px rgba(255,255,255,.95),
+        inset 0 -2px 3px rgba(0,0,0,.15),
+        0 2px 3px rgba(0,0,0,.35);
 }
 
-/* White fluffy pom-pom */
+/* THREE-DIMENSIONAL POM-POM */
 .patriodx-hat-pom {
     position: absolute;
+
     top: 0;
     right: 0;
 
@@ -34102,12 +34129,14 @@ body:not(.dark-mode) #patriodxPtr {
         radial-gradient(
             circle at 30% 25%,
             #ffffff 0%,
-            #ffffff 35%,
-            #eeeeee 70%,
-            #bdbdbd 100%
+            #ffffff 25%,
+            #f3f3f3 48%,
+            #c8c8c8 82%,
+            #999999 100%
         ) !important;
 
     box-shadow:
-        0 2px 4px rgba(0, 0, 0, 0.4),
-        inset 1px 1px 2px #ffffff;
+        inset -2px -2px 3px rgba(0,0,0,.18),
+        inset 2px 2px 3px rgba(255,255,255,.95),
+        0 2px 4px rgba(0,0,0,.35);
 }
