@@ -205,10 +205,10 @@ body.patriodx-splash-active #mobileBottomNav {
     </div>
 
 
-   <a
-    href="#home"
+<a
+    href="#social"
     class="patriodx-centered-logo"
-    aria-label="PATRIODX Home"
+    aria-label="PATRIODX Social"
 >
     <img
         src="assets/patriodx-logo-transparent.png"
@@ -351,20 +351,15 @@ body.patriodx-splash-active #mobileBottomNav {
         MAIN
     </p>
 
-    <a href="#home" class="sidebar-link active" data-page="home">
-       <span><i data-lucide="house"></i></span>
-        <span data-i18n="home">Home</span>
-    </a>
-
     <a href="#profile" class="sidebar-link" data-page="profile">
         <span><i data-lucide="user"></i></span>
         <span data-i18n="profile">Profile</span>
     </a>
 
-    <a href="#social" class="sidebar-link" data-page="social">
-        <span><i data-lucide="newspaper"></i></span>
-        <span data-i18n="social">Social</span>
-    </a>
+    <a href="#social" class="sidebar-link active" data-page="social">
+    <span><i data-lucide="newspaper"></i></span>
+    <span data-i18n="social">Social</span>
+</a>
     <a href="#createHub" class="sidebar-link desktop-create-link" data-page="createHub">
     <span><i data-lucide="plus-square"></i></span>
     <span>Create</span>
@@ -587,148 +582,6 @@ body.patriodx-splash-active #mobileBottomNav {
 ========================================================= -->
 
 <main class="container">
-
-
-<!-- =========================================================
-     LANDING
-========================================================= -->
-
-<section
-    id="home"
-    class="section patriodx-home"
->
-
-    <!-- HOME HEADER -->
-    <div class="section-heading">
-        <div>
-            <p class="eyebrow">
-                <i data-lucide="globe"></i> PATRIODX
-            </p>
-
-            <h2>Home</h2>
-
-            <p>
-                See what's happening across the PATRIODX community.
-            </p>
-        </div>
-    </div>
-
-
-    <!-- CREATE POST -->
-    <div class="chart-card home-create-card">
-
-        <h3>Create a Post</h3>
-
-        <form id="homePostForm">
-
-            <textarea
-                id="homePostContent"
-                placeholder="What's happening?"
-                rows="3"
-                maxlength="2000"
-            ></textarea>
-
-
-            <div
-                id="homeMediaPreview"
-                class="social-media-preview"
-                style="display:none;"
-            ></div>
-
-
-            <div class="social-upload-area">
-
-                <label
-                    for="homeImageInput"
-                    class="social-upload-button"
-                >
-                    <i data-lucide="image"></i> Photo
-                </label>
-
-                <input
-                    type="file"
-                    id="homeImageInput"
-                    accept="image/*"
-                    hidden
-                >
-
-
-                <label
-                    for="homeVideoInput"
-                    class="social-upload-button"
-                >
-                    <i data-lucide="video"></i> Video
-                </label>
-
-                <input
-                    type="file"
-                    id="homeVideoInput"
-                    accept="video/*"
-                    hidden
-                >
-
-            </div>
-
-
-            <div class="social-post-actions">
-
-                <button
-                    type="submit"
-                    id="homePostButton"
-                >
-                    <i data-lucide="megaphone"></i> Post
-                </button>
-
-            </div>
-
-        </form>
-
-    </div>
-
-
-    <!-- HOME FEED -->
-    <div class="social-feed-container">
-
-        <div class="section-heading">
-
-            <div>
-
-                <h3>Latest Posts</h3>
-
-                <p>
-                    Posts from the PATRIODX community.
-                </p>
-
-            </div>
-
-        </div>
-
-
-        <div
-            id="homeFeed"
-            class="social-feed"
-        >
-
-            <div class="social-empty-state">
-
-               <div>
-    <i data-lucide="globe"></i>
-</div>
-
-                <h3>No posts yet</h3>
-
-                <p>
-                    Be the first to share something
-                    with the PATRIODX community.
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
 
 
 <!-- =========================================================
