@@ -20399,21 +20399,101 @@ const patriodxCallState = window.patriodxCallState;
 /* =========================================================
    PATRIODX — WEBRTC MEDIA AND PRIVATE SIGNALING
 ========================================================= */
-
-function getPATRIODXCallIceServers() {
+async function getPATRIODXCallIceServers() {
     const configured = window.PATRIODX_WEBRTC_ICE_SERVERS;
 
+    // Preserve manually configured ICE servers if present.
     if (Array.isArray(configured) && configured.length) {
         return configured;
     }
 
-    return [
-        {
-            urls: "stun:stun.l.google.com:19302"
-        }
-    ];
-}
+    const callId = patriodxCallState.call?.id || null;
 
+    // Reuse one credential request per active call.
+    // Both signaling paths can request a peer connection.
+    if (
+        callId &&
+        patriodxCallState.turnIceServersCallId === callId &&
+        patriodxCallState.turnIceServersPromise
+    ) {
+        return patriodxCallState.turnIceServersPromise;
+    }
+
+    const credentialRequest = (async () => {
+        try {
+            const {
+                data: sessionData,
+                error: sessionError
+            } = await supabaseClient.auth.getSession();
+
+            const session = sessionData?.session;
+
+            if (sessionError || !session?.access_token) {
+                throw new Error(
+                    "Your login session is unavailable."
+                );
+            }
+
+            const response = await fetch(
+                "https://businessos-wine-eight.vercel.app/api/turn-credentials",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization":
+                            `Bearer ${session.access_token}`
+                    },
+                    body: JSON.stringify({
+                        callId
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (
+                !response.ok ||
+                !Array.isArray(result?.iceServers) ||
+                !result.iceServers.length
+            ) {
+                throw new Error(
+                    result?.error ||
+                    "Turnix credentials could not be obtained."
+                );
+            }
+
+            console.info(
+                "PATRIODX TURN credentials obtained successfully.",
+                {
+                    expiresAt: result.expiresAt
+                }
+            );
+
+            return result.iceServers;
+
+        } catch (error) {
+            console.warn(
+                "PATRIODX TURN unavailable. Using STUN fallback:",
+                error
+            );
+
+            // Preserve connectivity attempts if Turnix is unavailable.
+            return [
+                {
+                    urls: "stun:stun.l.google.com:19302"
+                }
+            ];
+        }
+    })();
+
+    if (callId) {
+        patriodxCallState.turnIceServersCallId = callId;
+        patriodxCallState.turnIceServersPromise =
+            credentialRequest;
+    }
+
+    return credentialRequest;
+}
 
 async function preparePATRIODXCallMedia(callType) {
     if (patriodxCallState.localStream) {
@@ -20706,8 +20786,16 @@ async function createPATRIODXPeerConnection() {
         throw new Error("Your microphone or camera is not ready.");
     }
 
+    const iceServers = await getPATRIODXCallIceServers();
+
+    // Another signaling event may have created the connection
+    // while the ICE credentials request was in progress.
+    if (patriodxCallState.peerConnection) {
+        return patriodxCallState.peerConnection;
+    }
+
     const peer = new RTCPeerConnection({
-        iceServers: getPATRIODXCallIceServers()
+        iceServers
     });
 
     patriodxCallState.peerConnection = peer;
@@ -21578,7 +21666,8 @@ patriodxCallState.cameraFacingMode = "user";
 
     patriodxCallState.call = null;
     patriodxCallState.startedAt = null;
-
+    patriodxCallState.turnIceServersCallId = null;
+    patriodxCallState.turnIceServersPromise = null;
     if (
         typeof loadPATRIODXCallHistory === "function"
     ) {
