@@ -4405,7 +4405,57 @@ function togglePasswordVisibility(inputId, button) {
 }
 
 
+
+/* =========================================================
+   PATRIODX — SECURE PASSWORD UPDATE
+   Supports current-password verification and email
+   reauthentication for sessions older than 24 hours.
+========================================================= */
+
+async function performPATRIODXSecurePasswordUpdate({
+    currentPassword,
+    newPassword,
+    nonce
+}) {
+    const attributes = {
+        password: newPassword,
+        current_password: currentPassword
+    };
+
+    if (nonce) {
+        attributes.nonce = nonce;
+    }
+
+    const { error } =
+        await supabaseClient.auth.updateUser(attributes);
+
+    if (!error) {
+        return { success: true };
+    }
+
+    if (
+        error.code === "reauthentication_needed" &&
+        !nonce
+    ) {
+        const { error: reauthenticationError } =
+            await supabaseClient.auth.reauthenticate();
+
+        if (reauthenticationError) {
+            throw reauthenticationError;
+        }
+
+        return {
+            success: false,
+            reauthenticationRequired: true
+        };
+    }
+
+    throw error;
+}
+
 async function updatePATRIODXPassword() {
+    const currentPassword =
+        document.getElementById("patriodxCurrentPassword")?.value || "";
 
     const newPassword =
         document.getElementById("newPassword")?.value || "";
@@ -4413,62 +4463,75 @@ async function updatePATRIODXPassword() {
     const confirmPassword =
         document.getElementById("confirmPassword")?.value || "";
 
+    const reauthContainer =
+        document.getElementById("changePasswordReauth");
+
+    const reauthCode =
+        document.getElementById("changePasswordReauthCode");
+
     const message =
         document.getElementById("changePasswordMessage");
 
     const button =
         document.getElementById("updatePasswordButton");
 
-
     function showMessage(text, type) {
-
-        if (!message) {
-            return;
-        }
+        if (!message) return;
 
         message.textContent = text;
-        message.className =
-            "password-modal-message " + type;
-
+        message.className = "password-modal-message " + type;
         message.style.display = "block";
     }
 
-
     if (!currentUser) {
-
-        showMessage(
-            "Please sign in again.",
-            "error"
-        );
-
+        showMessage("Please sign in again.", "error");
         return;
     }
 
-
-    if (newPassword.length < 8) {
-
-        showMessage(
-            "Password must be at least 8 characters.",
-            "error"
-        );
-
+    if (!currentPassword) {
+        showMessage("Enter your current password.", "error");
         return;
     }
 
+    if (newPassword.length < 6) {
+        showMessage(
+            "Password must be at least 6 characters.",
+            "error"
+        );
+        return;
+    }
+
+    if (newPassword.length > 72) {
+        showMessage(
+            "Password cannot exceed 72 characters.",
+            "error"
+        );
+        return;
+    }
 
     if (newPassword !== confirmPassword) {
-
-        showMessage(
-            "Passwords do not match.",
-            "error"
-        );
-
+        showMessage("Passwords do not match.", "error");
         return;
     }
 
+    const nonce = reauthContainer?.hidden
+        ? ""
+        : (reauthCode?.value || "").trim();
+
+    if (
+        reauthContainer &&
+        !reauthContainer.hidden &&
+        !/^[0-9]{6}$/.test(nonce)
+    ) {
+        showMessage(
+            "Enter the 6-digit verification code sent to your email.",
+            "error"
+        );
+        reauthCode?.focus();
+        return;
+    }
 
     button.disabled = true;
-
     button.innerHTML =
         '<i data-lucide="loader-circle"></i> Updating...';
 
@@ -4476,60 +4539,72 @@ async function updatePATRIODXPassword() {
         lucide.createIcons();
     }
 
+    try {
+        const result =
+            await performPATRIODXSecurePasswordUpdate({
+                currentPassword,
+                newPassword,
+                nonce
+            });
 
-    const { error } =
-        await supabaseClient.auth.updateUser({
-            password: newPassword
-        });
+        if (result.reauthenticationRequired) {
+            reauthContainer.hidden = false;
 
+            showMessage(
+                "A 6-digit verification code has been sent to your email. Enter it above to continue.",
+                "success"
+            );
 
-    if (error) {
-
-        console.error(
-            "Password update error:",
-            error
-        );
+            reauthCode?.focus();
+            return;
+        }
 
         showMessage(
-            error.message ||
-            "Could not update your password.",
-            "error"
+            "Password updated successfully.",
+            "success"
         );
 
-        button.disabled = false;
-
         button.innerHTML =
-            '<i data-lucide="shield-check"></i> Update Password';
+            '<i data-lucide="check"></i> Password Updated';
+
+        document.getElementById(
+            "patriodxCurrentPassword"
+        ).value = "";
+
+        if (reauthCode) reauthCode.value = "";
 
         if (typeof lucide !== "undefined") {
             lucide.createIcons();
         }
 
-        return;
+        setTimeout(() => {
+            closeChangePasswordModal();
+        }, 1500);
+
+    } catch (error) {
+        console.error("Password update error:", error);
+
+        showMessage(
+            error.message || "Could not update your password.",
+            "error"
+        );
+
+    } finally {
+        button.disabled = false;
+
+        if (
+            button.innerText.includes("Updating")
+        ) {
+            button.innerHTML =
+                '<i data-lucide="shield-check"></i> Update Password';
+        }
+
+        if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+        }
     }
-
-
-    showMessage(
-        "Password updated successfully.",
-        "success"
-    );
-
-
-    button.innerHTML =
-        '<i data-lucide="check"></i> Password Updated';
-
-    if (typeof lucide !== "undefined") {
-        lucide.createIcons();
-    }
-
-
-    setTimeout(() => {
-
-        closeChangePasswordModal();
-
-    }, 1500);
 }
-// =========================================================
+
 // DELETE ACCOUNT
 // =========================================================
 
@@ -28226,11 +28301,19 @@ if (!pages) return;
 
        <form id="patriodxChangePasswordForm" class="settings-card">
 
+    <label for="patriodxCurrentPasswordSettings">Current password</label>
+    <input
+        type="password"
+        id="patriodxCurrentPasswordSettings"
+        autocomplete="current-password"
+        required
+    >
+
     <label for="patriodxNewPassword">New password</label>
     <input
         type="password"
         id="patriodxNewPassword"
-        minlength="8"
+        minlength="6"
         maxlength="72"
         autocomplete="new-password"
         required
@@ -28240,11 +28323,38 @@ if (!pages) return;
     <input
         type="password"
         id="patriodxConfirmPassword"
-        minlength="8"
+        minlength="6"
         maxlength="72"
         autocomplete="new-password"
         required
     >
+
+    <div
+        id="patriodxPasswordReauth"
+        hidden
+    >
+        <label for="patriodxPasswordReauthCode">
+            Email verification code
+        </label>
+        <input
+            type="text"
+            id="patriodxPasswordReauthCode"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            placeholder="Enter the 6-digit code"
+        >
+        <small>
+            Enter the verification code sent to your email.
+        </small>
+    </div>
+
+    <div
+        id="patriodxPasswordMessage"
+        role="status"
+        aria-live="polite"
+    ></div>
 
     <button type="submit" class="primary-btn">
         Update Password
@@ -28311,6 +28421,183 @@ pages.append(emailPage, passwordPage);
             "success"
         );
     });
+
+    document
+        .getElementById("patriodxChangePasswordForm")
+        .addEventListener("submit", async event => {
+
+            event.preventDefault();
+
+            if (!currentUser) {
+                showPATRIODXToast(
+                    "Please sign in again.",
+                    "warning"
+                );
+                return;
+            }
+
+            const currentPassword =
+                document.getElementById(
+                    "patriodxCurrentPasswordSettings"
+                ).value;
+
+            const newPassword =
+                document.getElementById(
+                    "patriodxNewPassword"
+                ).value;
+
+            const confirmPassword =
+                document.getElementById(
+                    "patriodxConfirmPassword"
+                ).value;
+
+            const reauthContainer =
+                document.getElementById(
+                    "patriodxPasswordReauth"
+                );
+
+            const reauthCode =
+                document.getElementById(
+                    "patriodxPasswordReauthCode"
+                );
+
+            const message =
+                document.getElementById(
+                    "patriodxPasswordMessage"
+                );
+
+            const submitButton =
+                event.currentTarget.querySelector(
+                    'button[type="submit"]'
+                );
+
+            if (!currentPassword) {
+                showPATRIODXToast(
+                    "Enter your current password.",
+                    "warning"
+                );
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                showPATRIODXToast(
+                    "Password must be at least 6 characters.",
+                    "warning"
+                );
+                return;
+            }
+
+            if (newPassword.length > 72) {
+                showPATRIODXToast(
+                    "Password cannot exceed 72 characters.",
+                    "warning"
+                );
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                showPATRIODXToast(
+                    "Passwords do not match.",
+                    "warning"
+                );
+                return;
+            }
+
+            const nonce = reauthContainer.hidden
+                ? ""
+                : (reauthCode.value || "").trim();
+
+            if (
+                !reauthContainer.hidden &&
+                !/^[0-9]{6}$/.test(nonce)
+            ) {
+                showPATRIODXToast(
+                    "Enter the 6-digit verification code.",
+                    "warning"
+                );
+                reauthCode.focus();
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Updating...";
+
+            try {
+                const result =
+                    await performPATRIODXSecurePasswordUpdate({
+                        currentPassword,
+                        newPassword,
+                        nonce
+                    });
+
+                if (result.reauthenticationRequired) {
+                    reauthContainer.hidden = false;
+
+                    message.textContent =
+                        "A 6-digit verification code has been sent to your email.";
+
+                    reauthCode.focus();
+
+                    showPATRIODXToast(
+                        "Check your email for the verification code.",
+                        "success"
+                    );
+
+                    return;
+                }
+
+                message.textContent =
+                    "Password updated successfully.";
+
+                document.getElementById(
+                    "patriodxCurrentPasswordSettings"
+                ).value = "";
+
+                document.getElementById(
+                    "patriodxNewPassword"
+                ).value = "";
+
+                document.getElementById(
+                    "patriodxConfirmPassword"
+                ).value = "";
+
+                reauthCode.value = "";
+                reauthContainer.hidden = true;
+
+                showPATRIODXToast(
+                    "Your password has been updated successfully.",
+                    "success"
+                );
+
+                submitButton.textContent = "Password Updated";
+
+            } catch (error) {
+                console.error(
+                    "Settings password update error:",
+                    error
+                );
+
+                message.textContent =
+                    error.message ||
+                    "Could not update your password.";
+
+                showPATRIODXToast(
+                    error.message ||
+                    "Could not update your password.",
+                    "error"
+                );
+
+            } finally {
+                submitButton.disabled = false;
+
+                if (
+                    submitButton.textContent === "Updating..."
+                ) {
+                    submitButton.textContent = "Update Password";
+                }
+            }
+        });
+
     patriodxAccountDetailsInitialized = true;
 }
 function openPATRIODXSettingsPage(page) {
