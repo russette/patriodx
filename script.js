@@ -32335,8 +32335,8 @@ async function renderPATRIODXSearchDiscovery() {
 
                     ${showCount ? `
                         <span class="patriodx-discovery-post-count">
-                            <i data-lucide="heart"></i>
-                            ${Number(counts?.likes || 0).toLocaleString()}
+                            ${window.patriodxViewsIcon}
+                            ${window.patriodxCachedViews(post.id)}
                         </span>
                     ` : ""}
 
@@ -39491,7 +39491,13 @@ previewElement.onload = function() {
 
         ratios.forEach((ratio, video) => {
             if (video === best) {
-                if (video.paused && video.dataset.userPaused !== "true") play(video);
+                if (
+                    video.paused &&
+                    video.dataset.userPaused !== "true" &&
+                    (!window.patriodxCanAutoplay || window.patriodxCanAutoplay())
+                ) {
+                    play(video);
+                }
             } else if (!video.paused) {
                 video.pause();
             }
@@ -39583,4 +39589,904 @@ previewElement.onload = function() {
 
     if (document.body) start();
     else document.addEventListener("DOMContentLoaded", start);
+})();
+/* =========================================================
+   PATRIODX SETTINGS PLUS
+   Instagram + X style settings, grouped and searchable
+========================================================= */
+(function () {
+    const STORE_KEY = "patriodxSettingsPlus";
+    const TIME_KEY = "patriodxTimeSpent";
+    const LIMIT_KEY = "patriodxLimitShownDay";
+
+    const DEFAULTS = {
+        autoplay: "always",
+        dataSaver: false,
+        haptics: true,
+        reduceMotion: false,
+        hidePosts: true,
+        hideComments: true,
+        mutedWords: [],
+        dailyLimitMin: 0
+    };
+
+    /* ---------- storage ---------- */
+
+    function loadPrefs() {
+        try {
+            return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
+        } catch (error) {
+            return Object.assign({}, DEFAULTS);
+        }
+    }
+
+    const prefs = loadPrefs();
+    window.patriodxPrefs = prefs;
+
+    function savePrefs() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(prefs)); } catch (error) {}
+        applyPrefs();
+    }
+
+    /* ---------- effects of the settings ---------- */
+
+    const nativeVibrate = navigator.vibrate ? navigator.vibrate.bind(navigator) : null;
+
+    try {
+        navigator.vibrate = function (pattern) {
+            return prefs.haptics && nativeVibrate ? nativeVibrate(pattern) : false;
+        };
+    } catch (error) {}
+
+    window.patriodxCanAutoplay = function () {
+        if (prefs.autoplay === "never" || prefs.dataSaver) return false;
+
+        const connection =
+            navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+        if (prefs.autoplay === "wifi" && connection) {
+            if (connection.saveData) return false;
+            if (connection.type && !["wifi", "ethernet", "unknown"].includes(connection.type)) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    function applyPrefs() {
+        document.documentElement.classList.toggle("patriodx-reduce-motion", prefs.reduceMotion);
+
+        // Autoplay changed: stop videos that should no longer play
+        if (!window.patriodxCanAutoplay()) {
+            document
+                .querySelectorAll(".social-post-card video, .home-feed-post video")
+                .forEach(video => { if (!video.paused) video.pause(); });
+        }
+
+        applyMutedWords();
+    }
+
+    /* ---------- muted words (X) + hidden words (Instagram) ---------- */
+
+    function escapeRegExp(text) {
+        return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    let wordPattern = null;
+
+    function buildWordPattern() {
+        const words = prefs.mutedWords.filter(Boolean);
+        wordPattern = words.length
+            ? new RegExp(
+                "(^|[^\\p{L}\\p{N}])(" +
+                words.map(escapeRegExp).join("|") +
+                ")($|[^\\p{L}\\p{N}])",
+                "iu"
+            )
+            : null;
+    }
+
+    function filterElement(element, hideTarget) {
+        const target = hideTarget || element;
+        const text = element.textContent || "";
+        const hit = wordPattern && wordPattern.test(text);
+
+        if (hit) {
+            if (!target.dataset.patriodxMuted) {
+                target.dataset.patriodxMuted = "true";
+                target.dataset.patriodxPrevDisplay = target.style.display || "";
+                target.style.display = "none";
+            }
+        } else if (target.dataset.patriodxMuted) {
+            target.style.display = target.dataset.patriodxPrevDisplay || "";
+            delete target.dataset.patriodxMuted;
+            delete target.dataset.patriodxPrevDisplay;
+        }
+    }
+
+    function filterWithin(root) {
+        if (!(root instanceof Element) && root !== document) return;
+
+        if (prefs.hidePosts) {
+            const posts = root.querySelectorAll
+                ? root.querySelectorAll(".social-post-card, .home-feed-post")
+                : [];
+            posts.forEach(post => filterElement(post));
+            if (root.matches && root.matches(".social-post-card, .home-feed-post")) {
+                filterElement(root);
+            }
+        }
+
+        if (prefs.hideComments) {
+            const rows = root.querySelectorAll ? root.querySelectorAll(".social-comment") : [];
+            rows.forEach(row => filterElement(row, row.closest(".social-comment-thread")));
+            if (root.matches && root.matches(".social-comment")) {
+                filterElement(root, root.closest(".social-comment-thread"));
+            }
+        }
+    }
+
+    function applyMutedWords() {
+        buildWordPattern();
+
+        // Undo everything first when the list or the toggles changed
+        document.querySelectorAll("[data-patriodx-muted]").forEach(element => {
+            element.style.display = element.dataset.patriodxPrevDisplay || "";
+            delete element.dataset.patriodxMuted;
+            delete element.dataset.patriodxPrevDisplay;
+        });
+
+        if (wordPattern) filterWithin(document.body);
+    }
+
+    function startWordObserver() {
+        new MutationObserver(records => {
+            if (!wordPattern) return;
+            records.forEach(record => record.addedNodes.forEach(node => {
+                if (node.nodeType === 1) filterWithin(node);
+            }));
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    /* ---------- time spent (Instagram "Your activity") ---------- */
+
+    const dayKey = date => {
+        const d = date || new Date();
+        return d.getFullYear() + "-" +
+            String(d.getMonth() + 1).padStart(2, "0") + "-" +
+            String(d.getDate()).padStart(2, "0");
+    };
+
+    function readTime() {
+        try { return JSON.parse(localStorage.getItem(TIME_KEY) || "{}"); }
+        catch (error) { return {}; }
+    }
+
+    let pendingSeconds = 0;
+
+    function flushTime() {
+        if (!pendingSeconds) return;
+
+        const map = readTime();
+        const key = dayKey();
+        map[key] = (map[key] || 0) + pendingSeconds;
+        pendingSeconds = 0;
+
+        Object.keys(map).sort().slice(0, -30).forEach(old => delete map[old]);
+
+        try { localStorage.setItem(TIME_KEY, JSON.stringify(map)); } catch (error) {}
+
+        maybeRemindLimit(map[key]);
+    }
+
+    function maybeRemindLimit(todaySeconds) {
+        if (!prefs.dailyLimitMin) return;
+        if (todaySeconds < prefs.dailyLimitMin * 60) return;
+
+        const today = dayKey();
+        if (localStorage.getItem(LIMIT_KEY) === today) return;
+
+        try { localStorage.setItem(LIMIT_KEY, today); } catch (error) {}
+
+        if (typeof window.showPATRIODXBanner === "function") {
+            window.showPATRIODXBanner({
+                key: "daily-limit",
+                title: "Daily limit reached",
+                text: `You've spent ${prefs.dailyLimitMin} minutes on PATRIODX today.`,
+                icon: "⏱️"
+            });
+        }
+    }
+
+    setInterval(() => {
+        if (document.visibilityState !== "visible") return;
+        pendingSeconds += 1;
+        if (pendingSeconds >= 15) flushTime();
+    }, 1000);
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") flushTime();
+    });
+    window.addEventListener("pagehide", flushTime);
+
+    function formatMinutes(seconds) {
+        const minutes = Math.round(seconds / 60);
+        if (minutes < 60) return `${minutes}m`;
+        const hours = Math.floor(minutes / 60);
+        const rest = minutes % 60;
+        return rest ? `${hours}h ${rest}m` : `${hours}h`;
+    }
+
+    /* ---------- small DOM helpers ---------- */
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+    }
+
+    function icon(name) {
+        const wrap = document.createElement("span");
+        wrap.innerHTML = `<i data-lucide="${name}"></i>`;
+        return wrap.firstChild;
+    }
+
+    function card(title, iconName, description, children) {
+        const box = el("div", "patriodx-plus-card");
+        const heading = el("div", "patriodx-plus-heading");
+
+        const iconWrap = el("span", "patriodx-plus-icon");
+        iconWrap.appendChild(icon(iconName));
+
+        const text = el("div");
+        text.appendChild(el("h3", "", title));
+        if (description) text.appendChild(el("p", "", description));
+
+        heading.append(iconWrap, text);
+        box.appendChild(heading);
+        children.forEach(child => box.appendChild(child));
+        return box;
+    }
+
+    function rowText(title, description) {
+        const text = el("div");
+        text.appendChild(el("strong", "", title));
+        if (description) text.appendChild(el("small", "", description));
+        return text;
+    }
+
+    function toggleRow(title, description, checked, onChange) {
+        const row = el("div", "patriodx-plus-row");
+
+        const label = el("label", "settings-toggle");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = checked;
+        input.addEventListener("change", () => onChange(input.checked));
+        label.append(input, el("span", "settings-toggle-slider"));
+
+        row.append(rowText(title, description), label);
+        return row;
+    }
+
+    function selectRow(title, description, options, value, onChange) {
+        const row = el("div", "patriodx-plus-row");
+
+        const select = el("select", "patriodx-settings-select");
+        options.forEach(([optionValue, optionLabel]) => {
+            const option = el("option", "", optionLabel);
+            option.value = optionValue;
+            select.appendChild(option);
+        });
+        select.value = String(value);
+        select.addEventListener("change", () => onChange(select.value));
+
+        row.append(rowText(title, description), select);
+        return row;
+    }
+
+    function actionRow(title, description, onClick, danger) {
+        const button = el("button", "patriodx-settings-action" + (danger ? " is-danger" : ""));
+        button.type = "button";
+        button.append(rowText(title, description));
+
+        const chevron = icon("chevron-right");
+        chevron.classList.add("patriodx-settings-chevron");
+        button.appendChild(chevron);
+
+        button.addEventListener("click", () => onClick(button));
+        return button;
+    }
+
+    function toast(message, type) {
+        if (typeof showPATRIODXToast === "function") showPATRIODXToast(message, type || "info");
+    }
+
+    /* ---------- the new pages ---------- */
+
+    function buildActivity() {
+        const root = el("div");
+
+        const chart = el("div", "patriodx-time-chart");
+        const summary = el("div", "patriodx-time-summary");
+
+        function render() {
+            const map = readTime();
+            const today = dayKey();
+            map[today] = (map[today] || 0) + pendingSeconds;
+
+            const days = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                days.push({
+                    key: dayKey(d),
+                    label: d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3),
+                    seconds: map[dayKey(d)] || 0
+                });
+            }
+
+            const max = Math.max(60, ...days.map(day => day.seconds));
+            const total = days.reduce((sum, day) => sum + day.seconds, 0);
+
+            chart.replaceChildren();
+            days.forEach(day => {
+                const column = el("div", "patriodx-time-col" + (day.key === today ? " is-today" : ""));
+                const bar = el("span", "patriodx-time-bar");
+                bar.style.height = Math.max(4, Math.round((day.seconds / max) * 100)) + "%";
+                column.append(el("small", "", formatMinutes(day.seconds)), bar, el("em", "", day.label));
+                chart.appendChild(column);
+            });
+
+            summary.replaceChildren(
+                el("strong", "", formatMinutes(Math.round(total / 7))),
+                el("span", "", "daily average this week")
+            );
+        }
+
+        render();
+        root.render = render;
+
+        root.append(
+            card("Time spent", "clock", "Time you spend using PATRIODX on this device.", [summary, chart]),
+            card("Daily limit", "timer", "Get a reminder when you reach your limit.", [
+                selectRow(
+                    "Remind me after",
+                    "A banner appears once a day.",
+                    [["0", "Off"], ["15", "15 minutes"], ["30", "30 minutes"], ["45", "45 minutes"],
+                     ["60", "1 hour"], ["90", "1.5 hours"], ["120", "2 hours"]],
+                    prefs.dailyLimitMin,
+                    value => { prefs.dailyLimitMin = Number(value); savePrefs(); }
+                )
+            ]),
+            card("Shortcuts", "bookmark", null, [
+                actionRow("Saved posts", "Posts you saved", () => {
+                    if (typeof navigatePATRIODX === "function") navigatePATRIODX("saved");
+                }),
+                actionRow("Notifications", "See your latest activity", () => {
+                    if (typeof navigatePATRIODX === "function") navigatePATRIODX("notifications");
+                })
+            ])
+        );
+
+        return root;
+    }
+
+    function buildFilters() {
+        const chips = el("div", "patriodx-chip-list");
+        const form = el("form", "patriodx-word-form");
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 40;
+        input.placeholder = "Add a word, phrase or #hashtag";
+        input.setAttribute("autocomplete", "off");
+        const add = el("button", "primary-btn", "Add");
+        add.type = "submit";
+        form.append(input, add);
+
+        function renderChips() {
+            chips.replaceChildren();
+
+            if (!prefs.mutedWords.length) {
+                chips.appendChild(el("p", "patriodx-settings-empty", "No muted words yet."));
+                return;
+            }
+
+            prefs.mutedWords.forEach(word => {
+                const chip = el("span", "patriodx-chip");
+                chip.appendChild(el("span", "", word));
+
+                const remove = el("button", "", "✕");
+                remove.type = "button";
+                remove.setAttribute("aria-label", "Remove " + word);
+                remove.addEventListener("click", () => {
+                    prefs.mutedWords = prefs.mutedWords.filter(item => item !== word);
+                    savePrefs();
+                    renderChips();
+                });
+
+                chip.appendChild(remove);
+                chips.appendChild(chip);
+            });
+        }
+
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            const word = input.value.trim().toLowerCase();
+            if (!word) return;
+
+            if (!prefs.mutedWords.includes(word)) {
+                prefs.mutedWords.push(word);
+                savePrefs();
+                toast(`"${word}" muted.`, "success");
+            }
+
+            input.value = "";
+            renderChips();
+        });
+
+        renderChips();
+
+        const root = el("div");
+        root.append(
+            card("Muted words", "volume-x",
+                "Posts and comments that contain these words are hidden for you.",
+                [form, chips]),
+            card("Where to hide them", "filter", null, [
+                toggleRow("Hide posts", "Remove matching posts from your feeds.",
+                    prefs.hidePosts, value => { prefs.hidePosts = value; savePrefs(); }),
+                toggleRow("Hide comments", "Remove matching comments and their replies.",
+                    prefs.hideComments, value => { prefs.hideComments = value; savePrefs(); })
+            ])
+        );
+        return root;
+    }
+
+    function buildMedia() {
+        const root = el("div");
+        root.append(
+            card("Video", "clapperboard", "Control how videos play in your feed.", [
+                selectRow(
+                    "Autoplay videos",
+                    "Videos start when they are on screen, without sound.",
+                    [["always", "Data + Wi-Fi"], ["wifi", "Wi-Fi only"], ["never", "Never"]],
+                    prefs.autoplay,
+                    value => { prefs.autoplay = value; savePrefs(); }
+                ),
+                toggleRow("Data saver", "Stops autoplay to use less data.",
+                    prefs.dataSaver, value => { prefs.dataSaver = value; savePrefs(); })
+            ]),
+            card("Feel", "smartphone", null, [
+                toggleRow("Haptic feedback", "A small vibration for banners and refresh.",
+                    prefs.haptics, value => { prefs.haptics = value; savePrefs(); })
+            ])
+        );
+        return root;
+    }
+
+    function buildAccessibility() {
+        const root = el("div");
+        root.append(
+            card("Motion", "accessibility", "Make PATRIODX calmer and easier to use.", [
+                toggleRow("Reduce motion", "Turns off most animations and transitions.",
+                    prefs.reduceMotion, value => { prefs.reduceMotion = value; savePrefs(); })
+            ]),
+            card("Text and theme", "type", null, [
+                el("p", "patriodx-settings-empty", "Text size and dark mode are in Appearance.")
+            ])
+        );
+        return root;
+    }
+
+    function describeDevice() {
+        const ua = navigator.userAgent;
+        const os =
+            /iPhone|iPad|iPod/.test(ua) ? "iPhone / iPad" :
+            /Android/.test(ua) ? "Android" :
+            /Windows/.test(ua) ? "Windows" :
+            /Mac OS X/.test(ua) ? "Mac" :
+            /Linux/.test(ua) ? "Linux" : "Unknown device";
+
+        const browser =
+            /Edg\//.test(ua) ? "Edge" :
+            /Chrome\//.test(ua) ? "Chrome" :
+            /Firefox\//.test(ua) ? "Firefox" :
+            /Safari\//.test(ua) ? "Safari" : "Browser";
+
+        return `${browser} on ${os}`;
+    }
+
+    function buildSecurity() {
+        const info = el("div", "patriodx-session-info", "Loading session…");
+
+        async function loadSession() {
+            try {
+                const { data } = await supabaseClient.auth.getSession();
+                const user = data && data.session && data.session.user;
+
+                if (!user) {
+                    info.textContent = "You are not signed in.";
+                    return;
+                }
+
+                const lastLogin = user.last_sign_in_at
+                    ? new Date(user.last_sign_in_at).toLocaleString()
+                    : "Unknown";
+
+                info.replaceChildren(
+                    rowText("This device", describeDevice()),
+                    rowText("Signed in as", user.email || "Unknown"),
+                    rowText("Last sign-in", lastLogin)
+                );
+            } catch (error) {
+                info.textContent = "Could not load session details.";
+            }
+        }
+
+        loadSession();
+
+        const root = el("div");
+        root.refresh = loadSession;
+
+        root.append(
+            card("Login details", "monitor-smartphone", null, [info]),
+            card("Password and email", "key-round", null, [
+                actionRow("Change password", "Choose a new password", () => {
+                    if (typeof openPATRIODXSettingsDetail === "function") {
+                        openPATRIODXSettingsDetail("change-password");
+                    }
+                }),
+                actionRow("Change email", "Update your sign-in email", () => {
+                    if (typeof openPATRIODXSettingsDetail === "function") {
+                        openPATRIODXSettingsDetail("change-email");
+                    }
+                }),
+                actionRow("Email me a reset link", "We send a link to your inbox", async () => {
+                    try {
+                        const email = typeof currentUser !== "undefined" && currentUser && currentUser.email;
+                        if (!email) { toast("Please log in first.", "warning"); return; }
+
+                        const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+                        if (error) throw error;
+                        toast("Reset link sent. Check your email.", "success");
+                    } catch (error) {
+                        toast(error.message || "Could not send the link.", "error");
+                    }
+                })
+            ]),
+            card("Devices", "log-out", "If you think someone else has your account, sign out everywhere.", [
+                actionRow("Log out of all devices", "You will need to sign in again", async () => {
+                    if (!window.confirm("Log out of PATRIODX on every device?")) return;
+
+                    try {
+                        const { error } = await supabaseClient.auth.signOut({ scope: "global" });
+                        if (error) throw error;
+                        location.reload();
+                    } catch (error) {
+                        toast(error.message || "Could not log out everywhere.", "error");
+                    }
+                }, true)
+            ])
+        );
+
+        return root;
+    }
+
+    async function exportMyData(button) {
+        if (typeof currentUser === "undefined" || !currentUser) {
+            toast("Please log in first.", "warning");
+            return;
+        }
+
+        const label = button.querySelector("strong");
+        const original = label ? label.textContent : "";
+        button.disabled = true;
+        if (label) label.textContent = "Preparing your file…";
+
+        const uid = currentUser.id;
+
+        const queries = {
+            profile: () => supabaseClient.from("profiles").select("*").eq("id", uid).maybeSingle(),
+            posts: () => supabaseClient.from("posts").select("*").eq("user_id", uid),
+            comments: () => supabaseClient.from("comments").select("*").eq("user_id", uid),
+            liked_posts: () => supabaseClient.from("post_likes").select("*").eq("user_id", uid),
+            saved_posts: () => supabaseClient.from("saved_posts").select("*").eq("user_id", uid),
+            following: () => supabaseClient.from("profile_follows").select("*").eq("follower_id", uid),
+            followers: () => supabaseClient.from("profile_follows").select("*").eq("following_id", uid)
+        };
+
+        const output = {
+            exported_at: new Date().toISOString(),
+            account: { id: uid, email: currentUser.email }
+        };
+
+        for (const [key, run] of Object.entries(queries)) {
+            try {
+                const { data, error } = await run();
+                output[key] = error ? { error: error.message } : data;
+            } catch (error) {
+                output[key] = { error: String(error && error.message || error) };
+            }
+        }
+
+        const blob = new Blob([JSON.stringify(output, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `patriodx-data-${dayKey()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+        button.disabled = false;
+        if (label) label.textContent = original;
+        toast("Your data file is ready.", "success");
+    }
+
+    function buildExport() {
+        const root = el("div");
+        root.append(
+            card("Download your data", "download",
+                "Get a copy of your profile, posts, comments, likes, saved posts and connections.",
+                [actionRow("Download my data", "A JSON file you can keep", exportMyData)])
+        );
+        return root;
+    }
+
+    async function clearCacheAndReload() {
+        try {
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                const registrations = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(registrations.map(item => item.unregister()));
+            }
+        } catch (error) {}
+
+        try {
+            if (window.caches) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(key => caches.delete(key)));
+            }
+        } catch (error) {}
+
+        location.reload();
+    }
+
+    function buildAbout() {
+        const root = el("div");
+        root.append(
+            card("PATRIODX", "info", "Business management and social, in one app.", [
+                el("p", "patriodx-settings-empty", "Version 1.0")
+            ]),
+            card("Troubleshooting", "refresh-cw", null, [
+                actionRow(
+                    "Clear cache and reload",
+                    "Fixes old screens or styles that will not update",
+                    clearCacheAndReload
+                )
+            ])
+        );
+        return root;
+    }
+
+    /* ---------- add everything to the Settings page ---------- */
+
+    const NEW_CATEGORIES = [
+        { id: "activity", title: "Your activity", icon: "activity",
+          description: "Time spent, saved posts and daily limit.", build: buildActivity },
+        { id: "filters", title: "Content filters", icon: "filter",
+          description: "Mute words and hide what you do not want to see.", build: buildFilters },
+        { id: "media", title: "Display & media", icon: "clapperboard",
+          description: "Video autoplay, data saver and haptics.", build: buildMedia },
+        { id: "accessibility", title: "Accessibility", icon: "accessibility",
+          description: "Reduce motion and make PATRIODX easier to use.", build: buildAccessibility },
+        { id: "security", title: "Security & login", icon: "lock",
+          description: "Password, login details and sign out everywhere.", build: buildSecurity },
+        { id: "export", title: "Download your data", icon: "download",
+          description: "Get a copy of your information.", build: buildExport },
+        { id: "about", title: "About", icon: "info",
+          description: "App version and troubleshooting.", build: buildAbout }
+    ];
+
+    const GROUPS = [
+        ["How you use PATRIODX", ["Account", "Notifications", "Your activity"]],
+        ["Who can see your content", ["Privacy", "Stories", "Social"]],
+        ["What you see", ["Content filters", "Appearance", "Language & Translation"]],
+        ["Your app and media", ["Display & media", "Accessibility"]],
+        ["Security and data", ["Security & login", "Download your data"]],
+        ["More info and support", ["Help & Support", "About", "Business & Subscription",
+            "Business Data", "Account & Data Removal"]]
+    ];
+
+    function buildSettingsPlus(landing, pages) {
+        if (landing.dataset.plusReady === "true") return;
+        landing.dataset.plusReady = "true";
+
+        const builtPages = {};
+
+        NEW_CATEGORIES.forEach(category => {
+            const page = el("section", "patriodx-settings-page");
+            page.dataset.settingsPage = category.id;
+            page.hidden = true;
+
+            const header = el("div", "patriodx-settings-page-header");
+            const back = el("button", "patriodx-settings-back");
+            back.type = "button";
+            back.append(icon("arrow-left"), el("span", "", "Settings"));
+            back.addEventListener("click", () => history.back());
+            header.append(back, el("h3", "", category.title));
+
+            const content = el("div", "patriodx-settings-page-content");
+            const body = category.build();
+            content.appendChild(body);
+            builtPages[category.id] = body;
+
+            page.append(header, el("p", "patriodx-settings-page-description", category.description), content);
+            pages.appendChild(page);
+
+            const button = el("button", "patriodx-settings-category");
+            button.type = "button";
+            button.innerHTML =
+                '<span class="patriodx-settings-category-icon"><i data-lucide="' + category.icon + '"></i></span>' +
+                '<span class="patriodx-settings-category-text"><strong></strong><small></small></span>' +
+                '<i data-lucide="chevron-right" class="patriodx-settings-chevron"></i>';
+            button.querySelector("strong").textContent = category.title;
+            button.querySelector("small").textContent = category.description;
+
+            button.addEventListener("click", () => {
+                if (builtPages[category.id].render) builtPages[category.id].render();
+                if (builtPages[category.id].refresh) builtPages[category.id].refresh();
+
+                if (typeof openPATRIODXSettingsPage === "function") {
+                    openPATRIODXSettingsPage(category.id);
+                }
+            });
+
+            landing.appendChild(button);
+        });
+
+        // ---- order the cards into groups ----
+        const cards = Array.from(landing.querySelectorAll(":scope > .patriodx-settings-category"));
+        const byTitle = new Map(
+            cards.map(cardButton => [cardButton.querySelector("strong").textContent.trim(), cardButton])
+        );
+
+        const used = new Set();
+        const fragment = document.createDocumentFragment();
+
+        GROUPS.forEach(([groupTitle, titles]) => {
+            const present = titles.filter(title => byTitle.has(title));
+            if (!present.length) return;
+
+            fragment.appendChild(el("h4", "patriodx-settings-group", groupTitle));
+            present.forEach(title => {
+                fragment.appendChild(byTitle.get(title));
+                used.add(title);
+            });
+        });
+
+        byTitle.forEach((cardButton, title) => {
+            if (!used.has(title)) fragment.appendChild(cardButton);
+        });
+
+        // ---- search box, account summary and log out ----
+        const search = el("div", "patriodx-settings-search");
+        search.appendChild(icon("search"));
+        const searchInput = document.createElement("input");
+        searchInput.type = "search";
+        searchInput.placeholder = "Search settings";
+        searchInput.setAttribute("autocomplete", "off");
+        search.appendChild(searchInput);
+
+        const logout = el("button", "patriodx-settings-category patriodx-settings-logout");
+        logout.type = "button";
+        logout.innerHTML =
+            '<span class="patriodx-settings-category-icon"><i data-lucide="log-out"></i></span>' +
+            '<span class="patriodx-settings-category-text"><strong>Log out</strong></span>';
+        logout.addEventListener("click", () => {
+            const original = document.getElementById("settingsLogoutButton");
+            if (original) original.click();
+        });
+
+        landing.replaceChildren(search, fragment, logout);
+
+        searchInput.addEventListener("input", () => {
+            const query = searchInput.value.trim().toLowerCase();
+            let currentGroup = null;
+            let groupHasMatch = false;
+
+            const finishGroup = () => {
+                if (currentGroup) currentGroup.hidden = !groupHasMatch;
+            };
+
+            Array.from(landing.children).forEach(child => {
+                if (child.classList.contains("patriodx-settings-group")) {
+                    finishGroup();
+                    currentGroup = child;
+                    groupHasMatch = false;
+                } else if (child.classList.contains("patriodx-settings-category")) {
+                    const match = !query || child.textContent.toLowerCase().includes(query);
+                    child.hidden = !match;
+                    if (match) groupHasMatch = true;
+                }
+            });
+
+            finishGroup();
+        });
+
+        if (window.lucide) window.lucide.createIcons();
+    }
+
+    function waitForSettings() {
+        const tryBuild = () => {
+            const landing = document.getElementById("patriodxSettingsLanding");
+            const pages = document.getElementById("patriodxSettingsPages");
+
+            if (landing && pages && landing.children.length) {
+                buildSettingsPlus(landing, pages);
+                return true;
+            }
+            return false;
+        };
+
+        if (tryBuild()) return;
+
+        const observer = new MutationObserver(() => {
+            if (tryBuild()) observer.disconnect();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    function start() {
+        applyPrefs();
+        startWordObserver();
+        waitForSettings();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start);
+    } else {
+        start();
+    }
+})();
+
+/* ---------- Views icon + remembered view counts for the Discover grid ---------- */
+(function () {
+    const KEY = "patriodxViewLabels";
+
+    const read = () => {
+        try { return JSON.parse(localStorage.getItem(KEY) || "{}"); }
+        catch (error) { return {}; }
+    };
+
+    window.patriodxViewsIcon =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 21V3h2v18h-2zM18.75 21V8.5h2V21h-2zM13.75 21l.01-9h2l-.01 9h-2zm-10 0v-5h2v5h-2z"/></svg>';
+
+    window.patriodxCachedViews = postId => read()[String(postId)] || "";
+
+    function watch() {
+        const element = document.getElementById("profilePostViewerViews");
+        if (!element) return;
+
+        new MutationObserver(() => {
+            const postId = window.currentProfileViewerPostId;
+            const match = (element.textContent || "").trim().match(/^([\d.,]+\s?[KMB]?)\s+views?$/i);
+            if (!postId || !match) return;
+
+            const map = read();
+            map[String(postId)] = match[1].replace(/\s/g, "");
+
+            const keys = Object.keys(map);
+            if (keys.length > 300) keys.slice(0, keys.length - 300).forEach(k => delete map[k]);
+
+            try { localStorage.setItem(KEY, JSON.stringify(map)); } catch (error) {}
+        }).observe(element, { childList: true, characterData: true, subtree: true });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", watch);
+    } else {
+        watch();
+    }
 })();
