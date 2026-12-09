@@ -2686,6 +2686,9 @@ body.patriodx-splash-active #mobileBottomNav {
     <input
         type="search"
         id="messagingPeopleSearch"
+        name="patriodx-chat-filter"
+        readonly
+        onfocus="this.removeAttribute('readonly')"
         placeholder="Search people by name or @username..."
         autocomplete="off"
         aria-label="Search PATRIODX users"

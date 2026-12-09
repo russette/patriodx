@@ -201,10 +201,12 @@ a {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .hero-buttons button:hover {
     background: #6d28d9;
     border-color: #6d28d9;
     transform: translateY(-1px);
+}
 }
 
 .hero-buttons button svg {
@@ -218,9 +220,11 @@ a {
     border-color: var(--border-color, #dbe2ea);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .hero-buttons button.secondary-btn:hover {
     background: var(--input-bg, #f3f4f6);
     border-color: #c4b5fd;
+}
 }
 
 
@@ -247,15 +251,16 @@ button {
         background 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
+    @media (hover: hover) and (pointer: fine) {
 button:hover {
-    background: #6d28d9;
-
-    transform: translateY(-2px);
-
-    box-shadow:
-        0 10px 25px rgba(124, 58, 237, 0.22);
+        background: #6d28d9;
+        transform: translateY(-2px);
+        box-shadow:
+            0 10px 25px rgba(124, 58, 237, 0.22);
+    }
 }
-
+}
 button:active {
     transform: translateY(0);
 }
@@ -265,12 +270,14 @@ button:active {
     color: #334155;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .secondary-btn:hover {
     background: #cbd5e1;
     color: #000000;
 
     box-shadow:
         0 8px 20px rgba(15, 23, 42, 0.08);
+}
 }
 
 
@@ -350,6 +357,7 @@ button:active {
     pointer-events: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .stat-card:hover {
     transform: translateY(-4px);
 
@@ -358,9 +366,12 @@ button:active {
     box-shadow:
         0 14px 30px rgba(15, 23, 42, 0.08);
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 .stat-card:hover::before {
     opacity: 1;
+}
 }
 
 .stat-icon {
@@ -466,11 +477,13 @@ button:active {
         box-shadow 0.25s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .analytics-card:hover {
     transform: translateY(-3px);
 
     box-shadow:
         0 14px 35px rgba(15, 23, 42, 0.07);
+}
 }
 
 .analytics-card > span {
@@ -525,11 +538,13 @@ button:active {
         transform 0.25s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .chart-card:hover {
     transform: translateY(-2px);
 
     box-shadow:
         0 14px 40px rgba(15, 23, 42, 0.06);
+}
 }
 
 .chart-card h3 {
@@ -609,10 +624,12 @@ button:active {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .overview-grid > div:hover {
     background: #f1f5f9;
 
     transform: translateY(-2px);
+}
 }
 
 .overview-grid span {
@@ -662,6 +679,7 @@ button:active {
         border-color 0.25s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .product-card:hover,
 .customer-card:hover {
     transform: translateY(-4px);
@@ -670,6 +688,7 @@ button:active {
 
     box-shadow:
         0 15px 35px rgba(15, 23, 42, 0.08);
+}
 }
 
 .product-card h3,
@@ -735,11 +754,13 @@ button:active {
     color: #3730a3;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .edit-btn:hover {
     background: #e0e7ff;
 
     box-shadow:
         0 8px 18px rgba(79, 70, 229, 0.12);
+}
 }
 
 .delete-btn {
@@ -747,11 +768,13 @@ button:active {
     color: #b91c1c;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .delete-btn:hover {
     background: #fecaca;
 
     box-shadow:
         0 8px 18px rgba(220, 38, 38, 0.1);
+}
 }
 
 
@@ -825,12 +848,14 @@ button:active {
         box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .sale-card:hover,
 .invoice-card:hover {
     transform: translateY(-2px);
 
     box-shadow:
         0 12px 30px rgba(15, 23, 42, 0.06);
+}
 }
 
 .sale-info,
@@ -1078,12 +1103,14 @@ button:active {
     font-size: 22px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .close-btn:hover {
     background: #e2e8f0;
 
     color: #000000;
 
     box-shadow: none;
+}
 }
 
 
@@ -1135,10 +1162,12 @@ button:active {
         box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .modal-content input:hover,
 .modal-content select:hover,
 .modal-content textarea:hover {
     border-color: #94a3b8;
+}
 }
 
 .modal-content input:focus,
@@ -1359,10 +1388,12 @@ button:active {
         background-color 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .quick-action:hover {
     transform: translateY(-2px);
     border-color: #c4b5fd;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+}
 }
 
 .quick-action:focus-visible {
@@ -1415,9 +1446,11 @@ button:active {
         color 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .quick-action:hover .quick-action-arrow {
     color: #7c3aed;
     transform: translateX(3px);
+}
 }
 
 /* Dark mode */
@@ -1427,9 +1460,11 @@ body.dark-mode .quick-action {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .quick-action:hover {
     border-color: #a78bfa;
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.15);
+}
 }
 
 body.dark-mode .quick-action-icon {
@@ -1617,11 +1652,13 @@ body.dark-mode .quick-action-icon {
     white-space: nowrap;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .danger-btn:hover {
     background: #b91c1c;
 
     box-shadow:
         0 10px 25px rgba(220, 38, 38, 0.18);
+}
 }
 
 
@@ -1664,8 +1701,10 @@ footer a {
     text-decoration: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 footer a:hover {
     color: #ffffff;
+}
 }
 
 
@@ -1687,8 +1726,10 @@ footer a:hover {
     border-radius: 999px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 ::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
+}
 }
 
 
@@ -1737,12 +1778,14 @@ footer a:hover {
         border-color 0.2s ease !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .theme-toggle:hover {
     background: #000000 !important;
     color: #ffffff !important;
 
     transform: none !important;
     box-shadow: none !important;
+}
 }
 
 body.dark-mode .theme-toggle {
@@ -1751,12 +1794,14 @@ body.dark-mode .theme-toggle {
     border-color: #cbd5e1 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .theme-toggle:hover {
     background: #e2e8f0 !important;
     color: #000000 !important;
 
     transform: none !important;
     box-shadow: none !important;
+}
 }
 
 /* Prevent theme text from becoming a separate large block */
@@ -1884,10 +1929,12 @@ body.dark-mode .theme-toggle:hover {
         transform 0.4s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .landing-preview:hover {
     transform:
         rotate(0deg)
         translateY(-8px);
+}
 }
 
 .preview-header {
@@ -2002,11 +2049,13 @@ body.dark-mode .theme-toggle:hover {
         box-shadow 0.3s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .feature-card:hover {
     transform: translateY(-7px);
 
     box-shadow:
         0 20px 50px rgba(0, 0, 0, 0.1);
+}
 }
 
 .feature-card > span {
@@ -2066,11 +2115,13 @@ body.dark-mode .theme-toggle:hover {
         box-shadow 0.3s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .pricing-card:hover {
     transform: translateY(-8px);
 
     box-shadow:
         0 25px 60px rgba(0, 0, 0, 0.12);
+}
 }
 
 .pricing-card.featured {
@@ -2082,8 +2133,10 @@ body.dark-mode .theme-toggle:hover {
         0 25px 70px rgba(124, 58, 237, 0.18);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .pricing-card.featured:hover {
     transform: translateY(-18px);
+}
 }
 
 .pricing-label {
@@ -2238,8 +2291,10 @@ body.dark-mode header a {
     color: #e2e8f0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode nav a:hover {
     color: #c4b5fd;
+}
 }
 
 
@@ -2411,8 +2466,10 @@ body.dark-mode .secondary-btn {
     color: #ffffff;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .secondary-btn:hover {
     background: #475569;
+}
 }
 
 
@@ -2597,9 +2654,11 @@ body.dark-mode a {
         transform: none;
     }
 
-    .pricing-card.featured:hover {
+    @media (hover: hover) and (pointer: fine) {
+.pricing-card.featured:hover {
         transform: translateY(-8px);
     }
+}
 }
 
 
@@ -3013,8 +3072,10 @@ textarea:focus-visible {
     font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .logout-btn:hover {
     background: rgba(231, 76, 60, 0.1);
+}
 }
 
 @media (max-width: 900px) {
@@ -3252,8 +3313,10 @@ textarea:focus-visible {
     border-radius: 8px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-action-button:hover {
     background: rgba(128, 128, 128, 0.1);
+}
 }
 
 @media (max-width: 600px) {
@@ -3490,9 +3553,11 @@ font-weight: 700;
 transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .messaging-new-button:hover {
 transform: translateY(-1px);
 opacity: 0.85;
+}
 }
 
 .conversation-list {
@@ -3515,8 +3580,10 @@ cursor: pointer;
 transition: background 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .conversation-item:hover {
 background: rgba(128, 128, 128, 0.09);
+}
 }
 
 .conversation-item.active {
@@ -3669,9 +3736,11 @@ font-weight: 750;
 transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .message-form button:hover:not(:disabled) {
 opacity: 0.85;
 transform: translateY(-1px);
+}
 }
 
 .message-form button:disabled,
@@ -3861,8 +3930,10 @@ animation: none;
     transition: background 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .notification-item:hover {
     background: rgba(128, 128, 128, 0.06);
+}
 }
 
 .notification-item.unread {
@@ -4024,9 +4095,11 @@ animation: none;
     border-radius: 8px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-delete-button:hover,
 .social-report-button:hover {
     background: rgba(128, 128, 128, 0.12);
+}
 }
 
 .social-comment {
@@ -4352,8 +4425,10 @@ animation: none;
     transition: transform 0.15s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-search-result:hover {
     transform: translateY(-1px);
+}
 }
 
 .profile-search-result-avatar {
@@ -4549,9 +4624,11 @@ animation: none;
     font-size: 18px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .header-icon-button:hover,
 .header-profile-button:hover {
     background: var(--input-bg, #f3f4f6);
+}
 }
 
 .header-profile-button {
@@ -4619,8 +4696,10 @@ animation: none;
     font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .header-logout-button:hover {
     opacity: 0.9;
+}
 }
 /* =========================================================
    PATRIODX BUSINESS WORKSPACE — SIDEBAR
@@ -4711,14 +4790,18 @@ animation: none;
     stroke-width: 1.9;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .sidebar-link:hover {
     background: var(--input-bg, #f3f4f6);
     border-color: var(--border-color, #e5e7eb);
     color: var(--text-color, #000000);
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 .sidebar-link:hover > span:first-child {
     color: #7c3aed;
+}
 }
 
 .sidebar-link.active {
@@ -4862,9 +4945,11 @@ animation: none;
         transform 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .sidebar-upgrade-card button:hover {
     background: #6d28d9;
     transform: translateY(-1px);
+}
 }
 
 /* Dark mode */
@@ -4874,10 +4959,12 @@ body.dark-mode .sidebar-link,
     color: var(--text-color, #e5e7eb);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .sidebar-link:hover,
 .dark-mode .sidebar-link:hover {
     background: rgba(255, 255, 255, 0.055);
     border-color: rgba(255, 255, 255, 0.08);
+}
 }
 
 body.dark-mode .sidebar-link.active,
@@ -5374,8 +5461,10 @@ body.dark-mode td {
     border-color: var(--dark-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode tr:hover {
     background: rgba(255, 255, 255, 0.04);
+}
 }
 
 
@@ -5412,12 +5501,14 @@ body.dark-mode .account-menu button {
     color: var(--dark-text-soft);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .dropdown a:hover,
 body.dark-mode .dropdown button:hover,
 body.dark-mode .account-menu a:hover,
 body.dark-mode .account-menu button:hover {
     background: #000000;
     color: #ffffff;
+}
 }
 
 
@@ -5565,8 +5656,10 @@ body.dark-mode a {
     color: #c4b5fd;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode a:hover {
     color: #bfdbfe;
+}
 }
 
 
@@ -6835,9 +6928,11 @@ min-height: 64px !important;
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .settings-tile:hover {
     background: rgba(124, 58, 237, 0.05);
     border-color: #7c3aed;
+}
 }
 
 .settings-tile > svg {
@@ -7104,8 +7199,10 @@ gap: 15px;
 
 /* Subtle interaction */
 
+@media (hover: hover) and (pointer: fine) {
 .social-story-item:hover .social-story-avatar {
 filter: brightness(0.96);
+}
 }
 
 .social-story-item:active {
@@ -7206,10 +7303,12 @@ border-radius: 8px;
     box-sizing: border-box;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-upload-button:hover,
 .social-create-option:hover {
     border-color: #7c3aed;
     background: rgba(124, 58, 237, 0.06);
+}
 }
 
 .social-upload-button svg,
@@ -7271,10 +7370,12 @@ body.dark-mode .social-create-option {
     color: #e2e8f0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .social-upload-button:hover,
 body.dark-mode .social-create-option:hover {
     background: #292044;
     border-color: #7c3aed;
+}
 }
 
 body.dark-mode .social-upload-button svg,
@@ -7439,8 +7540,10 @@ body.dark-mode #socialPostButton {
     border-radius: 8px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-header button:hover {
     background: #f3f4f6;
+}
 }
 
 .social-post-menu-header svg {
@@ -7464,8 +7567,10 @@ body.dark-mode #socialPostButton {
     font: inherit;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-inner > button:hover {
     background: #f3f4f6;
+}
 }
 
 .social-post-menu-inner > button svg {
@@ -7493,9 +7598,11 @@ body.dark-mode .social-post-menu-inner {
     color: #f8fafc;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .social-post-menu-header button:hover,
 body.dark-mode .social-post-menu-inner > button:hover {
     background: #000000;
+}
 }
 
 
@@ -7673,9 +7780,11 @@ body.dark-mode .social-post-menu-inner > button:hover {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-icon-button:hover {
     background: rgba(124, 58, 237, 0.08);
     color: #7c3aed;
+}
 }
 
 .social-post-icon-button svg {
@@ -7764,9 +7873,11 @@ body.dark-mode .social-post-menu-inner > button:hover {
     font-weight: 600;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-action-button:hover {
     background: rgba(124, 58, 237, 0.06);
     color: #7c3aed;
+}
 }
 
 .social-action-button svg {
@@ -7905,14 +8016,18 @@ body.dark-mode .password-modal-card {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .password-modal-close:hover {
     background: #f1f5f9;
     color: #000000;
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .password-modal-close:hover {
     background: #000000;
     color: #ffffff;
+}
 }
 
 .password-modal-icon {
@@ -8004,13 +8119,17 @@ body.dark-mode .password-input-wrapper input {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .password-toggle-button:hover {
     background: #f1f5f9;
     color: #7c3aed;
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .password-toggle-button:hover {
     background: #000000;
+}
 }
 
 .password-modal-message {
@@ -8129,14 +8248,18 @@ body.dark-mode .go-live-card {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .go-live-close:hover {
     background: #f1f5f9;
     color: #000000;
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .go-live-close:hover {
     background: #000000;
     color: #ffffff;
+}
 }
 
 .go-live-icon {
@@ -8291,9 +8414,11 @@ body.dark-mode .go-live-message.success {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-live-button:hover {
     transform: translateY(-2px);
     box-shadow: 0 10px 25px rgba(220, 38, 38, 0.12);
+}
 }
 
 .social-live-dot {
@@ -8422,9 +8547,11 @@ body.dark-mode .notifications-toolbar {
     transition: 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .notification-filter:hover {
     border-color: #7c3aed;
     color: #7c3aed;
+}
 }
 
 .notification-filter.active {
@@ -8463,9 +8590,11 @@ body.dark-mode .notification-filter.active {
     transition: 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .notification-item:hover {
     border-color: #bfdbfe;
     transform: translateY(-1px);
+}
 }
 
 .notification-item.unread {
@@ -8662,16 +8791,20 @@ body.dark-mode .global-search-results {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .global-search-result:hover {
     background: #f1f5f9;
+}
 }
 
 body.dark-mode .global-search-result {
     color: #f8fafc;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .global-search-result:hover {
     background: #000000;
+}
 }
 
 .global-search-result-avatar {
@@ -8812,8 +8945,10 @@ body.dark-mode .global-search-empty {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .mobile-action-item:hover {
     background: #f8fafc;
+}
 }
 
 .mobile-action-item-icon {
@@ -8878,8 +9013,10 @@ body.dark-mode .mobile-action-item {
     color: #f8fafc;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .mobile-action-item:hover {
     background: #000000;
+}
 }
 /* =========================================================
    PATRIODX IN-SITE TOAST
@@ -9111,9 +9248,11 @@ body.dark-mode .mobile-action-item-icon {
 }
 
 /* Instagram-style subtle hover */
+@media (hover: hover) and (pointer: fine) {
 .mobile-menu-button:hover,
 .header-search-button:hover {
     background: rgba(0, 0, 0, 0.06) !important;
+}
 }
 
 /* Icons */
@@ -9448,8 +9587,10 @@ body.dark-mode .mobile-bottom-nav {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .settings-danger-button:hover {
     background: rgba(220, 38, 38, 0.08);
+}
 }
 /* =========================================================
    FIX — BUSINESS SUBSCRIPTION TEXT
@@ -9537,8 +9678,10 @@ body.dark-mode .mobile-bottom-nav {
     transition: 0.2s ease !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .verification-plan-option:hover {
     border-color: #7c3aed !important;
+}
 }
 
 .verification-plan-option.selected {
@@ -9717,8 +9860,10 @@ body.dark-mode .verification-plan-option.selected {
     flex-shrink: 0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .messaging-modal-close:hover {
     background: #e2e8f0;
+}
 }
 
 .messaging-modal-description {
@@ -9786,10 +9931,12 @@ body.dark-mode .verification-plan-option.selected {
         transform 0.15s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .conversation-user-item:hover {
     background: #f1f5f9;
 
     transform: translateX(2px);
+}
 }
 
 .conversation-user-avatar {
@@ -9846,8 +9993,10 @@ body.dark-mode .messaging-modal-close {
     color: #cbd5e1;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .messaging-modal-close:hover {
     background: #374151;
+}
 }
 
 body.dark-mode .messaging-user-search {
@@ -9856,8 +10005,10 @@ body.dark-mode .messaging-user-search {
     color: #f8fafc;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .conversation-user-item:hover {
     background: #000000;
+}
 }
 
 body.dark-mode .conversation-user-info strong {
@@ -9919,8 +10070,10 @@ body.dark-mode .conversation-user-info span {
         transform 0.15s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .conversation-item:hover {
     background: #f1f5f9;
+}
 }
 
 .conversation-item.active {
@@ -9975,8 +10128,10 @@ body.dark-mode .conversation-user-info span {
 
 /* DARK MODE */
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .conversation-item:hover {
     background: #000000;
+}
 }
 
 body.dark-mode .conversation-item.active {
@@ -10021,8 +10176,10 @@ body.dark-mode .conversation-info span {
     color: #6b7280;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-stat-button:hover span {
     color: #7c3aed;
+}
 }
 
 .profile-follow-list {
@@ -10053,8 +10210,10 @@ body.dark-mode .conversation-info span {
         transform 0.15s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-follow-list-item:hover {
     background: #f3f4f6;
+}
 }
 
 .profile-follow-list-item:active {
@@ -10116,8 +10275,10 @@ body.dark-mode .profile-follow-list {
     border-top-color: #374151;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .profile-follow-list-item:hover {
     background: #000000;
+}
 }
 
 body.dark-mode .profile-follow-list-avatar {
@@ -10130,8 +10291,10 @@ body.dark-mode .profile-stat-button span {
     color: #9ca3af;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .profile-stat-button:hover span {
     color: #a78bfa;
+}
 }
 
 /* Mobile */
@@ -10230,8 +10393,10 @@ body.dark-mode .profile-stat-button:hover span {
     z-index: 3;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .story-viewer-close:hover {
     background: rgba(255, 255, 255, 0.22);
+}
 }
 
 /* User information */
@@ -10354,8 +10519,10 @@ body.dark-mode .profile-stat-button:hover span {
     z-index: 3;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .story-viewer-nav:hover {
     background: rgba(255, 255, 255, 0.22);
+}
 }
 
 .story-viewer-previous {
@@ -10514,8 +10681,10 @@ body.dark-mode .profile-stat-button:hover span {
 }
 
 /* Subtle interaction */
+@media (hover: hover) and (pointer: fine) {
 .social-action-button:hover {
     background: rgba(128, 128, 128, 0.09);
+}
 }
 
 .social-action-button:active {
@@ -10665,8 +10834,10 @@ font-weight: 650;
 transition: transform 0.18s ease, opacity 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-edit-button:hover {
 opacity: 0.9;
+}
 }
 
 .profile-edit-button:active {
@@ -10718,10 +10889,12 @@ background 0.18s ease,
 border-color 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-search-result:hover {
 transform: none;
 background: rgba(128, 128, 128, 0.06);
 border-color: var(--border-color, rgba(128, 128, 128, 0.15));
+}
 }
 
 /* Profile posts section */
@@ -11029,8 +11202,10 @@ color: #ffffff;
 cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-post-viewer-close:hover {
 background: rgba(255, 255, 255, 0.12);
+}
 }
 
 .profile-post-viewer-close svg {
@@ -11152,8 +11327,10 @@ padding: 0;
     transition: transform 0.15s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-post-viewer-action-button:hover {
     transform: scale(1.08);
+}
 }
 
 .profile-post-viewer-action-button svg {
@@ -11359,10 +11536,12 @@ font-size: 12px;
 cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-comment-actions button:hover,
 .profile-comment-reply-form button:hover,
 .profile-comment-edit-form button:hover {
 background: rgba(128, 128, 128, 0.12);
+}
 }
 
 .social-comment-actions button:disabled,
@@ -11642,9 +11821,11 @@ opacity: 1 !important;
 visibility: visible !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-message-actions button[data-delete-message]:hover {
 background-color: #dc2626 !important;
 color: #ffffff !important;
+}
 }
 
 /* Keep the Delete button visible when message actions are open */
@@ -11722,8 +11903,10 @@ border: 1px solid rgba(128, 128, 128, 0.16);
 box-shadow: 0 4px 18px rgba(0, 0, 0, 0.035);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .chart-card:hover {
 border-color: rgba(99, 102, 241, 0.32);
+}
 }
 
 /* More polished buttons */
@@ -11814,8 +11997,10 @@ box-shadow: var(--px-shadow);
 overflow: hidden;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .chart-card:hover {
 border-color: rgba(99, 102, 241, 0.35);
+}
 }
 
 /* 4. Consistent headings */
@@ -11890,9 +12075,11 @@ border-color: rgba(148, 163, 184, 0.17);
 box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .chart-card:hover,
 .dark-mode .chart-card:hover {
 border-color: rgba(129, 140, 248, 0.45);
+}
 }
 
 body.dark-mode input:focus,
@@ -12002,11 +12189,13 @@ border-color 180ms ease,
 box-shadow 180ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #home .quick-action:hover,
 #home .quick-action-card:hover {
 transform: translateY(-3px);
 border-color: rgba(99, 102, 241, 0.45);
 box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+}
 }
 
 /* Statistics grid */
@@ -12133,12 +12322,14 @@ box-shadow 180ms ease,
 border-color 180ms ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #home .stat-card:hover,
 #home .stat-card-small:hover,
 #home .dashboard-stat:hover {
 transform: translateY(-3px);
 box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
 border-color: rgba(99, 102, 241, 0.4);
+}
 }
 
 #home .stat-card h2,
@@ -12347,8 +12538,10 @@ transition: none;
 }
 
 /* Hover */
+@media (hover: hover) and (pointer: fine) {
 #patriodxSidebar a:hover {
     background: rgba(59, 130, 246, 0.09);
+}
 }
 
 /* Sidebar icons */
@@ -12375,8 +12568,10 @@ body.dark-mode #patriodxSidebar.patriodx-sidebar {
     border-right-color: rgba(255, 255, 255, 0.09);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #patriodxSidebar a:hover {
     background: rgba(167, 139, 250, 0.14);
+}
 }
 
 /* Mobile */
@@ -12405,11 +12600,13 @@ body.dark-mode #patriodxSidebar a:hover {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #products .product-card:hover,
 #products .product-item:hover,
 #products .card:hover {
     transform: translateY(-3px);
     box-shadow: 0 12px 26px rgba(15, 23, 42, 0.09);
+}
 }
 
 #products .product-card h3,
@@ -12426,8 +12623,10 @@ body.dark-mode #patriodxSidebar a:hover {
     transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #products button:hover {
     transform: translateY(-1px);
+}
 }
 
 /* Dark mode */
@@ -12466,12 +12665,14 @@ button,
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 button:hover,
 .btn:hover,
 .button:hover,
 .primary-button:hover,
 .secondary-button:hover {
     transform: translateY(-1px);
+}
 }
 
 button:active,
@@ -12633,8 +12834,10 @@ body.dark-mode #patriodxSidebar a {
     color: #e5e7eb;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #patriodxSidebar a:hover {
     background: rgba(167, 139, 250, 0.14);
+}
 }
 
 body.dark-mode #products .product-card,
@@ -13552,9 +13755,11 @@ transition: outline-color 0.3s ease;
         box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .discover-person-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+}
 }
 
 .discover-person-profile {
@@ -13650,8 +13855,10 @@ transition: outline-color 0.3s ease;
     height: 16px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .discover-person-follow:hover {
     opacity: 0.88;
+}
 }
 
 .discover-person-follow:disabled {
@@ -13795,8 +14002,10 @@ transition: outline-color 0.3s ease;
     transition: transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .home-feed-post .social-post-avatar:hover {
     transform: scale(1.05);
+}
 }
 
 .home-feed-post .social-post-avatar img {
@@ -13819,8 +14028,10 @@ transition: outline-color 0.3s ease;
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .home-feed-post .social-post-author:hover {
     color: #7c3aed;
+}
 }
 
 .home-feed-post .social-post-date {
@@ -13837,8 +14048,10 @@ body.dark-mode .home-feed-post .social-post-author {
     color: var(--text-color, #f1f5f9);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .home-feed-post .social-post-author:hover {
     color: #c4b5fd;
+}
 }
 /* =========================================================
    PATRIODX — BUSINESS EXPERIENCE REDESIGN
@@ -13952,6 +14165,7 @@ body.dark-mode .home-feed-post .social-post-author:hover {
         box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #products .section-heading > button:hover,
 #customers .section-heading > button:hover,
 #sales .section-heading > button:hover,
@@ -13959,6 +14173,7 @@ body.dark-mode .home-feed-post .social-post-author:hover {
     background: var(--business-accent-dark);
     box-shadow: 0 7px 18px rgba(124, 58, 237, 0.18);
     transform: translateY(-1px);
+}
 }
 
 /* DASHBOARD HERO */
@@ -14052,10 +14267,12 @@ body.dark-mode .home-feed-post .social-post-author:hover {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #dashboard .quick-action:hover {
     border-color: #c4b5fd;
     box-shadow: 0 9px 24px rgba(15, 23, 42, 0.06);
     transform: translateY(-2px);
+}
 }
 
 #dashboard .quick-action-icon {
@@ -14115,10 +14332,12 @@ body.dark-mode .home-feed-post .social-post-author:hover {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .stats-grid .stat-card:hover {
     border-color: #bfdbfe;
     box-shadow: 0 12px 26px rgba(15, 23, 42, 0.055);
     transform: translateY(-2px);
+}
 }
 
 .stats-grid .stat-card p {
@@ -14280,11 +14499,13 @@ body.dark-mode .home-feed-post .social-post-author:hover {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #products .item-card:hover,
 #customers .item-card:hover {
     border-color: #bfdbfe;
     box-shadow: 0 12px 25px rgba(15, 23, 42, 0.06);
     transform: translateY(-3px);
+}
 }
 
 #products .item-card h3,
@@ -14333,11 +14554,13 @@ body.dark-mode .home-feed-post .social-post-author:hover {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #products .item-card .card-actions button:hover,
 #customers .item-card .card-actions button:hover {
     border-color: #c4b5fd;
     background: #f5f3ff;
     color: var(--business-accent-dark);
+}
 }
 
 #products .item-card .card-actions button.danger-btn,
@@ -14369,9 +14592,11 @@ body.dark-mode .home-feed-post .social-post-author:hover {
         box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #sales .sale-card:hover {
     border-color: #bfdbfe;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.045);
+}
 }
 
 #sales .sale-card h3 {
@@ -14422,9 +14647,11 @@ body.dark-mode .home-feed-post .social-post-author:hover {
         box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #invoices .invoice-card:hover {
     border-color: #bfdbfe;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.045);
+}
 }
 
 #invoices .invoice-card h3 {
@@ -14484,9 +14711,11 @@ body.dark-mode .home-feed-post .social-post-author:hover {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #analytics .analytics-card:hover {
     border-color: #bfdbfe;
     transform: translateY(-2px);
+}
 }
 
 #analytics .analytics-card p {
@@ -14591,8 +14820,10 @@ body.dark-mode .home-feed-post .social-post-author:hover {
     transition: height 0.25s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #analytics .chart-bar:hover {
     background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+}
 }
 
 /* EMPTY STATES */
@@ -14909,10 +15140,12 @@ body.dark-mode .activity-item {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #products .business-product-card:hover {
     transform: translateY(-2px);
     border-color: #b8c9e2;
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
 }
 
 #products .business-product-top {
@@ -15062,8 +15295,10 @@ body.dark-mode #products .business-product-card {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #products .business-product-card:hover {
     border-color: #526783;
+}
 }
 
 body.dark-mode #products .business-product-icon {
@@ -15117,10 +15352,12 @@ body.dark-mode #products .business-product-metrics {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #customers .business-customer-card:hover {
     transform: translateY(-2px);
     border-color: #b8c9e2;
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
 }
 
 #customers .business-customer-top {
@@ -15276,8 +15513,10 @@ body.dark-mode #customers .business-customer-card {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #customers .business-customer-card:hover {
     border-color: #526783;
+}
 }
 
 body.dark-mode #customers .business-customer-avatar,
@@ -15334,9 +15573,11 @@ body.dark-mode #customers .business-customer-footer {
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #sales .business-sale-card:hover {
     border-color: #b8c9e2;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
 }
 
 #sales .business-sale-product {
@@ -15475,8 +15716,10 @@ body.dark-mode #sales .business-sale-card {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #sales .business-sale-card:hover {
     border-color: #526783;
+}
 }
 
 body.dark-mode #sales .business-sale-product-icon,
@@ -15555,9 +15798,11 @@ body.dark-mode #sales .business-sale-total > span {
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #invoices .business-invoice-card:hover {
     border-color: #b8c9e2;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
 }
 
 #invoices .business-invoice-main {
@@ -15753,8 +15998,10 @@ body.dark-mode #invoices .business-invoice-card {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #invoices .business-invoice-card:hover {
     border-color: #526783;
+}
 }
 
 body.dark-mode #invoices .business-invoice-icon,
@@ -16002,10 +16249,12 @@ body.dark-mode #invoices .business-invoice-actions .business-invoice-toggle {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #dashboard .quick-action:hover {
     transform: translateY(-2px);
     border-color: #b8c9e2;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
 }
 
 #dashboard .quick-action-icon {
@@ -16048,8 +16297,10 @@ body.dark-mode #invoices .business-invoice-actions .business-invoice-toggle {
     transition: transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #dashboard .quick-action:hover .quick-action-arrow {
     transform: translateX(3px);
+}
 }
 
 /* Business metrics */
@@ -16077,10 +16328,12 @@ body.dark-mode #invoices .business-invoice-actions .business-invoice-toggle {
         transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .stats-grid .stat-card:hover {
     transform: translateY(-2px);
     border-color: #b8c9e2;
     box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
 }
 
 .stats-grid .stat-icon {
@@ -16187,9 +16440,11 @@ body.dark-mode .recent-activity {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #dashboard .quick-action:hover,
 body.dark-mode .stats-grid .stat-card:hover {
     border-color: #526783;
+}
 }
 
 body.dark-mode #dashboard .quick-action-icon,
@@ -16331,9 +16586,11 @@ cursor: pointer;
 transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .business-inventory-stat:hover {
 transform: translateY(-3px);
 box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
 }
 
 .business-inventory-stat:focus-visible {
@@ -16552,8 +16809,10 @@ font-weight: 650;
 cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .business-inventory-alert-action:hover {
 background: #f5f3ff;
+}
 }
 
 .business-inventory-alert-empty {
@@ -16592,8 +16851,10 @@ body.dark-mode .business-inventory-alert-symbol.critical {
 background: #4a2028;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .business-inventory-alert-action:hover {
 background: #35205c;
+}
 }
 
 @media (max-width: 650px) {
@@ -16982,9 +17243,11 @@ body.dark-mode .business-analytics-toolbar select {
     transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .business-activity-item:hover {
     border-color: #c4b5fd;
     transform: translateY(-1px);
+}
 }
 
 .business-activity-icon {
@@ -17544,10 +17807,15 @@ left: 0 !important;
     background: transparent;
 }
 
-#patriodxSidebar .sidebar-link:hover,
 #patriodxSidebar .sidebar-link.active {
     background: #f5f3ff !important;
     color: #6d28d9 !important;
+}
+@media (hover: hover) and (pointer: fine) {
+#patriodxSidebar .sidebar-link:hover {
+    background: #f5f3ff !important;
+    color: #6d28d9 !important;
+}
 }
 
 /* Backdrop covers the page but stays below the sidebar */
@@ -17599,9 +17867,11 @@ transition: none !important;
     opacity: 1 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-actions button[aria-label="Delete post"]:hover {
     background: rgba(239, 68, 68, 0.12) !important;
     color: #dc2626 !important;
+}
 }
 /* PATRIODX: Permanently display the Delete Post button */
 .social-post-menu-actions {
@@ -17642,9 +17912,11 @@ visibility: visible !important;
 flex-shrink: 0 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-actions button[aria-label="Delete post"]:hover {
 background: #fecaca !important;
 color: #b91c1c !important;
+}
 }
 /* =========================================================
    PATRIODX THREE-DOT SOCIAL POST MENU
@@ -17678,12 +17950,19 @@ color: #b91c1c !important;
     cursor: pointer;
 }
 
-.social-post-menu-toggle:hover,
 .social-post-menu-toggle[aria-expanded="true"] {
     background: #f1f5f9 !important;
     color: #000000 !important;
     transform: none !important;
     box-shadow: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+.social-post-menu-toggle:hover {
+    background: #f1f5f9 !important;
+    color: #000000 !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
 }
 
 .social-post-menu-toggle svg {
@@ -17749,11 +18028,13 @@ color: #b91c1c !important;
     transform: none !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-item:hover {
     background: #f1f5f9 !important;
     color: #000000 !important;
     box-shadow: none !important;
     transform: none !important;
+}
 }
 
 .social-post-menu-item svg {
@@ -17781,9 +18062,11 @@ color: #b91c1c !important;
     color: #dc2626 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-item.social-post-delete-item:hover {
     background: #fef2f2 !important;
     color: #b91c1c !important;
+}
 }
 
 @media (max-width: 600px) {
@@ -17837,10 +18120,15 @@ color: #b91c1c !important;
     flex-shrink: 0 !important;
 }
 
-.social-post-menu-toggle:hover,
 .social-post-menu-toggle[aria-expanded="true"] {
     background: #f1f5f9 !important;
     color: #000000 !important;
+}
+@media (hover: hover) and (pointer: fine) {
+.social-post-menu-toggle:hover {
+    background: #f1f5f9 !important;
+    color: #000000 !important;
+}
 }
 
 .social-post-menu-toggle svg {
@@ -17918,9 +18206,11 @@ color: #b91c1c !important;
     cursor: pointer !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-item:hover {
     background: #f1f5f9 !important;
     color: #000000 !important;
+}
 }
 
 .social-post-menu-item svg {
@@ -17950,9 +18240,11 @@ color: #b91c1c !important;
     color: #dc2626 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-menu-item.social-post-delete-item:hover {
     background: #fef2f2 !important;
     color: #b91c1c !important;
+}
 }
 
 /* Keep the menu above nearby feed content */
@@ -18238,9 +18530,11 @@ color: #f1f5f9 !important;
 border-color: transparent !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .social-post-dropdown .social-post-menu-item:hover {
 background: #334155 !important;
 color: #ffffff !important;
+}
 }
 
 body.dark-mode .social-post-dropdown .social-post-menu-item i,
@@ -18974,11 +19268,13 @@ html.dark .messaging-people-search:focus-within {
     transform: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .conversation-user-item:hover {
     background: var(--input-bg, #f1f5f9);
     border-color: var(--primary-color, #7c3aed);
     box-shadow: none;
     transform: none;
+}
 }
 
 .conversation-user-avatar {
@@ -19051,9 +19347,11 @@ body.dark-mode .conversation-user-item {
     border-color: var(--border-color, #374151);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .conversation-user-item:hover {
     background: var(--input-bg, #000000);
     border-color: #a78bfa;
+}
 }
 
 body.dark-mode .conversation-user-avatar {
@@ -19095,11 +19393,13 @@ body.dark-mode .conversation-user-info span {
     transition: background .2s, border-color .2s;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #newConversationModal .conversation-user-item:hover {
     background: var(--input-bg, #f1f5f9);
     border-color: var(--primary-color, #7c3aed);
     box-shadow: none;
     transform: none;
+}
 }
 
 #newConversationModal .conversation-user-item:disabled {
@@ -19163,11 +19463,13 @@ html[data-theme="dark"] #newConversationModal .conversation-user-item {
     border-color: var(--border-color, #374151);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #newConversationModal .conversation-user-item:hover,
 body.dark-theme #newConversationModal .conversation-user-item:hover,
 html[data-theme="dark"] #newConversationModal .conversation-user-item:hover {
     background: var(--input-bg, #000000);
     border-color: #a78bfa;
+}
 }
 
 body.dark-mode #newConversationModal .conversation-user-info span,
@@ -19237,9 +19539,11 @@ html[data-theme="dark"] #newConversationModal .conversation-user-info span {
     border-color: var(--msg-border);
 }
 
+@media (hover: hover) and (pointer: fine) {
 #messaging .conversation-user-item:hover,
 #messaging .conversation-item:hover {
     background: var(--msg-input);
+}
 }
 
 #messaging .conversation-user-info span,
@@ -19285,8 +19589,10 @@ html[data-theme="dark"] #newConversationModal .conversation-user-info span {
     transition: background .2s ease, transform .2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #publicProfileMessageButton:hover {
     background: #6d28d9;
+}
 }
 
 #publicProfileMessageButton:disabled {
@@ -19710,9 +20016,11 @@ html[data-theme="dark"] #messaging {
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-posts .social-post-card:hover,
 .public-profile-posts .social-post-card:hover {
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+}
 }
 
 .profile-posts .social-post-header,
@@ -19775,11 +20083,13 @@ html[data-theme="dark"] #messaging {
     transform: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-posts .social-post-actions button:hover,
 .public-profile-posts .social-post-actions button:hover {
     background: #f3f4f6;
     box-shadow: none;
     transform: none;
+}
 }
 
 body.dark-mode .profile-posts .social-post-card,
@@ -19795,9 +20105,11 @@ body.dark-mode .public-profile-posts .social-post-content {
     color: #f3f4f6;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .profile-posts .social-post-actions button:hover,
 body.dark-mode .public-profile-posts .social-post-actions button:hover {
     background: #292929;
+}
 }
 
 @media (max-width: 700px) {
@@ -20007,8 +20319,10 @@ font-size: 12px;
 font-weight: 750;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .home-marketplace-open:hover {
 filter: brightness(.94);
+}
 }
 
 @media (max-width: 600px) {
@@ -20051,11 +20365,13 @@ border-radius: 14px;
     transform: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .home-marketplace-seller-link:hover {
     background: transparent;
     text-decoration: underline;
     box-shadow: none;
     transform: none;
+}
 }
 /* PATRIODX — Clear, accessible New Conversation close button */
 
@@ -20092,6 +20408,7 @@ border-radius: 14px;
     stroke-width: 2.5 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #newConversationModal .messaging-modal-close:hover {
     background: #ede9fe !important;
     border-color: #7c3aed !important;
@@ -20100,6 +20417,7 @@ border-radius: 14px;
     transform: none !important;
     box-shadow: none !important;
 }
+}
 
 body.dark-mode #newConversationModal .messaging-modal-close {
     background: #263449 !important;
@@ -20107,10 +20425,12 @@ body.dark-mode #newConversationModal .messaging-modal-close {
     border-color: #64748b !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #newConversationModal .messaging-modal-close:hover {
     background: #6d28d9 !important;
     border-color: #a78bfa !important;
     color: #ffffff !important;
+}
 }
 /* PATRIODX — Custom verification identity */
 
@@ -20734,11 +21054,16 @@ body.dark-mode .patriodx-verification-badge .patriodx-badge-symbol {
         color: #cbd5e1 !important;
     }
 
-    body.dark-mode #patriodxSidebar .sidebar-link:hover,
     body.dark-mode #patriodxSidebar .sidebar-link.active {
         background: #3b1c70 !important;
         color: #ffffff !important;
     }
+@media (hover: hover) and (pointer: fine) {
+body.dark-mode #patriodxSidebar .sidebar-link:hover {
+        background: #3b1c70 !important;
+        color: #ffffff !important;
+    }
+}
 
     body.dark-mode #patriodxSidebar h1,
     body.dark-mode #patriodxSidebar h2,
@@ -21430,10 +21755,12 @@ body.dark-mode .mobile-sheet-close svg {
     transform: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #publicProfileCard .public-profile-menu button:hover {
     background: var(--input-bg, #f1f5f9);
     box-shadow: none;
     transform: none;
+}
 }
 
 #publicProfileCard .public-profile-menu button svg {
@@ -21748,10 +22075,12 @@ body.dark-mode .global-search-panel-inner {
     font-weight: 700;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .blocked-user-unblock:hover {
     background: #fee2e2;
     color: #b91c1c;
     border-color: #fecaca;
+}
 }
 
 .blocked-users-loading,
@@ -22334,8 +22663,10 @@ body.dark-mode #messaging .conversation-item.unread .conversation-preview {
     white-space: nowrap !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .public-profile-post-actions .social-action-button:hover {
     background: var(--hover-bg, rgba(128, 128, 128, 0.10)) !important;
+}
 }
 
 .public-profile-post-actions .social-action-button.liked {
@@ -23533,9 +23864,11 @@ body.dark-mode .profile-post-viewer-dialog {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-comment-reply-username:hover {
     text-decoration: underline;
     opacity: 1;
+}
 }
 /* =========================================
    PATRIODX SHARED COMMENTS — DESKTOP
@@ -23864,8 +24197,10 @@ body.dark-mode .profile-post-viewer-dialog {
     transition: background-color 0.16s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #socialFeed .social-post-card:hover {
     background: rgba(128, 128, 128, 0.045) !important;
+}
 }
 
 #socialFeed .social-post-header {
@@ -23976,8 +24311,10 @@ body.dark-mode .profile-post-viewer-dialog {
     font-weight: 400 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #socialFeed .social-post-actions-bar .social-action-button:hover {
     background: rgba(128, 128, 128, 0.09) !important;
+}
 }
 
 #socialFeed .social-post-actions-bar .social-action-button svg {
@@ -24679,11 +25016,13 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tabs {
     height: 18px !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #socialFeed .social-post-actions-bar .social-action-button:hover,
 .profile-posts .social-post-actions-bar .social-action-button:hover,
 .public-profile-posts .social-post-actions-bar .social-action-button:hover {
     background: rgba(128, 128, 128, 0.09) !important;
     border-radius: 8px !important;
+}
 }
 
 @media (max-width: 600px) {
@@ -25166,22 +25505,31 @@ body #messaging .message-row.theirs .message-bubble.theirs {
     opacity: 1 !important;
 }
 /* Like */
-#profilePostViewer #profilePostViewerLike:hover,
 #profilePostViewer #profilePostViewerLike.liked {
     color: #f91880 !important;
     background: rgba(249, 24, 128, 0.10) !important;
 }
+@media (hover: hover) and (pointer: fine) {
+#profilePostViewer #profilePostViewerLike:hover {
+    color: #f91880 !important;
+    background: rgba(249, 24, 128, 0.10) !important;
+}
+}
 
 /* Comment */
+@media (hover: hover) and (pointer: fine) {
 #profilePostViewer #profilePostViewerCommentFocus:hover {
     color: #8b5cf6 !important;
     background: rgba(124, 58, 237, 0.10) !important;
 }
+}
 
 /* Share */
+@media (hover: hover) and (pointer: fine) {
 #profilePostViewer #profilePostViewerShare:hover {
     color: #00a67a !important;
     background: rgba(0, 166, 122, 0.10) !important;
+}
 }
 
 /* Light theme */
@@ -25198,17 +25546,25 @@ body.dark-mode #profilePostViewer .profile-post-viewer-action-button {
     color: #8b98a5 !important;
 }
 
-body.dark-mode #profilePostViewer #profilePostViewerLike:hover,
 body.dark-mode #profilePostViewer #profilePostViewerLike.liked {
     color: #f91880 !important;
 }
+@media (hover: hover) and (pointer: fine) {
+body.dark-mode #profilePostViewer #profilePostViewerLike:hover {
+    color: #f91880 !important;
+}
+}
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #profilePostViewer #profilePostViewerCommentFocus:hover {
     color: #8b5cf6 !important;
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #profilePostViewer #profilePostViewerShare:hover {
     color: #00ba7c !important;
+}
 }
 /* =========================================================
    PATRIODX — FULL-SCREEN MOBILE FEATURE MENU
@@ -25548,11 +25904,13 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab.is-active::after
     background: #a78bfa !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     background: #252525 !important;
     color: #ffffff !important;
     transform: none !important;
     box-shadow: none !important;
+}
 }
 /* =========================================================
    PATRIODX — OWN PROFILE DESIGN + OPTIONS MENU
@@ -25666,9 +26024,11 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #ownProfileContent #editProfileButton:hover {
     border-color: #7c3aed;
     color: #7c3aed;
+}
 }
 
 #ownProfileContent .own-profile-more-button {
@@ -25686,9 +26046,11 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #ownProfileContent .own-profile-more-button:hover {
     border-color: #7c3aed;
     color: #7c3aed;
+}
 }
 
 #ownProfileContent .own-profile-header-actions svg {
@@ -25773,11 +26135,13 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #ownProfileMenu button:hover {
     background: var(--input-bg, #f1f5f9);
     color: #7c3aed;
     box-shadow: none;
     transform: none;
+}
 }
 
 #ownProfileMenu button svg {
@@ -26013,8 +26377,10 @@ body.dark-mode #publicProfilePostsContainer .public-profile-tab:hover {
     margin: 0;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .create-hub-option:hover {
     border-color: var(--primary-color, #6366f1);
+}
 }
 
 @media (max-width: 768px) {
@@ -26060,9 +26426,11 @@ body.dark-mode .create-hub-option {
     color: #f8fafc;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .create-hub-option:hover {
     background: #000000;
     border-color: #8b5cf6;
+}
 }
 
 body.dark-mode .create-hub-option > span {
@@ -26103,8 +26471,10 @@ body.dark-mode .create-hub-option > svg {
     stroke-width: 2.5;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .create-page-header button:hover {
     transform: scale(1.05);
+}
 }
 
 /* DARK MODE */
@@ -26285,10 +26655,12 @@ body.dark-mode .create-page-header button {
     border-radius: 50%;
 }
 
+@media (hover: hover) and (pointer: fine) {
 #profileEditorBack:hover {
     background: var(--input-bg, #f1f5f9);
     box-shadow: none;
     transform: none;
+}
 }
 
 #profileEditor form {
@@ -26395,10 +26767,12 @@ body.dark-mode .create-page-header button {
     font-weight: 750;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-photo-edit-button:hover {
     background: #000000;
     transform: none;
     box-shadow: none;
+}
 }
 
 /* BANNER BUTTON */
@@ -26806,10 +27180,12 @@ body.dark-mode .profile-editor-cancel {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-follow-directory-back:hover {
     background: #f3f4f6;
     transform: none;
     box-shadow: none;
+}
 }
 
 .patriodx-follow-directory-back svg {
@@ -26837,11 +27213,13 @@ body.dark-mode .profile-editor-cancel {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-follow-directory-tabs button:hover {
     background: #f9fafb;
     color: #000000;
     transform: none;
     box-shadow: none;
+}
 }
 
 .patriodx-follow-directory-tabs button.is-active {
@@ -26883,10 +27261,12 @@ body.dark-mode .profile-editor-cancel {
     box-shadow: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-follow-directory-row:hover {
     background: #f9fafb;
     transform: none;
     box-shadow: none;
+}
 }
 
 .patriodx-follow-directory-avatar {
@@ -27002,10 +27382,12 @@ body.dark-mode .patriodx-follow-directory-user-info strong {
     color: #f8fafc;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .patriodx-follow-directory-back:hover,
 body.dark-mode .patriodx-follow-directory-tabs button:hover,
 body.dark-mode .patriodx-follow-directory-row:hover {
     background: #000000;
+}
 }
 
 body.dark-mode .patriodx-follow-directory-tabs button {
@@ -27348,11 +27730,13 @@ body.dark-mode #profilePostViewer #profilePostViewerRepost.is-reposted svg {
         opacity 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-follow-directory-follow:hover {
     background: rgba(124, 58, 237, 0.09);
     color: #7c3aed;
     transform: none;
     box-shadow: none;
+}
 }
 
 /* Following: purple check icon */
@@ -27406,9 +27790,11 @@ body.dark-mode
     stroke: #a78bfa;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .patriodx-follow-directory-follow:hover {
     background: rgba(167, 139, 250, 0.13);
     color: #c4b5fd;
+}
 }
 
 /* Mobile */
@@ -27476,14 +27862,18 @@ body.dark-mode .global-search-follow-button[data-following="true"] {
     color: #a78bfa;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .global-search-follow-button:hover {
     background: rgba(124, 58, 237, 0.09);
     color: #7c3aed;
 }
+}
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .global-search-follow-button:hover {
     background: rgba(167, 139, 250, 0.13);
     color: #c4b5fd;
+}
 }
 
 .global-search-follow-button:disabled {
@@ -28319,8 +28709,10 @@ body.patriodx-search-open {
     text-decoration: none;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-post-link a:hover {
     text-decoration: underline;
+}
 }
 
 body.dark-mode .social-post-link {
@@ -28346,8 +28738,10 @@ body.dark-mode .social-post-link {
     font-size: 16px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-website-link:hover {
     text-decoration: underline;
+}
 }
 
 /* PATRIODX — Create post link input */
@@ -28408,9 +28802,11 @@ body.dark-mode #ownProfileContent .own-profile-header-actions button {
     border-color: #374151 !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #ownProfileContent .own-profile-header-actions button:hover {
     background: #374151 !important;
     color: #ffffff !important;
+}
 }
 
 body.dark-mode #ownProfileContent > .profile-stats {
@@ -28442,9 +28838,11 @@ body.dark-mode #ownProfileMenu button {
     color: #f9fafb !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #ownProfileMenu button:hover {
     background: #000000 !important;
     color: #c4b5fd !important;
+}
 }
 /* =========================================================
    PATRIODX — POST VIEW COUNT
@@ -28560,8 +28958,10 @@ body.dark-mode #profilePostViewer .profile-post-viewer-views {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .story-viewer-person:hover {
     background: rgba(127,127,127,.1);
+}
 }
 
 .story-viewer-person-avatar {
@@ -28859,8 +29259,10 @@ body.dark-mode .patriodx-shared-story-open {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-story-share-recipient:hover {
     background: var(--hover-bg, #f1f5f9);
+}
 }
 
 .patriodx-story-share-recipient img,
@@ -28887,8 +29289,10 @@ body.dark-mode .patriodx-story-share-panel {
     color: #f1f5f9;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .patriodx-story-share-recipient:hover {
     background: #273449;
+}
 }
 /* PATRIODX — HIDE MOBILE NAV WHILE STORY VIEWER IS OPEN */
 @media (max-width: 768px) {
@@ -29127,8 +29531,10 @@ body.dark-mode .patriodx-story-share-recipient:hover {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-story-share-header .patriodx-story-share-back:hover {
     background: var(--hover-bg, #f1f5f9);
+}
 }
 
 .patriodx-story-share-search {
@@ -29171,8 +29577,10 @@ body.dark-mode .patriodx-story-share-recipient:hover {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-story-share-recipient:hover {
     background: var(--hover-bg, #f1f5f9) !important;
+}
 }
 
 .patriodx-story-share-recipient:disabled {
@@ -29235,8 +29643,10 @@ body.dark-mode .patriodx-story-share-search {
     background: #000000;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .patriodx-story-share-recipient:hover {
     background: #273449 !important;
+}
 }
 /* PATRIODX — Instagram-style comment layout */
 
@@ -29331,8 +29741,10 @@ body.dark-mode .patriodx-story-share-recipient:hover {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-comment-view-replies:hover {
     color: inherit;
+}
 }
 
 .social-comment-replies {
@@ -29495,8 +29907,10 @@ body.dark-mode .patriodx-story-share-recipient:hover {
     height: 19px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .own-profile-account-actions button:hover {
     background: var(--hover-bg, #f3f4f6);
+}
 }
 
 @media (max-width: 768px) {
@@ -29580,8 +29994,10 @@ body.dark-mode .own-profile-account-actions button {
     color: #E7E9EA;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .own-profile-account-actions button:hover {
     background: #202124;
+}
 }
 
 body.dark-mode .own-profile-account-row {
@@ -29590,10 +30006,12 @@ body.dark-mode .own-profile-account-row {
     color: #E7E9EA;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .own-profile-return:hover,
 body.dark-mode .own-profile-account-switcher:hover {
     background: #16181C;
     border-radius: 9px;
+}
 }
 /* PATRIODX — Consistent commenter avatar display */
 .social-comment-avatar {
@@ -29660,8 +30078,10 @@ body.dark-mode .own-profile-account-switcher:hover {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .profile-comment-reply-button:hover {
     color: var(--primary-color, #6366f1);
+}
 }
 
 .social-comment-view-replies {
@@ -29739,8 +30159,10 @@ body.dark-mode .own-profile-account-switcher:hover {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .social-repost-user:hover {
     text-decoration: underline;
+}
 }
 /* =========================================
    PATRIODX — OWN PROFILE POST FIT
@@ -29919,11 +30341,13 @@ body.dark-mode .own-profile-account-switcher:hover {
     transition: border-color .2s ease, background .2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-settings-category:hover {
     transform: none;
     box-shadow: 0 5px 18px rgba(15, 23, 42, .07);
     border-color: #8b5cf6;
     background: var(--card-bg, #fff);
+}
 }
 
 .patriodx-settings-category-icon {
@@ -30005,9 +30429,11 @@ body.dark-mode .own-profile-account-switcher:hover {
     font-size: 13px;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-settings-back:hover {
     transform: none;
     box-shadow: none;
+}
 }
 
 .patriodx-settings-page-description {
@@ -30037,9 +30463,11 @@ body.dark-mode .patriodx-settings-category {
     color: #f1f5f9;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .patriodx-settings-category:hover {
     background: #000000;
     border-color: #8b5cf6;
+}
 }
 
 body.dark-mode .patriodx-settings-back {
@@ -30521,8 +30949,10 @@ body.patriodx-reels-open .app-bottom-nav {
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-voice-button:hover:not(:disabled) {
     background: var(--hover-bg, #f3f4f6);
+}
 }
 
 .patriodx-voice-button:disabled {
@@ -31027,12 +31457,14 @@ body.dark-mode .patriodx-voice-time {
         color 0.2s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .chat-header-call-actions .chat-call-button:hover {
     background: var(--input-bg, #f1f5f9);
     border-color: #BF00FF;
     color: #BF00FF;
     transform: none;
     box-shadow: none;
+}
 }
 
 .chat-header-call-actions .chat-call-button svg {
@@ -31052,10 +31484,12 @@ body.dark-mode .chat-header-call-actions .chat-call-button {
     border-color: var(--border-color, #374151);
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .chat-header-call-actions .chat-call-button:hover {
     background: #000000;
     color: #BF00FF;
     border-color: #BF00FF;
+}
 }
 
 @media (max-width: 768px) {
@@ -31992,9 +32426,11 @@ body.dark-mode .patriodx-settings-category {
     outline: none !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode .patriodx-settings-category:hover {
     border-color: #2F3336 !important;
     box-shadow: none !important;
+}
 }
 
 /* Inner Settings wrappers must not draw a second card outline */
@@ -32036,10 +32472,15 @@ body.dark-mode #patriodxSidebar .sidebar-link {
 }
 
 /* Keep active/hover navigation styling without extra outlines */
-body.dark-mode #patriodxSidebar .sidebar-link:hover,
 body.dark-mode #patriodxSidebar .sidebar-link.active {
     border: 0 !important;
     box-shadow: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+body.dark-mode #patriodxSidebar .sidebar-link:hover {
+    border: 0 !important;
+    box-shadow: none !important;
+}
 }
 
 /* Preserve the menu close-button separator */
@@ -32258,9 +32699,11 @@ body.dark-mode #ownProfileContent #ownProfileMoreButton {
     background: transparent !important;
 }
 
+@media (hover: hover) and (pointer: fine) {
 body.dark-mode #ownProfileContent #ownProfileMoreButton:hover {
     border: 0 !important;
     background: #202327 !important;
+}
 }
 
 /* Profile tabs: remove container outlines, retain tab selection styling */
@@ -32514,8 +32957,17 @@ body.dark-mode #notifications .notification-item.unread {
 }
 
 .patriodx-settings-category,
+body.dark-mode .patriodx-settings-category {
+    border: 0 !important;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 14px 16px !important;
+    margin: 0 !important;
+}
+@media (hover: hover) and (pointer: fine) {
 .patriodx-settings-category:hover,
-body.dark-mode .patriodx-settings-category,
 body.dark-mode .patriodx-settings-category:hover {
     border: 0 !important;
     border-bottom: 1px solid rgba(128, 128, 128, 0.25) !important;
@@ -32524,6 +32976,7 @@ body.dark-mode .patriodx-settings-category:hover {
     background: transparent !important;
     padding: 14px 16px !important;
     margin: 0 !important;
+}
 }
 /* ===== COMMENTS: plain rows, one line between ===== */
 
@@ -32698,24 +33151,30 @@ html, body, button, a, [role="button"] {
 }
 
 body .social-comment-view-replies,
-body .social-comment-view-replies:hover,
 body .social-comment-view-replies:focus,
 body .social-comment-view-replies:focus-visible,
 body .social-comment-view-replies:active,
 body .social-comment-view-replies[aria-expanded="true"],
 body .social-comment-view-replies[aria-expanded="false"],
-body .social-comment-actions button:hover,
 body .social-comment-actions button:focus,
 body .social-comment-actions button:active,
-body .social-comment-author-name:hover,
 body .social-comment-author-name:focus,
 body .social-comment-author-name:active,
-body .profile-comment-like-button:hover,
 body .profile-comment-like-button:focus,
 body .profile-comment-like-button:active {
     background: transparent !important;
     box-shadow: none !important;
     outline: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+body .social-comment-view-replies:hover,
+body .social-comment-actions button:hover,
+body .social-comment-author-name:hover,
+body .profile-comment-like-button:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
 }
 
 /* "Replying to @name" was showing oversized */
@@ -33623,8 +34082,10 @@ body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type=
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-call-history-action:hover {
     background: var(--surface-hover, rgba(191, 0, 255, 0.07));
+}
 }
 
 .patriodx-call-history-action:focus-visible,
@@ -33694,8 +34155,10 @@ body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type=
     cursor: pointer;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-call-event-redial:hover {
     background: rgba(191, 0, 255, 0.22);
+}
 }
 /* PATRIODX: Full clickable call activity card */
 .patriodx-call-event-action {
@@ -33710,9 +34173,11 @@ body.dark-mode #profilePostViewer .profile-post-viewer-comment-form button[type=
         transform 0.18s ease;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .patriodx-call-event-action:hover {
     background: var(--surface-hover, rgba(191, 0, 255, 0.08));
     border-color: rgba(191, 0, 255, 0.45);
+}
 }
 
 .patriodx-call-event-action:active {
@@ -34396,3 +34861,477 @@ html body #patriodxSettingsLanding .patriodx-settings-search input[type="search"
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
 }
+/* =========================================================
+   v6: INSTAGRAM-STYLE MESSAGES (icons unchanged)
+========================================================= */
+
+#messaging {
+    --dm-text: #111111;
+    --dm-muted: #737373;
+    --dm-in: #efefef;
+    --dm-input: #efefef;
+    --dm-line: rgba(0, 0, 0, 0.1);
+    --dm-accent: #7c3aed;
+}
+
+body.dark-mode #messaging {
+    --dm-text: #ffffff;
+    --dm-muted: #a8a8a8;
+    --dm-in: #262626;
+    --dm-input: #1c1c1c;
+    --dm-line: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Conversation list ---------- */
+
+#messaging .conversations-card {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#messaging .messaging-card-header {
+    padding: 12px 16px 8px !important;
+    border: 0 !important;
+}
+
+#messaging .messaging-card-header h2,
+#messaging .messaging-card-header h3 {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+#messaging .messaging-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#messaging .messaging-calls-button,
+#messaging .messaging-new-button {
+    min-height: 0 !important;
+    height: 36px;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--dm-input) !important;
+    color: var(--dm-text) !important;
+    box-shadow: none !important;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#messaging .messaging-people-search {
+    margin: 4px 16px 10px !important;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--dm-input) !important;
+}
+
+html body #messaging .messaging-people-search input {
+    text-align: left;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text);
+    font-size: 16px;
+}
+
+#messaging .conversation-list {
+    gap: 0 !important;
+    padding: 0 !important;
+}
+
+#messaging .conversation-item {
+    display: grid !important;
+    grid-template-columns: 56px minmax(0, max-content) auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "avatar name    name    name   unread"
+        "avatar preview time    .      unread";
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    width: 100%;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 10px 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text) !important;
+    text-align: left;
+    transform: none !important;
+}
+
+#messaging .conversation-item.active {
+    background: rgba(128, 128, 128, 0.12) !important;
+}
+
+#messaging .conversation-avatar {
+    grid-area: avatar;
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    border-radius: 50% !important;
+    overflow: hidden;
+}
+
+#messaging .conversation-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#messaging .conversation-info { display: contents !important; }
+
+#messaging .conversation-info > strong {
+    grid-area: name;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--dm-text);
+}
+
+#messaging .conversation-username { display: none !important; }
+
+#messaging .conversation-preview {
+    grid-area: preview;
+    align-self: center;
+    line-height: 1.3;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--dm-muted) !important;
+}
+
+#messaging .conversation-time {
+    grid-area: time;
+    align-self: center;
+    line-height: 1.3;
+    font-size: 14px;
+    color: var(--dm-muted) !important;
+    white-space: nowrap;
+}
+
+#messaging .conversation-time::before { content: "· "; }
+
+html body #messaging .conversation-item .conversation-unread-indicator {
+    grid-area: unread;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    box-sizing: border-box;
+    min-width: 10px;
+    height: 10px;
+    margin: 0 !important;
+    padding: 0;
+    border-radius: 999px;
+    background: #7c3aed !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* with a number inside: a clear purple pill */
+html body #messaging .conversation-item .conversation-unread-indicator:not(:empty) {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+}
+
+#messaging .conversation-item.unread .conversation-info > strong,
+#messaging .conversation-item.unread .conversation-preview,
+#messaging .conversation-item.unread .conversation-time {
+    color: var(--dm-text) !important;
+    font-weight: 700;
+}
+
+/* ---------- Chat header ---------- */
+
+#messaging .chat-card {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#messaging .chat-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--dm-line) !important;
+    background: transparent !important;
+}
+
+#messaging .mobile-chat-back {
+    min-height: 0 !important;
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text) !important;
+}
+
+#messaging .chat-header-profile {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+#messaging .chat-header-avatar-wrap {
+    position: relative;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+}
+
+#messaging .chat-header-avatar-wrap img,
+#messaging .chat-header-avatar-wrap .conversation-avatar-fallback {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    object-fit: cover;
+}
+
+#messaging .chat-header-details h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+#messaging .chat-header-details p { display: none !important; }
+
+#messaging .chat-header-details small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--dm-muted);
+}
+
+#messaging .chat-header-call-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#messaging .chat-call-button {
+    display: grid;
+    place-items: center;
+    min-height: 0 !important;
+    width: 38px;
+    height: 38px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text) !important;
+}
+
+/* ---------- Messages ---------- */
+
+#messaging .message-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 14px 12px !important;
+    background: transparent !important;
+}
+
+#messaging .message-row {
+    display: flex !important;
+    flex-direction: column;
+    margin: 0 !important;
+}
+
+#messaging .message-row.mine { align-items: flex-end; }
+#messaging .message-row.theirs { align-items: flex-start; }
+
+#messaging .message-bubble {
+    position: relative;
+    max-width: 75%;
+    padding: 9px 14px !important;
+    border: 0 !important;
+    border-radius: 22px !important;
+    box-shadow: none !important;
+    font-size: 15px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+#messaging .message-bubble.theirs {
+    background: var(--dm-in) !important;
+    color: var(--dm-text) !important;
+}
+
+#messaging .message-bubble.mine {
+    background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%) !important;
+    color: #ffffff !important;
+}
+
+#messaging .message-time {
+    display: block;
+    margin-top: 3px;
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.6;
+    text-align: right;
+}
+
+#messaging .message-bubble.theirs .message-time { text-align: left; }
+
+#messaging .patriodx-reactions {
+    position: relative;
+    z-index: 1;
+    margin-top: -8px;
+    padding: 0 8px;
+}
+
+#messaging .patriodx-reactions button,
+#messaging .patriodx-reactions .patriodx-reaction {
+    min-height: 0 !important;
+    padding: 1px 7px !important;
+    border: 2px solid #000 !important;
+    border-radius: 999px !important;
+    background: var(--dm-in) !important;
+    color: var(--dm-text) !important;
+    font-size: 12px !important;
+    font-weight: 600;
+    box-shadow: none !important;
+}
+
+body:not(.dark-mode) #messaging .patriodx-reactions button,
+body:not(.dark-mode) #messaging .patriodx-reactions .patriodx-reaction {
+    border-color: #ffffff !important;
+}
+
+/* Reactions and delete only appear after you tap a message */
+#messaging .patriodx-message-actions { display: none !important; }
+
+#messaging .message-row.actions-open .patriodx-message-actions {
+    display: flex !important;
+    align-items: center;
+    gap: 2px;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--dm-input);
+}
+
+#messaging .patriodx-message-action {
+    min-height: 0 !important;
+    padding: 2px 6px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text) !important;
+    font-size: 20px !important;
+    line-height: 1;
+}
+
+#messaging .patriodx-message-action.danger-btn {
+    font-size: 13px !important;
+    font-weight: 700;
+    color: #ff3040 !important;
+}
+
+#messaging .message-seen-status {
+    margin: 2px 4px 0;
+    font-size: 11px;
+    color: var(--dm-muted);
+}
+
+/* ---------- Composer: one rounded pill ---------- */
+
+#messaging .message-form {
+    display: flex !important;
+    align-items: center;
+    gap: 4px;
+    margin: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 4px 6px 4px 8px !important;
+    border: 1px solid var(--dm-line) !important;
+    border-radius: 26px !important;
+    background: var(--dm-input) !important;
+}
+
+html body #messaging #messageInput {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    min-height: 0 !important;
+    padding: 0 6px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text);
+    font-size: 16px;
+}
+
+#messaging #patriodxAttachButton,
+#messaging .patriodx-voice-button {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    min-height: 0 !important;
+    width: 38px;
+    height: 38px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text) !important;
+}
+
+#messaging #messageSendButton {
+    flex: 0 0 auto;
+    min-height: 0 !important;
+    height: 38px;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #a78bfa !important;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+#messaging #messageSendButton:disabled { opacity: 0.4; }
+
+/* ===== v6: no purple flash on tap, anywhere ===== */
+html,
+body,
+button,
+a,
+[role="button"],
+input,
+select,
+textarea,
+label {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:active { opacity: 0.7; }

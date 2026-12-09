@@ -15514,6 +15514,11 @@ const messagingPeopleSearch =
 
 if (messagingPeopleSearch) {
     messagingPeopleSearch.addEventListener("input", function () {
+        // Only react to real typing. Browser autofill also fires "input"
+        // on this field, even while the Messages page is hidden.
+        if (document.activeElement !== this) return;
+        if (!this.offsetParent) return;
+
         const query = this.value.trim();
 
         if (!newConversationModal) return;
