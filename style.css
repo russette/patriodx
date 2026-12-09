@@ -35335,3 +35335,169 @@ label {
 }
 
 button:active { opacity: 0.7; }
+/* =========================================================
+   v7: SMOOTH NOTIFICATIONS + SETTINGS (no border lines)
+========================================================= */
+
+/* ---------- Notifications ---------- */
+#notifications .notifications-header,
+#notifications .notifications-toolbar,
+#notifications .notifications-list,
+#notifications .notifications-card,
+#notifications .notifications-page {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+#notifications .notification-item,
+body.dark-mode #notifications .notification-item,
+body.dark-mode #notifications .notification-item.unread {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+#notifications .notification-item {
+    padding: 12px 16px !important;
+}
+
+#notifications .notification-item:active {
+    background: rgba(128, 128, 128, 0.12) !important;
+}
+
+/* ---------- Settings: list of sections ---------- */
+#patriodxSettingsLanding .patriodx-settings-category,
+#patriodxSettingsLanding .patriodx-settings-category:hover,
+body.dark-mode #patriodxSettingsLanding .patriodx-settings-category,
+body.dark-mode #patriodxSettingsLanding .patriodx-settings-category:hover {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 12px 16px !important;
+}
+
+#patriodxSettingsLanding .patriodx-settings-category:active {
+    background: rgba(128, 128, 128, 0.12) !important;
+}
+
+/* ---------- Settings: inside the pages ---------- */
+.patriodx-plus-card {
+    border: 0 !important;
+    margin-bottom: 6px;
+}
+
+.patriodx-plus-row {
+    border: 0 !important;
+}
+
+.patriodx-settings-action,
+.patriodx-settings-action:last-child {
+    border: 0 !important;
+}
+
+#account .settings-card,
+body.dark-mode #account .settings-card,
+.patriodx-settings-page .settings-card,
+.patriodx-settings-page-content .settings-card {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: rgba(128, 128, 128, 0.09) !important;
+}
+
+#account .settings-tile,
+body.dark-mode #account .settings-tile,
+.patriodx-settings-page .settings-tile {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: rgba(128, 128, 128, 0.12) !important;
+}
+
+.patriodx-settings-page-header {
+    border: 0 !important;
+}
+
+/* ---------- Messages search results (inline, like Instagram) ---------- */
+/* the search box keeps its soft grey look while you type (no dark outline) */
+#messaging .messaging-people-search:focus-within,
+body.dark-mode #messaging .messaging-people-search:focus-within {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    background: var(--dm-input, rgba(128, 128, 128, 0.18)) !important;
+}
+
+#messaging .conversation-item.patriodx-search-hidden {
+    display: none !important;
+}
+
+#messaging .patriodx-messages-people {
+    padding: 4px 0 16px;
+}
+
+#messaging .patriodx-messages-people h4 {
+    margin: 12px 16px 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dm-muted, #8e8e8e);
+}
+
+#messaging .patriodx-messages-person {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 10px 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--dm-text, inherit) !important;
+    text-align: left;
+    transform: none !important;
+}
+
+#messaging .patriodx-messages-person:active {
+    background: rgba(128, 128, 128, 0.12) !important;
+}
+
+#messaging .patriodx-messages-person-avatar {
+    display: grid;
+    flex: 0 0 48px;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c3aed, #c026d3);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+#messaging .patriodx-messages-person-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#messaging .patriodx-messages-person strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+#messaging .patriodx-messages-person small {
+    display: block;
+    margin-top: 1px;
+    font-size: 13px;
+    color: var(--dm-muted, #8e8e8e);
+}
+
+#messaging .patriodx-messages-empty {
+    padding: 28px 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--dm-muted, #8e8e8e);
+}

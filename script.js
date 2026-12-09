@@ -40495,3 +40495,263 @@ previewElement.onload = function() {
         watch();
     }
 })();
+
+/* =========================================================
+   PATRIODX: Instagram-style Messages search
+   - typing filters your chats right in the list
+   - people you do not chat with yet appear under "More people"
+   - no popup, and browser autofill can never fill the search boxes
+========================================================= */
+(function () {
+
+    /* ---------- 1. Stop autofill on every search box ---------- */
+
+    function harden(box) {
+        if (box.dataset.noAutofill === "true") return;
+        box.dataset.noAutofill = "true";
+
+        box.setAttribute("autocomplete", "off");
+        box.setAttribute("autocapitalize", "off");
+        box.setAttribute("autocorrect", "off");
+        box.setAttribute("spellcheck", "false");
+        box.name = "patriodx-" + (box.id || "search") + "-" +
+            Math.random().toString(36).slice(2, 7);
+
+        // Browsers cannot autofill a read-only field.
+        // It becomes editable the moment the person touches it.
+        box.readOnly = true;
+        box.addEventListener("pointerdown", () => { box.readOnly = false; });
+        box.addEventListener("focus", () => { box.readOnly = false; });
+        box.addEventListener("blur", () => { box.readOnly = true; });
+    }
+
+    function hardenAll(root) {
+        if (root.nodeType !== 1) return;
+        if (root.matches('input[type="search"]')) harden(root);
+        root.querySelectorAll('input[type="search"]').forEach(harden);
+    }
+
+    // A search box that gets text while nobody is typing in it was autofilled: wipe it
+    window.addEventListener("input", event => {
+        const box = event.target;
+        if (!(box instanceof HTMLInputElement) || box.type !== "search") return;
+        if (document.activeElement === box) return;
+
+        box.value = "";
+        event.stopImmediatePropagation();
+    }, true);
+
+    /* ---------- 2. Messages search ---------- */
+
+    const input = () => document.getElementById("messagingPeopleSearch");
+    const list = () => document.getElementById("conversationList");
+
+    let peopleBox = null;
+    let runId = 0;
+
+    function peopleSection() {
+        const conversationList = list();
+        if (!conversationList) return null;
+
+        if (!peopleBox || !peopleBox.isConnected) {
+            peopleBox = document.createElement("div");
+            peopleBox.className = "patriodx-messages-people";
+            peopleBox.hidden = true;
+            conversationList.insertAdjacentElement("afterend", peopleBox);
+        }
+        return peopleBox;
+    }
+
+    function chatUsernames() {
+        const names = new Set();
+        const conversationList = list();
+        if (!conversationList) return names;
+
+        conversationList.querySelectorAll(".conversation-username").forEach(el => {
+            names.add(el.textContent.trim().replace(/^@/, "").toLowerCase());
+        });
+        return names;
+    }
+
+    function filterChats(query) {
+        const conversationList = list();
+        if (!conversationList) return 0;
+
+        let visible = 0;
+
+        conversationList.querySelectorAll(".conversation-item").forEach(item => {
+            const name = (item.querySelector(".conversation-info strong")?.textContent || "").toLowerCase();
+            const username = (item.querySelector(".conversation-username")?.textContent || "").toLowerCase();
+            const match = !query || name.includes(query) || username.includes(query);
+
+            item.classList.toggle("patriodx-search-hidden", !match);
+            if (match) visible++;
+        });
+
+        return visible;
+    }
+
+    function personButton(user) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "patriodx-messages-person";
+
+        const avatar = document.createElement("span");
+        avatar.className = "patriodx-messages-person-avatar";
+
+        const name = user.display_name || user.username || "PATRIODX user";
+
+        if (user.avatar_url) {
+            const img = document.createElement("img");
+            img.src = user.avatar_url;
+            img.alt = "";
+            img.loading = "lazy";
+            img.addEventListener("error", () => {
+                img.remove();
+                avatar.textContent = name.charAt(0).toUpperCase();
+            });
+            avatar.appendChild(img);
+        } else {
+            avatar.textContent = name.charAt(0).toUpperCase();
+        }
+
+        const text = document.createElement("span");
+        const strong = document.createElement("strong");
+        strong.textContent = name;
+
+        if (typeof getPATRIODXBadge === "function" && (user.is_verified || user.is_owner)) {
+            strong.insertAdjacentHTML("beforeend", " " + getPATRIODXBadge(user));
+        }
+
+        const small = document.createElement("small");
+        small.textContent = user.username ? "@" + user.username : "PATRIODX member";
+
+        text.append(strong, small);
+        button.append(avatar, text);
+
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+
+            try {
+                const started = await createConversationWithUser(user.id, user);
+
+                if (started) {
+                    const box = input();
+                    if (box) box.value = "";
+                    applySearch("");
+                }
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        return button;
+    }
+
+    async function applySearch(rawQuery) {
+        const query = (rawQuery || "").trim().toLowerCase();
+        const myRun = ++runId;
+        const section = peopleSection();
+        if (!section) return;
+
+        const chatMatches = filterChats(query);
+
+        if (!query) {
+            section.hidden = true;
+            section.replaceChildren();
+            return;
+        }
+
+        // People you are not chatting with yet
+        try {
+            if (typeof conversationUsers !== "undefined" && !conversationUsers.length &&
+                typeof loadConversationUsers === "function") {
+                await loadConversationUsers();
+            }
+        } catch (error) {
+            console.warn("Could not load people:", error);
+        }
+
+        if (myRun !== runId) return; // a newer search started
+
+        const chatting = chatUsernames();
+        const people = (typeof conversationUsers !== "undefined" ? conversationUsers : [])
+            .filter(user => {
+                const name = (user.display_name || "").toLowerCase();
+                const username = (user.username || "").toLowerCase();
+                if (chatting.has(username)) return false;
+                return name.includes(query) || username.includes(query);
+            })
+            .slice(0, 20);
+
+        section.replaceChildren();
+
+        if (people.length) {
+            const heading = document.createElement("h4");
+            heading.textContent = chatMatches ? "More people" : "People";
+            section.appendChild(heading);
+            people.forEach(user => section.appendChild(personButton(user)));
+        } else if (!chatMatches) {
+            const empty = document.createElement("p");
+            empty.className = "patriodx-messages-empty";
+            empty.textContent = `No results for "${rawQuery.trim()}"`;
+            section.appendChild(empty);
+        }
+
+        section.hidden = section.childElementCount === 0;
+    }
+
+    // Capture phase: runs BEFORE the old code that opened the popup
+    window.addEventListener("input", event => {
+        const box = input();
+        if (!box || event.target !== box) return;
+
+        event.stopImmediatePropagation();
+        applySearch(box.value);
+    }, true);
+
+    // The little "x" inside a search box
+    window.addEventListener("search", event => {
+        const box = input();
+        if (box && event.target === box) applySearch(box.value);
+    }, true);
+
+    // Opening a chat closes the search
+    window.addEventListener("click", event => {
+        const item = event.target.closest && event.target.closest("#conversationList .conversation-item");
+        if (!item) return;
+
+        setTimeout(() => {
+            const box = input();
+            if (box && box.value) {
+                box.value = "";
+                applySearch("");
+            }
+        }, 0);
+    }, true);
+
+    function start() {
+        hardenAll(document.body);
+
+        const conversationList = list();
+
+        // The list reloads by itself: keep the filter applied
+        if (conversationList) {
+            new MutationObserver(() => {
+                const box = input();
+                if (box && box.value.trim()) filterChats(box.value.trim().toLowerCase());
+            }).observe(conversationList, { childList: true });
+        }
+
+        // Search boxes added later (like the Settings search)
+        new MutationObserver(records => {
+            records.forEach(record => record.addedNodes.forEach(hardenAll));
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start);
+    } else {
+        start();
+    }
+})();
