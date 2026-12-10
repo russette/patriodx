@@ -540,7 +540,12 @@ async function loadUser() {
 
     return false;
 }
-        if (!session || !session.user) {
+               if (!session || !session.user) {
+            // If you tapped "Create new account" and backed out, go back to your account
+            if (window.patriodxRestorePendingAccount && await window.patriodxRestorePendingAccount()) {
+                window.location.reload();
+                return false;
+            }
             console.log("No active PATRIODX session.");
             window.location.href = "auth.html";
             return false;
@@ -40755,3 +40760,1252 @@ previewElement.onload = function() {
         start();
     }
 })();
+
+/* ===================================================================
+   PATRIODX v8: accounts + comment photo/voice + stories
+=================================================================== */
+
+/* =========================================================
+   PATRIODX ACCOUNTS PLUS
+   Instagram-style account switcher: a bottom sheet with your
+   saved accounts, real one-tap switching, add / create / log out.
+========================================================= */
+(function () {
+    const STORE_KEY = "patriodxAccounts";
+    const OLD_EMAILS_KEY = "patriodxSavedAccountEmails";
+    const AUTH_KEY_PATTERN = /^sb-.*-auth-token(-code-verifier)?$/;
+
+    /* ---------- storage ---------- */
+
+    function readStore() {
+        try {
+            const data = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+            return {
+                accounts: data.accounts || {},
+                order: data.order || [],
+                pending: data.pending || null
+            };
+        } catch (error) {
+            return { accounts: {}, order: [], pending: null };
+        }
+    }
+
+    function writeStore(store) {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (error) {}
+    }
+
+    function toast(message, type) {
+        if (typeof showPATRIODXToast === "function") showPATRIODXToast(message, type || "info");
+    }
+
+    // The old switcher only remembered e-mail addresses: keep them as "log in" rows
+    function migrateOldEmails(store) {
+        let changed = false;
+        let emails = [];
+        try { emails = JSON.parse(localStorage.getItem(OLD_EMAILS_KEY) || "[]"); }
+        catch (error) { emails = []; }
+
+        emails.forEach(email => {
+            const known = Object.values(store.accounts).some(a => a.email === email);
+            if (known) return;
+
+            const id = "email:" + email;
+            store.accounts[id] = { id, email, legacy: true };
+            store.order.push(id);
+            changed = true;
+        });
+
+        return changed;
+    }
+
+    function forgetOldEmail(email) {
+        try {
+            const emails = JSON.parse(localStorage.getItem(OLD_EMAILS_KEY) || "[]");
+            localStorage.setItem(OLD_EMAILS_KEY, JSON.stringify(emails.filter(e => e !== email)));
+        } catch (error) {}
+    }
+
+    /* ---------- remember the logged-in account ---------- */
+
+    let activeId = null;
+
+    function saveSession(session) {
+        if (!session || !session.user) return;
+
+        const store = readStore();
+        const user = session.user;
+
+        // An old e-mail-only row becomes a real account
+        Object.keys(store.accounts).forEach(key => {
+            const item = store.accounts[key];
+            if (item.legacy && item.email === user.email) {
+                delete store.accounts[key];
+                store.order = store.order.filter(id => id !== key);
+            }
+        });
+
+        const existing = store.accounts[user.id] || {};
+
+        store.accounts[user.id] = Object.assign({}, existing, {
+            id: user.id,
+            email: user.email,
+            access_token: session.access_token,
+            refresh_token: session.refresh_token,
+            legacy: false,
+            saved_at: Date.now()
+        });
+
+        if (!store.order.includes(user.id)) store.order.push(user.id);
+
+        // A different account just signed in: the "create account" trip is over
+        if (store.pending && store.pending.from !== user.id) store.pending = null;
+
+        writeStore(store);
+        activeId = user.id;
+    }
+
+    function rememberProfile() {
+        if (!activeId || typeof currentProfile === "undefined" || !currentProfile) return;
+
+        const store = readStore();
+        const account = store.accounts[activeId];
+        if (!account) return;
+
+        account.username = currentProfile.username || account.username;
+        account.display_name = currentProfile.display_name || account.display_name;
+        account.avatar_url = currentProfile.avatar_url || account.avatar_url;
+        writeStore(store);
+    }
+
+    function clearLocalSession() {
+        // Removes only the login on THIS phone. The server session stays alive,
+        // so the saved account can still be switched back to.
+        Object.keys(localStorage)
+            .filter(key => AUTH_KEY_PATTERN.test(key))
+            .forEach(key => localStorage.removeItem(key));
+    }
+
+    async function saveCurrentSession() {
+        try {
+            const { data } = await supabaseClient.auth.getSession();
+            if (data && data.session) saveSession(data.session);
+        } catch (error) {}
+    }
+
+    /* ---------- actions ---------- */
+
+    async function switchTo(id) {
+        const store = readStore();
+        const target = store.accounts[id];
+        if (!target) return;
+
+        if (target.legacy || !target.refresh_token) {
+            showLogin(target.email);
+            return;
+        }
+
+        setBusy(true);
+        await saveCurrentSession();
+
+        try {
+            const { data, error } = await supabaseClient.auth.setSession({
+                access_token: target.access_token,
+                refresh_token: target.refresh_token
+            });
+
+            if (error || !data || !data.session) throw error || new Error("expired");
+
+            saveSession(data.session);
+            location.reload();
+        } catch (error) {
+            setBusy(false);
+            toast("That login expired. Please log in again.", "warning");
+            showLogin(target.email);
+        }
+    }
+
+    function removeAccount(id) {
+        const store = readStore();
+        const removed = store.accounts[id];
+        if (removed && removed.legacy) forgetOldEmail(removed.email);
+        delete store.accounts[id];
+        store.order = store.order.filter(item => item !== id);
+        writeStore(store);
+        render();
+    }
+
+    async function loginWithPassword(email, password) {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+
+        if (data && data.session) saveSession(data.session);
+        location.reload();
+    }
+
+    async function createAccount() {
+        await saveCurrentSession();
+
+        const store = readStore();
+        store.pending = { from: activeId, at: Date.now() };
+        writeStore(store);
+
+        clearLocalSession();
+        window.location.href = "auth.html?mode=signup";
+    }
+
+    async function logoutCurrent() {
+        if (!window.confirm("Log out of this account?")) return;
+
+        const store = readStore();
+        if (activeId) {
+            delete store.accounts[activeId];
+            store.order = store.order.filter(id => id !== activeId);
+            writeStore(store);
+        }
+
+        try { await supabaseClient.auth.signOut({ scope: "local" }); } catch (error) {}
+        window.location.href = "auth.html?mode=login";
+    }
+
+    // Used by loadUser(): coming back from "Create account" without finishing
+    window.patriodxRestorePendingAccount = async function () {
+        const store = readStore();
+        const pending = store.pending;
+
+        if (!pending || Date.now() - pending.at > 30 * 60 * 1000) return false;
+
+        const account = store.accounts[pending.from];
+        if (!account || !account.refresh_token) return false;
+
+        try {
+            const { data, error } = await supabaseClient.auth.setSession({
+                access_token: account.access_token,
+                refresh_token: account.refresh_token
+            });
+            if (error || !data || !data.session) return false;
+
+            store.pending = null;
+            writeStore(store);
+            saveSession(data.session);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    };
+
+    /* ---------- the sheet ---------- */
+
+    let sheet = null;
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+    }
+
+    function ensureSheet() {
+        if (sheet && sheet.isConnected) return sheet;
+
+        sheet = el("div", "patriodx-account-sheet");
+        sheet.id = "patriodxAccountSheet";
+        sheet.hidden = true;
+
+        const backdrop = el("div", "patriodx-account-backdrop");
+        backdrop.addEventListener("click", close);
+
+        const panel = el("div", "patriodx-account-panel");
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-label", "Switch account");
+
+        panel.append(el("span", "patriodx-account-handle"));
+        panel.append(el("h3", "patriodx-account-title", "Accounts"));
+
+        const list = el("div", "patriodx-account-list");
+        list.id = "patriodxAccountList";
+
+        const form = el("form", "patriodx-account-login");
+        form.hidden = true;
+        form.id = "patriodxAccountLogin";
+
+        const email = document.createElement("input");
+        email.type = "email";
+        email.placeholder = "Email";
+        email.required = true;
+        email.autocomplete = "username";
+
+        const password = document.createElement("input");
+        password.type = "password";
+        password.placeholder = "Password";
+        password.required = true;
+        password.autocomplete = "current-password";
+
+        const message = el("p", "patriodx-account-message");
+
+        const buttons = el("div", "patriodx-account-login-buttons");
+        const submit = el("button", "patriodx-account-primary", "Log in");
+        submit.type = "submit";
+        const cancel = el("button", "patriodx-account-secondary", "Cancel");
+        cancel.type = "button";
+        cancel.addEventListener("click", () => { form.hidden = true; });
+        buttons.append(cancel, submit);
+
+        form.append(email, password, message, buttons);
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            submit.disabled = true;
+            submit.textContent = "Logging in…";
+            message.textContent = "";
+
+            try {
+                await loginWithPassword(email.value.trim(), password.value);
+            } catch (error) {
+                message.textContent = error && error.message ? error.message : "Could not log in.";
+                submit.disabled = false;
+                submit.textContent = "Log in";
+            }
+        });
+
+        const actions = el("div", "patriodx-account-actions");
+        actions.id = "patriodxAccountActions";
+
+        panel.append(list, form, actions);
+        sheet.append(backdrop, panel);
+        document.body.appendChild(sheet);
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && sheet && !sheet.hidden) close();
+        });
+
+        return sheet;
+    }
+
+    function setBusy(busy) {
+        if (!sheet) return;
+        sheet.classList.toggle("is-busy", busy);
+    }
+
+    function showLogin(prefillEmail) {
+        ensureSheet();
+        const form = sheet.querySelector("#patriodxAccountLogin");
+        form.hidden = false;
+        form.querySelector('input[type="email"]').value = prefillEmail || "";
+        form.querySelector(".patriodx-account-message").textContent = "";
+
+        const focusTarget = prefillEmail
+            ? form.querySelector('input[type="password"]')
+            : form.querySelector('input[type="email"]');
+        setTimeout(() => focusTarget.focus(), 50);
+    }
+
+    function avatarNode(account) {
+        const wrap = el("span", "patriodx-account-avatar");
+        const name = account.display_name || account.username || account.email || "?";
+
+        if (account.avatar_url) {
+            const img = document.createElement("img");
+            img.src = account.avatar_url;
+            img.alt = "";
+            img.addEventListener("error", () => {
+                img.remove();
+                wrap.textContent = name.charAt(0).toUpperCase();
+            });
+            wrap.appendChild(img);
+        } else {
+            wrap.textContent = name.charAt(0).toUpperCase();
+        }
+        return wrap;
+    }
+
+    function render() {
+        ensureSheet();
+
+        rememberProfile();
+
+        const store = readStore();
+        if (migrateOldEmails(store)) writeStore(store);
+
+        const list = sheet.querySelector("#patriodxAccountList");
+        list.replaceChildren();
+
+        const ids = store.order.filter(id => store.accounts[id]);
+
+        // current account first
+        ids.sort((a, b) => (b === activeId) - (a === activeId));
+
+        ids.forEach(id => {
+            const account = store.accounts[id];
+            const isCurrent = id === activeId;
+
+            const row = el("div", "patriodx-account-row" + (isCurrent ? " is-current" : ""));
+            row.setAttribute("role", "button");
+            row.tabIndex = 0;
+
+            const text = el("span", "patriodx-account-text");
+            const title = account.display_name || account.username ||
+                (account.email ? account.email.split("@")[0] : "Account");
+            text.appendChild(el("strong", "", title));
+
+            let subtitle = account.username ? "@" + account.username : (account.email || "");
+            if (account.legacy) subtitle = "Tap to log in";
+            text.appendChild(el("small", "", subtitle));
+
+            row.append(avatarNode(account), text);
+
+            if (isCurrent) {
+                const check = el("span", "patriodx-account-check", "✓");
+                check.setAttribute("aria-label", "Current account");
+                row.appendChild(check);
+            } else {
+                const remove = el("button", "patriodx-account-remove", "✕");
+                remove.type = "button";
+                remove.setAttribute("aria-label", "Remove this account from this phone");
+                remove.addEventListener("click", event => {
+                    event.stopPropagation();
+                    if (window.confirm("Remove this account from this phone?")) removeAccount(id);
+                });
+                row.appendChild(remove);
+            }
+
+            const activate = () => {
+                if (isCurrent) close();
+                else switchTo(id);
+            };
+
+            row.addEventListener("click", activate);
+            row.addEventListener("keydown", event => {
+                if (event.key === "Enter") activate();
+            });
+
+            list.appendChild(row);
+        });
+
+        const actions = sheet.querySelector("#patriodxAccountActions");
+        actions.replaceChildren();
+
+        const add = el("button", "patriodx-account-action", "Log into existing account");
+        add.type = "button";
+        add.addEventListener("click", () => showLogin(""));
+
+        const create = el("button", "patriodx-account-action", "Create new account");
+        create.type = "button";
+        create.addEventListener("click", createAccount);
+
+        actions.append(add, create);
+
+        if (activeId && store.accounts[activeId]) {
+            const current = store.accounts[activeId];
+            const out = el(
+                "button",
+                "patriodx-account-action is-danger",
+                "Log out of " + (current.username ? "@" + current.username : "this account")
+            );
+            out.type = "button";
+            out.addEventListener("click", logoutCurrent);
+            actions.appendChild(out);
+        }
+    }
+
+    function open() {
+        render();
+        sheet.hidden = false;
+        sheet.querySelector("#patriodxAccountLogin").hidden = true;
+        requestAnimationFrame(() => sheet.classList.add("is-open"));
+        document.body.classList.add("patriodx-account-sheet-open");
+    }
+
+    function close() {
+        if (!sheet) return;
+        sheet.classList.remove("is-open");
+        document.body.classList.remove("patriodx-account-sheet-open");
+        setTimeout(() => { if (!sheet.classList.contains("is-open")) sheet.hidden = true; }, 260);
+    }
+
+    // Your profile's "username v" button already calls this by name
+    window.openOwnProfileAccountSwitcher = function () { open(); };
+    window.patriodxCloseAccountSheet = close;
+
+    /* ---------- start ---------- */
+
+    function start() {
+        if (typeof supabaseClient === "undefined") return;
+
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+            // never call Supabase from inside this callback directly
+            setTimeout(() => {
+                if (session && session.user) {
+                    saveSession(session);
+                    rememberProfile();
+                }
+
+                if (event === "SIGNED_OUT" && activeId) {
+                    const store = readStore();
+                    if (!store.pending) {
+                        delete store.accounts[activeId];
+                        store.order = store.order.filter(id => id !== activeId);
+                        writeStore(store);
+                    }
+                    activeId = null;
+                }
+            }, 0);
+        });
+
+        supabaseClient.auth.getSession().then(({ data }) => {
+            if (data && data.session) {
+                saveSession(data.session);
+                setTimeout(rememberProfile, 1500);
+            }
+        }).catch(() => {});
+
+        // the profile loads a little later: remember it too
+        setTimeout(rememberProfile, 4000);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start);
+    } else {
+        start();
+    }
+})();
+
+/* =========================================================
+   PATRIODX COMMENT MEDIA
+   Photo and voice-note buttons for comments (post viewer and
+   the half-height comments sheet), plus how those comments look.
+   Saved inside the normal comment text, so no database change.
+========================================================= */
+(function () {
+    const PREFIX = "PATRIODX_COMMENT_MEDIA:";
+    const BUCKET = "patriodx-media";
+    const MAX_VOICE_SECONDS = 60;
+    const ZWSP = "\u200B";
+
+    const ICON_IMAGE =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
+    const ICON_MIC =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>';
+    const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+    const ICON_STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+
+    const COMPOSERS = [
+        { formId: "profilePostViewerCommentForm", inputId: "profilePostViewerCommentInput" },
+        { formId: "patriodxCommentsForm", inputId: "patriodxCommentInput" }
+    ];
+
+    /* ---------- tiny helpers ---------- */
+
+    function el(tag, className, html) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (html != null) node.innerHTML = html;
+        return node;
+    }
+
+    function toast(message, type) {
+        if (typeof showPATRIODXToast === "function") showPATRIODXToast(message, type || "info");
+    }
+
+    function formatTime(seconds) {
+        const s = Math.max(0, Math.round(seconds || 0));
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    // pretty, steady "waveform" made from the file address
+    function waveHeights(seed, count) {
+        let hash = 0;
+        for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+
+        const heights = [];
+        for (let i = 0; i < count; i++) {
+            hash = (hash * 1103515245 + 12345) >>> 0;
+            heights.push(25 + (hash % 75));
+        }
+        return heights;
+    }
+
+    function voicePlayer(url, duration) {
+        const wrap = el("div", "pcm-voice");
+
+        const play = el("button", "pcm-voice-play", ICON_PLAY);
+        play.type = "button";
+        play.setAttribute("aria-label", "Play voice note");
+
+        const wave = el("span", "pcm-wave");
+        waveHeights(url, 26).forEach(h => {
+            const bar = el("i", "pcm-bar");
+            bar.style.height = h + "%";
+            wave.appendChild(bar);
+        });
+
+        const time = el("span", "pcm-time", formatTime(duration));
+        time.dataset.total = String(duration || 0);
+
+        const audio = document.createElement("audio");
+        audio.preload = "none";
+        audio.src = url;
+
+        wrap.append(play, wave, time, audio);
+        return wrap;
+    }
+
+    /* ---------- the pending attachment ---------- */
+
+    // { kind: "image" | "voice", url, duration, uploading, composer }
+    let pending = null;
+    let recorder = null;
+    let recording = null; // { stream, chunks, startedAt, timer, cancelled, composer }
+
+    function composerParts(config) {
+        const form = document.getElementById(config.formId);
+        const input = document.getElementById(config.inputId);
+        return form && input ? { form, input, bar: form.querySelector(".patriodx-comment-media-bar") } : null;
+    }
+
+    function addMarker(input) {
+        const clean = input.value.replace(new RegExp(ZWSP, "g"), "").trim();
+        if (!clean || /^@\S+$/.test(clean)) {
+            if (!input.value.includes(ZWSP)) input.value += ZWSP;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+    }
+
+    function removeMarker(input) {
+        if (input.value.includes(ZWSP)) {
+            input.value = input.value.replace(new RegExp(ZWSP, "g"), "");
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+    }
+
+    function clearPending() {
+        if (pending && pending.composer) {
+            const parts = composerParts(pending.composer);
+            if (parts) {
+                removeMarker(parts.input);
+                if (parts.bar) parts.bar.replaceChildren();
+                if (parts.bar) parts.bar.hidden = true;
+            }
+        }
+        pending = null;
+    }
+
+    function renderBar(config) {
+        const parts = composerParts(config);
+        if (!parts || !parts.bar) return;
+
+        const bar = parts.bar;
+        bar.replaceChildren();
+        bar.hidden = false;
+
+        if (recording && recording.composer === config) {
+            const dot = el("span", "pcm-rec-dot");
+            const timer = el("span", "pcm-rec-time", "0:00");
+            timer.id = "pcmRecTime";
+
+            const cancel = el("button", "pcm-bar-btn", "✕");
+            cancel.type = "button";
+            cancel.setAttribute("aria-label", "Cancel recording");
+            cancel.addEventListener("click", () => stopRecording(true));
+
+            const stop = el("button", "pcm-bar-btn pcm-bar-stop", ICON_STOP + "<span>Done</span>");
+            stop.type = "button";
+            stop.addEventListener("click", () => stopRecording(false));
+
+            bar.append(dot, timer, el("span", "pcm-rec-label", "Recording…"), cancel, stop);
+            return;
+        }
+
+        if (!pending || pending.composer !== config) {
+            bar.hidden = true;
+            return;
+        }
+
+        const remove = el("button", "pcm-bar-btn", "✕");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "Remove attachment");
+        remove.addEventListener("click", clearPending);
+
+        if (pending.kind === "image") {
+            const thumb = el("span", "pcm-thumb" + (pending.uploading ? " is-loading" : ""));
+            if (pending.preview) {
+                const img = document.createElement("img");
+                img.src = pending.preview;
+                img.alt = "";
+                thumb.appendChild(img);
+            }
+            if (pending.uploading) thumb.appendChild(el("span", "pcm-spinner"));
+            bar.append(thumb, el("span", "pcm-rec-label", pending.uploading ? "Uploading photo…" : "Photo ready"), remove);
+        } else {
+            const label = pending.uploading
+                ? el("span", "pcm-rec-label", "Uploading voice note…")
+                : voicePlayer(pending.url, pending.duration);
+            bar.append(label, remove);
+        }
+    }
+
+    /* ---------- uploading ---------- */
+
+    async function uploadFile(blob, extension, contentType) {
+        if (typeof currentUser === "undefined" || !currentUser) {
+            throw new Error("Please log in first.");
+        }
+
+        const name =
+            Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + extension;
+        const path = currentUser.id + "/comments/" + name;
+
+        const { error } = await supabaseClient.storage.from(BUCKET).upload(path, blob, {
+            contentType,
+            cacheControl: "3600",
+            upsert: false
+        });
+
+        if (error) throw error;
+
+        const { data } = supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+        return data.publicUrl;
+    }
+
+    function shrinkImage(file) {
+        return new Promise((resolve, reject) => {
+            if (file.type === "image/gif") { resolve({ blob: file, type: "image/gif", ext: "gif" }); return; }
+
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+
+            img.onload = () => {
+                const max = 1280;
+                const scale = Math.min(1, max / Math.max(img.width, img.height));
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                URL.revokeObjectURL(url);
+
+                canvas.toBlob(
+                    blob => blob
+                        ? resolve({ blob, type: "image/jpeg", ext: "jpg" })
+                        : reject(new Error("Could not read that photo.")),
+                    "image/jpeg",
+                    0.85
+                );
+            };
+
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error("Could not read that photo."));
+            };
+
+            img.src = url;
+        });
+    }
+
+    async function attachPhoto(config, file) {
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) { toast("Please choose a photo.", "warning"); return; }
+        if (file.size > 15 * 1024 * 1024) { toast("That photo is too large (15 MB max).", "warning"); return; }
+
+        const parts = composerParts(config);
+        if (!parts) return;
+
+        clearPending();
+        const mine = { kind: "image", uploading: true, composer: config, preview: URL.createObjectURL(file) };
+        pending = mine;
+        addMarker(parts.input);
+        renderBar(config);
+
+        try {
+            const shrunk = await shrinkImage(file);
+            const url = await uploadFile(shrunk.blob, shrunk.ext, shrunk.type);
+
+            if (pending !== mine) return; // removed meanwhile
+            mine.url = url;
+            mine.uploading = false;
+            renderBar(config);
+        } catch (error) {
+            console.error("Photo upload failed:", error);
+            if (pending === mine) clearPending();
+            toast((error && error.message) || "Could not upload the photo.", "error");
+        }
+    }
+
+    /* ---------- recording ---------- */
+
+    function pickMime() {
+        if (!window.MediaRecorder) return "";
+        const options = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+        return options.find(type => MediaRecorder.isTypeSupported(type)) || "";
+    }
+
+    async function startRecording(config) {
+        if (!window.MediaRecorder || !navigator.mediaDevices) {
+            toast("Voice notes are not supported in this browser.", "warning");
+            return;
+        }
+
+        let stream;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (error) {
+            toast("Please allow the microphone to record a voice note.", "warning");
+            return;
+        }
+
+        clearPending();
+
+        const mime = pickMime();
+        recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+
+        recording = {
+            stream,
+            chunks: [],
+            startedAt: Date.now(),
+            cancelled: false,
+            composer: config,
+            mime: recorder.mimeType || mime || "audio/webm"
+        };
+
+        recorder.ondataavailable = event => {
+            if (event.data && event.data.size) recording.chunks.push(event.data);
+        };
+
+        const current = recording;
+        recorder.onstop = () => finishRecording(current);
+
+        recorder.start();
+        renderBar(config);
+
+        recording.timer = setInterval(() => {
+            const seconds = (Date.now() - recording.startedAt) / 1000;
+            const label = document.getElementById("pcmRecTime");
+            if (label) label.textContent = formatTime(seconds);
+            if (seconds >= MAX_VOICE_SECONDS) stopRecording(false);
+        }, 250);
+    }
+
+    function stopRecording(cancelled) {
+        if (!recording || !recorder) return;
+        recording.cancelled = cancelled;
+        clearInterval(recording.timer);
+
+        try { if (recorder.state !== "inactive") recorder.stop(); } catch (error) {}
+        recording.stream.getTracks().forEach(track => track.stop());
+    }
+
+    async function finishRecording(session) {
+        const config = session.composer;
+        const seconds = Math.round((Date.now() - session.startedAt) / 1000);
+
+        if (recording === session) { recording = null; recorder = null; }
+
+        if (session.cancelled) { renderBar(config); return; }
+
+        if (seconds < 1 || !session.chunks.length) {
+            toast("That was too short. Hold on a little longer.", "warning");
+            renderBar(config);
+            return;
+        }
+
+        const type = session.mime.split(";")[0];
+        const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+        const blob = new Blob(session.chunks, { type });
+
+        const parts = composerParts(config);
+        if (!parts) return;
+
+        const mine = { kind: "voice", uploading: true, composer: config, duration: seconds };
+        pending = mine;
+        addMarker(parts.input);
+        renderBar(config);
+
+        try {
+            mine.url = await uploadFile(blob, ext, type);
+            if (pending !== mine) return;
+            mine.uploading = false;
+            renderBar(config);
+        } catch (error) {
+            console.error("Voice upload failed:", error);
+            if (pending === mine) clearPending();
+            toast(
+                (error && error.message ? error.message + ". " : "") +
+                "If this keeps happening, allow audio files in the patriodx-media storage bucket.",
+                "error"
+            );
+        }
+    }
+
+    /* ---------- put the buttons into the comment bars ---------- */
+
+    function setup(config) {
+        const parts = composerParts(config);
+        if (!parts || parts.form.dataset.mediaReady === "true") return;
+        parts.form.dataset.mediaReady = "true";
+
+        const bar = el("div", "patriodx-comment-media-bar");
+        bar.hidden = true;
+        parts.form.insertBefore(bar, parts.form.firstChild);
+
+        const file = document.createElement("input");
+        file.type = "file";
+        file.accept = "image/*";
+        file.hidden = true;
+        file.addEventListener("change", () => {
+            attachPhoto(config, file.files && file.files[0]);
+            file.value = "";
+        });
+
+        const photo = el("button", "patriodx-comment-tool", ICON_IMAGE);
+        photo.type = "button";
+        photo.setAttribute("aria-label", "Add a photo");
+        photo.addEventListener("click", () => file.click());
+
+        const mic = el("button", "patriodx-comment-tool", ICON_MIC);
+        mic.type = "button";
+        mic.setAttribute("aria-label", "Record a voice note");
+        mic.addEventListener("click", () => {
+            if (recording) return;
+            startRecording(config);
+        });
+
+        // right after the text box, before the send button
+        parts.input.insertAdjacentElement("afterend", mic);
+        parts.input.insertAdjacentElement("afterend", photo);
+        parts.form.appendChild(file);
+    }
+
+    // Wrap the one function that saves comments
+    if (typeof createPATRIODXComment === "function" && !createPATRIODXComment.pcmWrapped) {
+        const original = createPATRIODXComment;
+
+        const wrapped = async function (postId, content, parentCommentId) {
+            if (!pending) return original.apply(this, arguments);
+
+            if (pending.uploading) {
+                throw new Error("Please wait for your attachment to finish uploading.");
+            }
+
+            const text = String(content || "").split(ZWSP).join("").trim();
+            const payload = PREFIX + JSON.stringify({
+                t: text,
+                k: pending.kind,
+                u: pending.url,
+                d: pending.duration || 0
+            });
+
+            const saved = await original.call(this, postId, payload, parentCommentId);
+            clearPending();
+            return saved;
+        };
+
+        wrapped.pcmWrapped = true;
+        createPATRIODXComment = wrapped;
+    }
+
+    // Closing the viewer or sheet drops any attachment
+    function watchClose() {
+        ["profilePostViewer", "patriodxCommentsSheet"].forEach(id => {
+            const node = document.getElementById(id);
+            if (!node) return;
+
+            new MutationObserver(() => {
+                const open = id === "profilePostViewer"
+                    ? node.getAttribute("aria-hidden") !== "true"
+                    : node.classList.contains("is-open");
+
+                if (!open) {
+                    stopRecording(true);
+                    clearPending();
+                }
+            }).observe(node, { attributes: true, attributeFilter: ["class", "aria-hidden"] });
+        });
+    }
+
+    /* ---------- show media comments ---------- */
+
+    function decode(text) {
+        if (!text || !text.startsWith(PREFIX)) return null;
+
+        try {
+            const data = JSON.parse(text.slice(PREFIX.length));
+            if (!data || typeof data.u !== "string" || !/^https?:\/\//i.test(data.u)) return null;
+            return data;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function renderComment(node) {
+        if (node.dataset.pcm === "1") return;
+
+        const data = decode((node.textContent || "").trim());
+        if (!data) return;
+
+        node.dataset.pcm = "1";
+        node.replaceChildren();
+
+        if (data.t) node.appendChild(el("span", "pcm-text")).textContent = data.t;
+
+        if (data.k === "image") {
+            const img = document.createElement("img");
+            img.className = "pcm-image";
+            img.src = data.u;
+            img.alt = "Photo in comment";
+            img.loading = "lazy";
+            node.appendChild(img);
+        } else if (data.k === "voice") {
+            node.appendChild(voicePlayer(data.u, data.d));
+        }
+    }
+
+    function scan(root) {
+        if (!(root instanceof Element)) return;
+
+        if (root.matches(".social-comment-text")) renderComment(root);
+        root.querySelectorAll(".social-comment-text").forEach(renderComment);
+
+        const parent = root.closest && root.closest(".social-comment-text");
+        if (parent) renderComment(parent);
+    }
+
+    // play / pause, progress and the photo viewer
+    window.addEventListener("click", event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        const playButton = target.closest(".pcm-voice-play");
+        if (playButton) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const audio = playButton.closest(".pcm-voice").querySelector("audio");
+
+            document.querySelectorAll(".pcm-voice audio").forEach(other => {
+                if (other !== audio) other.pause();
+            });
+
+            if (audio.paused) {
+                const playing = audio.play();
+                if (playing && playing.catch) playing.catch(() => toast("Could not play this voice note.", "warning"));
+            } else {
+                audio.pause();
+            }
+            return;
+        }
+
+        const image = target.closest(".pcm-image");
+        if (image) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const box = el("div", "pcm-lightbox");
+            const big = document.createElement("img");
+            big.src = image.src;
+            big.alt = "";
+            box.appendChild(big);
+            box.addEventListener("click", () => box.remove());
+            document.body.appendChild(box);
+        }
+    }, true);
+
+    function syncPlayer(audio) {
+        const wrap = audio.closest(".pcm-voice");
+        if (!wrap) return;
+
+        const playing = !audio.paused && !audio.ended;
+        wrap.classList.toggle("is-playing", playing);
+        wrap.querySelector(".pcm-voice-play").innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+
+        const bars = wrap.querySelectorAll(".pcm-bar");
+        const total = audio.duration && isFinite(audio.duration)
+            ? audio.duration
+            : Number(wrap.querySelector(".pcm-time").dataset.total) || 0;
+        const played = total ? Math.floor((audio.currentTime / total) * bars.length) : 0;
+
+        bars.forEach((bar, index) => bar.classList.toggle("is-played", index < played));
+
+        const time = wrap.querySelector(".pcm-time");
+        time.textContent = playing || audio.currentTime
+            ? formatTime(audio.currentTime)
+            : formatTime(total);
+    }
+
+    ["play", "pause", "ended", "timeupdate"].forEach(name => {
+        window.addEventListener(name, event => {
+            if (event.target instanceof HTMLAudioElement && event.target.closest(".pcm-voice")) {
+                syncPlayer(event.target);
+            }
+        }, true);
+    });
+
+    function start() {
+        COMPOSERS.forEach(setup);
+        watchClose();
+
+        scan(document.body);
+
+        new MutationObserver(records => {
+            records.forEach(record => {
+                record.addedNodes.forEach(scan);
+                if (record.target instanceof Element) {
+                    const parent = record.target.closest(".social-comment-text");
+                    if (parent) renderComment(parent);
+                }
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start);
+    } else {
+        start();
+    }
+})();
+
+/* =========================================================
+   PATRIODX STORIES PLUS
+   Instagram-style story viewer: one bar per story, clean header,
+   heart + "Send message" reply, and "Seen by N" for your own stories.
+========================================================= */
+(function () {
+    let segments = null;
+
+    function viewer() {
+        return document.getElementById("patriodxStoryViewer");
+    }
+
+    function storyCount() {
+        return typeof patriodxStoryViewerStories !== "undefined" && Array.isArray(patriodxStoryViewerStories)
+            ? patriodxStoryViewerStories.length
+            : 0;
+    }
+
+    function storyIndex() {
+        return typeof patriodxStoryViewerIndex !== "undefined" ? patriodxStoryViewerIndex : 0;
+    }
+
+    /* ---------- one bar per story ---------- */
+
+    function ensureSegments() {
+        const host = viewer();
+        if (!host) return null;
+
+        if (!segments || !segments.isConnected) {
+            segments = document.createElement("div");
+            segments.className = "patriodx-story-segments";
+            segments.setAttribute("aria-hidden", "true");
+            host.insertBefore(segments, host.firstChild);
+        }
+        return segments;
+    }
+
+    function activeFill() {
+        return segments ? segments.querySelector(".patriodx-story-seg.is-active .patriodx-story-seg-fill") : null;
+    }
+
+    function rebuildSegments() {
+        const host = ensureSegments();
+        const total = storyCount();
+        if (!host || !total) return;
+
+        if (host.children.length !== total) {
+            host.replaceChildren();
+            for (let i = 0; i < total; i++) {
+                const segment = document.createElement("span");
+                segment.className = "patriodx-story-seg";
+                const fill = document.createElement("i");
+                fill.className = "patriodx-story-seg-fill";
+                segment.appendChild(fill);
+                host.appendChild(segment);
+            }
+        }
+
+        const index = storyIndex();
+
+        Array.from(host.children).forEach((segment, i) => {
+            const fill = segment.firstChild;
+            fill.style.transition = "none";
+            fill.style.width = i < index ? "100%" : "0%";
+            segment.classList.toggle("is-active", i === index);
+        });
+
+        // the story may already be playing: catch up with the original bar
+        mirrorProgress();
+    }
+
+    // copy what the original (now invisible) bar is doing onto the active segment
+    function mirrorProgress() {
+        const bar = document.getElementById("storyViewerProgress");
+        const fill = activeFill();
+        if (!bar || !fill) return;
+
+        const parentWidth = bar.parentElement ? bar.parentElement.getBoundingClientRect().width : 0;
+        const percent = parentWidth ? (bar.getBoundingClientRect().width / parentWidth) * 100 : 0;
+        const running =
+            bar.style.transition &&
+            bar.style.transition !== "none" &&
+            /100%/.test(bar.style.width);
+
+        fill.style.transition = "none";
+        fill.style.width = Math.min(100, Math.max(0, percent)) + "%";
+
+        if (running) {
+            void fill.offsetWidth; // let the browser register the start point
+            fill.style.transition = bar.style.transition;
+            fill.style.width = "100%";
+        }
+    }
+
+    /* ---------- bottom bar: heart, send message, share ---------- */
+
+    function tidyActions() {
+        const host = viewer();
+        if (!host) return;
+
+        const like = host.querySelector(".patriodx-story-like-button");
+        if (like) {
+            like.classList.toggle("is-liked", /♥|liked/i.test(like.textContent));
+            like.setAttribute("aria-label", like.classList.contains("is-liked") ? "Unlike" : "Like");
+        }
+
+        const reply = host.querySelector(".patriodx-story-reply-form input");
+        if (reply && reply.placeholder !== "Send message...") reply.placeholder = "Send message...";
+
+        const share = host.querySelector(".patriodx-story-share-button");
+        if (share) share.setAttribute("aria-label", "Share story");
+    }
+
+    function start() {
+        const host = viewer();
+        if (!host) return;
+
+        // each time a story is drawn, the avatar box is refilled
+        const avatar = document.getElementById("storyViewerAvatar");
+        if (avatar) {
+            new MutationObserver(() => requestAnimationFrame(rebuildSegments))
+                .observe(avatar, { childList: true });
+        }
+
+        const bar = document.getElementById("storyViewerProgress");
+        if (bar) {
+            new MutationObserver(mirrorProgress)
+                .observe(bar, { attributes: true, attributeFilter: ["style"] });
+        }
+
+        // the buttons are rebuilt for every story
+        new MutationObserver(() => requestAnimationFrame(tidyActions))
+            .observe(host, { childList: true, subtree: true, characterData: true });
+
+        new MutationObserver(() => {
+            if (host.style.display !== "none") requestAnimationFrame(rebuildSegments);
+        }).observe(host, { attributes: true, attributeFilter: ["style"] });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start);
+    } else {
+        start();
+    }
+})();
+
