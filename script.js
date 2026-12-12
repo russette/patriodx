@@ -57,6 +57,221 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
+const PATRIODX_TURNSTILE_SITE_KEY =
+    "0x4AAAAAAGrcpmv24Ol3qfGt";
+
+async function requestPATRIODXCaptchaToken(actionLabel) {
+    const startedAt = Date.now();
+
+    while (
+        !window.turnstile ||
+        typeof window.turnstile.render !== "function"
+    ) {
+        if (Date.now() - startedAt > 15000) {
+            throw new Error(
+                "Security verification could not load. Please refresh and try again."
+            );
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    return new Promise((resolve, reject) => {
+        let widgetId = null;
+        let settled = false;
+        let timeoutId = null;
+
+        const overlay = document.createElement("div");
+
+        overlay.style.cssText = `
+            position:fixed;
+            inset:0;
+            z-index:999999;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:20px;
+            background:rgba(0,0,0,.72);
+            backdrop-filter:blur(5px);
+        `;
+
+        const panel = document.createElement("div");
+
+        panel.style.cssText = `
+            width:min(100%,390px);
+            padding:25px;
+            border-radius:18px;
+            background:#16181C;
+            color:#E7E9EA;
+            border:1px solid #2F3336;
+            text-align:center;
+            font-family:Arial,sans-serif;
+            box-shadow:0 20px 60px rgba(0,0,0,.4);
+        `;
+
+        const heading = document.createElement("h2");
+        heading.textContent = "Security verification";
+        heading.style.cssText =
+            "font-size:20px;margin:0 0 10px;font-weight:700;";
+
+        const description = document.createElement("p");
+        description.textContent =
+            "Complete this quick check to continue with " +
+            (actionLabel || "your request") + ".";
+
+        description.style.cssText =
+            "font-size:14px;line-height:1.5;color:#A0A5AA;margin:0 0 20px;";
+
+        const widgetContainer = document.createElement("div");
+        widgetContainer.style.cssText =
+            "display:flex;justify-content:center;min-height:65px;";
+
+        const status = document.createElement("p");
+        status.setAttribute("aria-live", "polite");
+        status.style.cssText =
+            "font-size:13px;color:#A0A5AA;margin:12px 0;";
+
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.textContent = "Cancel";
+
+        cancelButton.style.cssText = `
+            margin-top:8px;
+            min-height:42px;
+            padding:0 22px;
+            border-radius:10px;
+            border:1px solid #444;
+            background:transparent;
+            color:#E7E9EA;
+            cursor:pointer;
+            font-size:14px;
+        `;
+
+        panel.append(
+            heading,
+            description,
+            widgetContainer,
+            status,
+            cancelButton
+        );
+
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+
+        function cleanup() {
+            clearTimeout(timeoutId);
+
+            document.removeEventListener(
+                "keydown",
+                handleKeydown
+            );
+
+            if (widgetId !== null) {
+                try {
+                    window.turnstile.remove(widgetId);
+                } catch (_) {}
+            }
+
+            overlay.remove();
+        }
+
+        function finish(error, token) {
+            if (settled) return;
+
+            settled = true;
+            cleanup();
+
+            if (error) {
+                reject(error);
+            } else {
+                resolve(token);
+            }
+        }
+
+        function handleKeydown(event) {
+            if (event.key === "Escape") {
+                finish(
+                    new Error("Security verification was cancelled.")
+                );
+            }
+        }
+
+        cancelButton.addEventListener("click", () => {
+            finish(
+                new Error("Security verification was cancelled.")
+            );
+        });
+
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay) {
+                finish(
+                    new Error("Security verification was cancelled.")
+                );
+            }
+        });
+
+        document.addEventListener(
+            "keydown",
+            handleKeydown
+        );
+
+        timeoutId = setTimeout(() => {
+            finish(
+                new Error(
+                    "Security verification timed out. Please try again."
+                )
+            );
+        }, 120000);
+
+        try {
+            window.turnstile.ready(() => {
+                if (settled) return;
+
+                try {
+                    widgetId = window.turnstile.render(
+                        widgetContainer,
+                        {
+                            sitekey: PATRIODX_TURNSTILE_SITE_KEY,
+                            theme: "auto",
+                            callback: token => {
+                                if (!token) {
+                                    finish(
+                                        new Error(
+                                            "Verification did not return a valid token."
+                                        )
+                                    );
+                                    return;
+                                }
+
+                                finish(null, token);
+                            },
+                            "expired-callback": () => {
+                                status.textContent =
+                                    "Verification expired. Please complete the check again.";
+
+                                if (widgetId !== null) {
+                                    window.turnstile.reset(widgetId);
+                                }
+                            },
+                            "error-callback": () => {
+                                finish(
+                                    new Error(
+                                        "Security verification failed. Please try again."
+                                    )
+                                );
+                            }
+                        }
+                    );
+                } catch (error) {
+                    finish(error);
+                }
+            });
+        } catch (error) {
+            finish(error);
+        }
+    });
+}
+
 let products = [];
 let customers = [];
 let sales = [];
@@ -40157,7 +40372,16 @@ previewElement.onload = function() {
                         const email = typeof currentUser !== "undefined" && currentUser && currentUser.email;
                         if (!email) { toast("Please log in first.", "warning"); return; }
 
-                        const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+                        const captchaToken =
+                            await requestPATRIODXCaptchaToken(
+                                "sending a password reset link"
+                            );
+
+                        const { error } =
+                            await supabaseClient.auth.resetPasswordForEmail(
+                                email,
+                                { captchaToken }
+                            );
                         if (error) throw error;
                         toast("Reset link sent. Check your email.", "success");
                     } catch (error) {
@@ -40935,7 +41159,20 @@ previewElement.onload = function() {
     }
 
     async function loginWithPassword(email, password) {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        const captchaToken =
+            await requestPATRIODXCaptchaToken(
+                "signing in to this account"
+            );
+
+        const { data, error } =
+            await supabaseClient.auth.signInWithPassword({
+                email,
+                password,
+                options: {
+                    captchaToken
+                }
+            });
+
         if (error) throw error;
 
         if (data && data.session) saveSession(data.session);
