@@ -1,772 +1,816 @@
 <!DOCTYPE html>
-
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-    <title>PATRIODX | Sign In</title>
+    <title>PATRIODX | Log in</title>
+
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="assets/patriodx-favicon.png">
+    <link rel="apple-touch-icon" href="assets/patriodx-icon-192.png">
+
+    <script>
+        /* Same theme as the app: your saved choice, otherwise the phone's setting */
+        (function () {
+            var saved = null;
+            try { saved = localStorage.getItem("patriodxTheme"); } catch (error) {}
+
+            var dark = saved === "dark" || saved === "light"
+                ? saved === "dark"
+                : window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+            document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", dark ? "#000000" : "#ffffff");
+        })();
+    </script>
 
     <style>
+        :root {
+            --bg: #ffffff;
+            --text: #0b0b10;
+            --muted: #737380;
+            --field: #f4f4f8;
+            --field-line: #e3e3ea;
+            --line: #e6e6ed;
+            --brand: #7c3aed;
+            --brand-2: #bf00ff;
+            --link: #7c3aed;
+            --danger: #e11d48;
+            --ok: #16a34a;
+            color-scheme: light;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #000000;
+            --text: #ffffff;
+            --muted: #a3a3b0;
+            --field: #121216;
+            --field-line: #2a2a33;
+            --line: #26262e;
+            --link: #a78bfa;
+            --danger: #ff4d6a;
+            --ok: #34d399;
+            color-scheme: dark;
+        }
+
         * {
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
 
         body {
-            margin: 0;
+            display: flex;
+            justify-content: center;
             min-height: 100vh;
+            min-height: 100dvh;
+        }
+
+        [hidden] { display: none !important; }
+
+        button { font-family: inherit; cursor: pointer; }
+
+        /* ---------- page frame ---------- */
+        .auth-shell {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 400px;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: calc(10px + env(safe-area-inset-top, 0px)) 24px calc(18px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .auth-top {
             display: flex;
             align-items: center;
-            justify-content: center;
-            font-family: Arial, sans-serif;
-            background: #f5f7fb;
-            padding: 20px;
+            flex: 0 0 44px;
+            height: 44px;
+            margin-left: -10px;
         }
 
-        .auth-container {
-            width: 100%;
-            max-width: 430px;
+        .icon-btn {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--text);
         }
+
+        .icon-btn:active { background: var(--field); }
+        .icon-btn svg { width: 24px; height: 24px; }
+
+        .auth-main {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        body:not([data-view="login"]) .auth-main { justify-content: flex-start; }
 
         .brand {
+            margin: 0 0 22px;
             text-align: center;
-            margin-bottom: 25px;
-        }
-.brand img {
-    display: block;
-    width: 150px;
-    height: 110px;
-    max-width: 100%;
-    object-fit: contain;
-    margin: 0 auto;
-    border-radius: 0;
-}
-.brand {
-    text-align: center;
-    margin-bottom: 25px;
-}
-
-        .brand p {
-            margin-top: 8px;
-            color: #666;
         }
 
-        .auth-card {
-            background: white;
-            padding: 30px;
-            border-radius: 18px;
-            box-shadow: 0 10px 35px rgba(0,0,0,0.08);
-        }
-
-        .auth-card h2 {
-            margin-top: 0;
-        }
-
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        label {
+        .brand img {
             display: block;
-            margin-bottom: 7px;
-            font-weight: 600;
+            width: 150px;
+            max-width: 60%;
+            height: auto;
+            margin: 0 auto;
         }
 
-        input {
+        body:not([data-view="login"]) .brand { margin-bottom: 14px; }
+        body:not([data-view="login"]) .brand img { width: 84px; }
+
+        #formTitle { display: none; }
+
+        /* ---------- messages ---------- */
+        #message {
+            display: none;
+            margin: 0 0 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        #message.success { background: rgba(34, 197, 94, 0.14); color: var(--ok); }
+        #message.error   { background: rgba(244, 63, 94, 0.14); color: var(--danger); }
+
+        /* ---------- steps ---------- */
+        .step { margin: 0; }
+
+        .step-head h3 {
+            margin: 4px 0 6px;
+            font-size: 26px;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.01em;
+        }
+
+        .step-head p {
+            margin: 0 0 22px;
+            font-size: 15px;
+            line-height: 1.45;
+            color: var(--muted);
+        }
+
+        [data-for] { display: none; }
+        body[data-view="login"]  [data-for~="login"],
+        body[data-view="signup"] [data-for~="signup"],
+        body[data-view="reset"]  [data-for~="reset"] { display: inline; }
+
+        body[data-view="login"] #signupStepAccount .step-head { display: none; }
+
+        /* ---------- fields with a floating label ---------- */
+        .field {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .field input,
+        .field textarea {
+            display: block;
             width: 100%;
-            padding: 13px;
-            border: 1px solid #d8dce5;
-            border-radius: 10px;
+            height: 58px;
+            padding: 24px 48px 6px 16px;
+            border: 1px solid var(--field-line);
+            border-radius: 14px;
+            outline: 0;
+            background: var(--field);
+            color: var(--text);
+            font: inherit;
+            font-size: 16px;
+            transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+        }
+
+        .field textarea {
+            height: auto;
+            min-height: 96px;
+            padding-top: 28px;
+            resize: none;
+        }
+
+        .field label {
+            position: absolute;
+            left: 17px;
+            top: 19px;
+            margin: 0;
+            font-size: 16px;
+            font-weight: 400;
+            color: var(--muted);
+            pointer-events: none;
+            transition: top 0.15s ease, font-size 0.15s ease;
+        }
+
+        .field input:focus + label,
+        .field input:not(:placeholder-shown) + label,
+        .field textarea:focus + label,
+        .field textarea:not(:placeholder-shown) + label {
+            top: 9px;
+            font-size: 12px;
+        }
+
+        .field input:focus,
+        .field textarea:focus {
+            border-color: var(--brand);
+            background: var(--bg);
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+
+        .field input:-webkit-autofill {
+            -webkit-text-fill-color: var(--text);
+            -webkit-box-shadow: 0 0 0 100px var(--field) inset;
+        }
+
+        .eye {
+            position: absolute;
+            top: 7px;
+            right: 6px;
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--muted);
+        }
+
+        .eye svg { width: 22px; height: 22px; }
+
+        .hint {
+            display: block;
+            margin: -4px 0 14px 4px;
+            font-size: 12.5px;
+            line-height: 1.4;
+            color: var(--muted);
+        }
+
+        /* username check */
+        .username-availability {
+            min-height: 0;
+            margin: -4px 4px 12px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .username-availability:empty { display: none; }
+        .username-availability.checking { color: var(--muted); }
+        .username-availability.available { color: var(--ok); }
+        .username-availability.taken,
+        .username-availability.invalid,
+        .username-availability.error { color: var(--danger); }
+
+        .field.has-status::after {
+            position: absolute;
+            top: 17px;
+            right: 16px;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .field.has-status:has(#username.username-available)::after { content: "\2713"; color: var(--ok); }
+        .field.has-status:has(#username.username-taken)::after { content: "\2715"; color: var(--danger); }
+        #username.username-available { border-color: var(--ok); }
+        #username.username-taken { border-color: var(--danger); }
+
+        /* ---------- buttons ---------- */
+        .btn-primary {
+            display: block;
+            width: 100%;
+            height: 52px;
+            margin-top: 10px;
+            border: 0;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: 0 10px 26px rgba(124, 58, 237, 0.35);
+            transition: transform 0.12s, opacity 0.15s;
+        }
+
+        .btn-primary:active { transform: scale(0.985); }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+        .btn-text {
+            display: block;
+            width: 100%;
+            height: 46px;
+            margin-top: 6px;
+            border: 0;
+            border-radius: 14px;
+            background: transparent;
+            color: var(--link);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .btn-text:disabled { opacity: 0.5; }
+        .btn-text:active { background: var(--field); }
+
+        .forgot { margin-top: 4px; text-align: center; }
+        #forgotButton { display: inline-block; width: auto; padding: 0 14px; }
+
+        /* bottom area: create account / back to login */
+        .switch {
+            margin-top: auto;
+            padding-top: 26px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        #switchButton {
+            border: 0;
+            background: transparent;
+            color: var(--link);
+            font-size: inherit;
+            font-weight: 700;
+        }
+
+        /* only the first step offers "Already have an account?" */
+        body[data-view="signup"][data-step="2"] .switch,
+        body[data-view="signup"][data-step="3"] .switch,
+        body[data-view="signup"][data-step="4"] .switch { display: none !important; }
+
+        body[data-view="login"] #switchText { display: none; }
+
+        body[data-view="login"] #switchButton {
+            width: 100%;
+            height: 50px;
+            border: 1.5px solid var(--brand);
+            border-radius: 14px;
             font-size: 15px;
         }
 
-        button {
+        body[data-view="login"] #switchButton:active { background: rgba(124, 58, 237, 0.12); }
+
+        .from {
+            margin: 18px 0 0;
+            text-align: center;
+            font-size: 12px;
+            letter-spacing: 0.02em;
+            color: var(--muted);
+        }
+
+        .from strong { color: var(--text); font-weight: 700; letter-spacing: 0.08em; }
+
+        /* ---------- progress ---------- */
+        #signupProgress { margin: 2px 0 20px; }
+
+        .signup-progress-track {
+            height: 4px;
+            overflow: hidden;
+            border-radius: 4px;
+            background: var(--field-line);
+        }
+
+        #signupProgressFill {
+            width: 25%;
+            height: 100%;
+            border-radius: 4px;
+            background: linear-gradient(90deg, var(--brand), var(--brand-2));
+            transition: width 0.3s ease;
+        }
+
+        #signupProgressText {
+            margin: 8px 0 0;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* ---------- birthday ---------- */
+        .bday {
+            display: grid;
+            grid-template-columns: 1.4fr 0.8fr 1fr;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .bday select {
             width: 100%;
-            padding: 14px;
-            border: 0;
-            border-radius: 10px;
-            background: #111827;
-            color: white;
+            height: 56px;
+            padding: 0 12px;
+            border: 1px solid var(--field-line);
+            border-radius: 14px;
+            outline: 0;
+            background: var(--field);
+            color: var(--text);
+            font: inherit;
             font-size: 16px;
-            font-weight: 600;
+        }
+
+        .bday select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2); }
+
+        #bdayAge {
+            min-height: 20px;
+            margin: 6px 4px 14px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        #bdayAge.ok { color: var(--ok); }
+
+        /* ---------- profile photo ---------- */
+        .avatar-picker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            margin: 6px 0 24px;
+        }
+
+        .avatar-circle {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 150px;
+            height: 150px;
+            overflow: hidden;
+            border: 2px dashed var(--field-line);
+            border-radius: 50%;
+            background: var(--field);
+            color: var(--muted);
             cursor: pointer;
         }
 
-        button:hover {
-            opacity: 0.9;
+        .avatar-circle svg { width: 56px; height: 56px; }
+
+        #signupAvatarPreview {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
         }
 
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
+        .avatar-add {
+            color: var(--link);
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
         }
 
-        .switch {
+        /* ---------- verification code ---------- */
+        .signup-verification { text-align: left; }
+
+        .signup-verification-icon {
+            display: grid;
+            place-items: center;
+            width: 64px;
+            height: 64px;
+            margin: 6px 0 16px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(191, 0, 255, 0.2));
+            color: var(--link);
+        }
+
+        .signup-verification-icon svg { width: 32px; height: 32px; }
+
+        .signup-verification h3 { margin: 0 0 8px; font-size: 26px; font-weight: 800; }
+        .signup-verification p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+        .signup-verification .signup-verification-email { color: var(--text); font-weight: 700; word-break: break-all; }
+
+        .signup-verification-code {
+            display: block;
+            width: 100%;
+            height: 68px;
+            margin: 16px 0 6px;
+            padding: 0 0 0 0.5em;
+            border: 1px solid var(--field-line);
+            border-radius: 16px;
+            outline: 0;
+            background: var(--field);
+            color: var(--text);
+            font: inherit;
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 0.5em;
             text-align: center;
-            margin-top: 20px;
-            color: #666;
+            font-variant-numeric: tabular-nums;
         }
 
-        .switch button {
-            width: auto;
-            padding: 0;
-            background: none;
-            color: #111827;
-            font-size: inherit;
+        .signup-verification-code:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
         }
 
-        .forgot {
-            text-align: right;
-            margin-top: -8px;
-            margin-bottom: 18px;
+        .signup-verification-code::placeholder { color: var(--field-line); }
+
+        .signup-verification-status { min-height: 20px; margin: 8px 2px 0; font-size: 14px; }
+        .signup-verification-status.error { color: var(--danger); }
+        .signup-verification-status.success { color: var(--ok); }
+
+        /* ---------- saved accounts on the login screen ---------- */
+        #savedAccounts { margin: 0 0 18px; }
+
+        #savedAccounts .saved-title {
+            margin: 0 0 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--muted);
         }
 
-        .forgot button {
-            width: auto;
-            padding: 0;
-            background: none;
-            color: #111827;
-            font-size: 14px;
+        .saved-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 8px 6px;
+            border: 0;
+            border-radius: 14px;
+            background: transparent;
+            color: var(--text);
+            text-align: left;
         }
 
-        #message {
-            margin-bottom: 15px;
-            padding: 12px;
-            border-radius: 8px;
-            display: none;
+        .saved-row:active { background: var(--field); }
+
+        .saved-avatar {
+            display: grid;
+            flex: 0 0 48px;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            overflow: hidden;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 800;
         }
 
-        .success {
-            background: #e8f7ed;
-            color: #176b35;
+        .saved-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .saved-text { flex: 1; min-width: 0; }
+        .saved-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+        .saved-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+        .saved-go { color: var(--link); font-size: 14px; font-weight: 700; }
+
+        .saved-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 14px 0 4px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
         }
 
-        .error {
-            background: #fdecec;
-            color: #a11a1a;
+        .saved-divider::before,
+        .saved-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+        /* ---------- welcome ---------- */
+        #welcomeScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            background: var(--bg);
+            opacity: 0;
+            transition: opacity 0.35s ease;
         }
-        /* PATRIODX — SIGNUP PROFILE SETUP */
 
-#authForm textarea {
-    width: 100%;
-    padding: 13px;
-    border: 1px solid #d8dce5;
-    border-radius: 10px;
-    font: inherit;
-    font-size: 15px;
-    resize: vertical;
-}
+        #welcomeScreen.is-in { opacity: 1; }
 
-#authForm small {
-    display: block;
-    margin-top: 7px;
-    color: #778195;
-    font-size: 12px;
-}
+        .welcome-inner { padding: 24px; text-align: center; }
 
-.signup-avatar-picker {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-top: 10px;
-}
+        .welcome-check {
+            display: grid;
+            place-items: center;
+            width: 92px;
+            height: 92px;
+            margin: 0 auto 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+            color: #ffffff;
+            box-shadow: 0 16px 40px rgba(124, 58, 237, 0.45);
+            transform: scale(0.5);
+            transition: transform 0.55s cubic-bezier(0.2, 1.4, 0.4, 1);
+        }
 
-#signupAvatarPreview,
-#signupAvatarPlaceholder {
-    width: 76px;
-    height: 76px;
-    border-radius: 50%;
-    object-fit: cover;
-    background: #eef0f5;
-}
+        #welcomeScreen.is-in .welcome-check { transform: scale(1); }
+        .welcome-check svg { width: 46px; height: 46px; }
 
-#signupAvatarPlaceholder {
-    display: grid;
-    place-items: center;
-    color: #667085;
-    font-size: 28px;
-}
+        .welcome-inner h2 { margin: 0 0 6px; font-size: 28px; font-weight: 800; }
+        .welcome-inner p { margin: 0; font-size: 16px; color: var(--muted); }
+        .welcome-inner .welcome-name { margin-bottom: 18px; color: var(--link); font-weight: 700; }
 
-#signupAvatarPreview[hidden] {
-    display: none;
-}
+        .welcome-dots { display: flex; justify-content: center; gap: 6px; }
+        .welcome-dots i {
+            width: 8px; height: 8px; border-radius: 50%; background: var(--brand);
+            animation: welcomeDot 1s ease-in-out infinite;
+        }
+        .welcome-dots i:nth-child(2) { animation-delay: 0.15s; }
+        .welcome-dots i:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes welcomeDot { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
 
-.signup-avatar-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 11px 16px;
-    border-radius: 9px;
-    background: #eef2ff;
-    color: #4338ca;
-    font-weight: 600;
-    cursor: pointer;
-}
-/* USERNAME LIVE AVAILABILITY */
-
-.username-availability {
-    display: none;
-    margin-top: 8px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.username-availability.checking {
-    display: block;
-    color: #64748b;
-}
-
-.username-availability.available {
-    display: block;
-    color: #16a34a;
-}
-
-.username-availability.taken,
-.username-availability.invalid,
-.username-availability.error {
-    display: block;
-    color: #dc2626;
-}
-
-#username.username-available {
-    border-color: #16a34a;
-}
-
-#username.username-taken {
-    border-color: #dc2626;
-}
-
-#username.username-available:focus {
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, .12);
-}
-
-#username.username-taken:focus {
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, .12);
-}
-#authForm input:focus,
-#authForm textarea:focus {
-    outline: none;
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
-}
-
-@media (max-width: 480px) {
-    .auth-card {
-        padding: 22px;
-    }
-}
-/* =========================================
-   PATRIODX MULTI-PAGE SIGNUP
-========================================= */
-
-.signup-step[hidden],
-#signupProgress[hidden] {
-    display: none !important;
-}
-
-.signup-step {
-    width: 100%;
-    animation: signupPageEnter .25s ease;
-}
-
-.signup-step h3 {
-    font-size: 23px;
-    margin: 0 0 10px;
-}
-
-.signup-step > p {
-    color: #778195;
-    line-height: 1.5;
-    margin-bottom: 25px;
-}
-
-.signup-navigation {
-    display: flex;
-    gap: 12px;
-    margin-top: 25px;
-}
-
-.signup-navigation button {
-    flex: 1;
-}
-
-.signup-navigation .signup-back {
-    background: #eef0f5;
-    color: #202938;
-}
-
-.signup-skip {
-    margin-top: 12px;
-    background: transparent;
-    color: #6366f1;
-}
-
-#signupProgress {
-    margin-top: 25px;
-}
-
-.signup-progress-track {
-    width: 100%;
-    height: 6px;
-    background: #e5e7eb;
-    border-radius: 20px;
-    overflow: hidden;
-}
-
-#signupProgressFill {
-    width: 25%;
-    height: 100%;
-    background: #6366f1;
-    border-radius: 20px;
-    transition: width .25s ease;
-}
-
-#signupProgressText {
-    text-align: center;
-    font-size: 12px;
-    color: #778195;
-}
-
-@keyframes signupPageEnter {
-    from {
-        opacity: 0;
-        transform: translateX(12px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
-@media (max-width: 480px) {
-    body {
-        padding: 12px;
-    }
-
-    .auth-container {
-        max-width: 100%;
-    }
-
-    .auth-card {
-        padding: 22px;
-    }
-}
-/* =========================================================
-   PATRIODX EMAIL VERIFICATION
-========================================================= */
-
-.signup-verification {
-    width: 100%;
-    margin: 0 auto;
-    padding: 12px 0 8px;
-    text-align: center;
-}
-
-.signup-verification-icon {
-    width: 64px;
-    height: 64px;
-    margin: 0 auto 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: rgba(191, 0, 255, 0.12);
-    color: #BF00FF;
-    font-size: 28px;
-}
-
-.signup-verification h3 {
-    margin-bottom: 10px;
-}
-
-.signup-verification p {
-    line-height: 1.6;
-    margin-bottom: 18px;
-}
-
-.signup-verification-email {
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
-.signup-verification-code {
-    width: 100%;
-    max-width: 290px;
-    margin: 12px auto 20px;
-    display: block;
-    text-align: center;
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 9px;
-    padding: 14px 10px;
-    border: 1px solid var(--border-color, #d1d5db);
-    border-radius: 12px;
-    background: var(--input-bg, transparent);
-    color: var(--text-color, inherit);
-}
-
-.signup-verification-actions {
-    display: grid;
-    gap: 12px;
-    margin-top: 12px;
-}
-
-.signup-verification-actions button {
-    width: 100%;
-}
-
-.signup-verification-secondary {
-    background: transparent !important;
-    color: var(--text-color, inherit) !important;
-}
-
-.signup-verification-status {
-    min-height: 22px;
-    margin-top: 14px;
-    font-size: 14px;
-}
-
-.signup-verification-status.error {
-    color: #dc2626;
-}
-
-.signup-verification-status.success {
-    color: #16a34a;
-}
-
-@media (max-width: 480px) {
-    .signup-verification-code {
-        font-size: 25px;
-        letter-spacing: 7px;
-    }
-}
-
-</style>
-
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+    </style>
 </head>
 
-<body>
+<body data-view="login">
 
-<div class="auth-container">
+<main class="auth-shell">
 
-   <div class="brand">
-    <img
-        src="assets/patriodx-logo-transparent.png"
-        alt="PATRIODX"
-    >
-</div>
-    <div class="auth-card">
+    <div class="auth-top">
+        <button type="button" class="icon-btn" id="authBack" aria-label="Back" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+    </div>
 
-        <h2 id="formTitle">Sign In</h2>
+    <div class="auth-main">
+
+        <div class="brand">
+            <img src="assets/patriodx-logo-transparent.png" alt="PATRIODX">
+        </div>
+
+        <h2 id="formTitle">Log in</h2>
 
         <div id="message"></div>
 
-   <form id="authForm">
+        <div id="savedAccounts" hidden></div>
 
-    <!-- STEP 1: CREATE ACCOUNT -->
-    <section class="signup-step" id="signupStepAccount">
+        <form id="authForm" novalidate>
 
-        <h3>Create your account</h3>
-        <p>Start your PATRIODX journey.</p>
+            <div id="signupProgress" hidden>
+                <div class="signup-progress-track"><div id="signupProgressFill"></div></div>
+                <p id="signupProgressText">Step 1 of 4</p>
+            </div>
 
-        <div class="form-group" id="emailGroup">
-            <label for="email">Email</label>
-            <input
-                type="email"
-                id="email"
-                placeholder="you@example.com"
-                autocomplete="email"
-                required
-            >
-        </div>
-
-        <div class="form-group">
-            <label for="password" id="passwordLabel">
-                Password
-            </label>
-
-            <input
-                type="password"
-                id="password"
-                placeholder="Minimum 6 characters"
-                minlength="6"
-                autocomplete="new-password"
-                required
-            >
-        </div>
-
-        <div class="forgot" id="forgotGroup">
-            <button type="button" id="forgotButton">
-                Forgot Password?
-            </button>
-        </div>
-
-        <button type="submit" id="submitButton">
-            Sign In
-        </button>
-
-    </section>
-
-
-    <!-- STEP 2: BIRTHDAY -->
-    <section class="signup-step" id="signupStepBirthday" hidden>
-
-        <h3>When's your birthday?</h3>
-
-        <p>
-            Your birthday helps us create a safer experience.
-            It won't appear on your public profile.
-        </p>
-
-        <div class="form-group">
-            <label for="signupBirthday">Date of birth</label>
-
-            <input
-                type="date"
-                id="signupBirthday"
-                autocomplete="bday"
-            >
-        </div>
-
-        <div class="signup-navigation">
-            <button type="button" class="signup-back"
-                data-signup-back="account">
-                Back
-            </button>
-
-            <button type="button" id="signupBirthdayNext">
-                Continue
-            </button>
-        </div>
-
-    </section>
-
-
-    <!-- STEP 3: PROFILE PHOTO -->
-    <section class="signup-step" id="signupStepPhoto" hidden>
-
-        <h3>Add a profile photo</h3>
-
-        <p>
-            Let people recognize you. You can also do this later.
-        </p>
-
-        <div class="form-group" id="avatarGroup">
-
-            <div class="signup-avatar-picker">
-
-                <img
-                    id="signupAvatarPreview"
-                    alt="Profile photo preview"
-                    hidden
-                >
-
-                <div id="signupAvatarPlaceholder">
-                    <i data-lucide="user-round"></i>
+            <!-- STEP 1: LOG IN / CREATE ACCOUNT / NEW PASSWORD -->
+            <section class="step" id="signupStepAccount">
+                <div class="step-head">
+                    <h3>
+                        <span data-for="signup">Create your account</span>
+                        <span data-for="reset">Choose a new password</span>
+                    </h3>
+                    <p>
+                        <span data-for="signup">Enter your email and pick a password to start your PATRIODX journey.</span>
+                        <span data-for="reset">Use at least 6 characters.</span>
+                    </p>
                 </div>
 
-                <label for="signupAvatar"
-                    class="signup-avatar-button">
-                    Choose photo
-                </label>
+                <div class="field" id="emailGroup">
+                    <input type="email" id="email" placeholder=" " autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                    <label for="email">Email</label>
+                </div>
 
-            </div>
+                <div class="field">
+                    <input type="password" id="password" placeholder=" " minlength="6" autocomplete="current-password" required>
+                    <label for="password" id="passwordLabel">Password</label>
+                    <button type="button" class="eye" id="togglePassword" aria-label="Show password">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
 
-            <input
-                type="file"
-                id="signupAvatar"
-                accept="image/jpeg,image/png,image/webp"
-                hidden
-            >
+                <button type="submit" id="submitButton" class="btn-primary">Log in</button>
 
-            <small>JPG, PNG or WEBP. Maximum 1.5 MB.</small>
+                <div class="forgot" id="forgotGroup">
+                    <button type="button" id="forgotButton" class="btn-text">Forgot password?</button>
+                </div>
+            </section>
 
-        </div>
+            <!-- STEP 2: BIRTHDAY -->
+            <section class="step" id="signupStepBirthday" hidden>
+                <div class="step-head">
+                    <h3>What's your birthday?</h3>
+                    <p>Your birthday helps us keep PATRIODX safe. It won't appear on your public profile.</p>
+                </div>
 
-        <div class="signup-navigation">
+                <div class="bday">
+                    <select id="bdayMonth" aria-label="Month"></select>
+                    <select id="bdayDay" aria-label="Day"></select>
+                    <select id="bdayYear" aria-label="Year"></select>
+                </div>
+                <div id="bdayAge" aria-live="polite"></div>
 
-            <button type="button" class="signup-back"
-                data-signup-back="birthday">
-                Back
-            </button>
+                <input type="hidden" id="signupBirthday">
 
-            <button type="button" id="signupPhotoNext">
-                Continue
-            </button>
+                <button type="button" id="signupBirthdayNext" class="btn-primary">Next</button>
+            </section>
 
-        </div>
+            <!-- STEP 3: PROFILE PHOTO -->
+            <section class="step" id="signupStepPhoto" hidden>
+                <div class="step-head">
+                    <h3>Add a profile picture</h3>
+                    <p>Add a photo so people can recognise you. You can change it any time.</p>
+                </div>
 
-        <button type="button" id="signupPhotoSkip"
-            class="signup-skip">
-            Skip for now
-        </button>
+                <div class="avatar-picker" id="avatarGroup">
+                    <label for="signupAvatar" class="avatar-circle" aria-label="Choose a profile photo">
+                        <img id="signupAvatarPreview" alt="Profile photo preview" hidden>
+                        <span id="signupAvatarPlaceholder">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </span>
+                    </label>
+                    <label for="signupAvatar" class="avatar-add">Add photo</label>
+                    <input type="file" id="signupAvatar" accept="image/jpeg,image/png,image/webp" hidden>
+                    <small class="hint">JPG, PNG or WEBP, up to 1.5 MB.</small>
+                </div>
 
-    </section>
+                <button type="button" id="signupPhotoNext" class="btn-primary">Next</button>
+                <button type="button" id="signupPhotoSkip" class="btn-text">Skip for now</button>
+            </section>
 
+            <!-- STEP 4: PROFILE DETAILS -->
+            <section class="step" id="signupStepProfile" hidden>
+                <div class="step-head">
+                    <h3>Set up your profile</h3>
+                    <p>Choose how people will see you on PATRIODX.</p>
+                </div>
 
-    <!-- STEP 4: PROFILE DETAILS -->
-    <section class="signup-step" id="signupStepProfile" hidden>
+                <div class="field" id="nameGroup">
+                    <input type="text" id="name" placeholder=" " autocomplete="name" maxlength="80">
+                    <label for="name">Full name</label>
+                </div>
 
-        <h3>Complete your profile</h3>
+                <div class="field has-status" id="usernameGroup">
+                    <input type="text" id="username" placeholder=" " minlength="3" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false">
+                    <label for="username">Username</label>
+                </div>
+                <div id="usernameAvailability" class="username-availability" aria-live="polite" role="status"></div>
 
-        <p>Choose how people will see you on PATRIODX.</p>
+                <div class="field" id="bioGroup">
+                    <textarea id="signupBio" placeholder=" " maxlength="160" rows="3"></textarea>
+                    <label for="signupBio">Bio (optional)</label>
+                </div>
+                <small class="hint">Letters, numbers and underscores only for your username. Bio: 160 characters max.</small>
 
-        <div class="form-group" id="nameGroup">
+                <button type="button" id="signupCompleteButton" class="btn-primary">Create account</button>
+                <p class="hint" style="text-align:center;margin-top:12px">By continuing you agree to PATRIODX's terms and privacy policy.</p>
+            </section>
 
-            <label for="name">Full name</label>
+        </form>
 
-            <input
-                type="text"
-                id="name"
-                placeholder="Your full name"
-                autocomplete="name"
-                maxlength="80"
-            >
-
-        </div>
-
-      <div class="form-group" id="usernameGroup">
-
-    <label for="username">Username</label>
-
-    <input
-        type="text"
-        id="username"
-        placeholder="@yourusername"
-        minlength="3"
-        maxlength="30"
-        autocomplete="username"
-        autocapitalize="none"
-        spellcheck="false"
-    >
-
-    <small>Letters, numbers and underscores only.</small>
-
-    <div
-        id="usernameAvailability"
-        class="username-availability"
-        aria-live="polite"
-        role="status"
-    ></div>
-
-</div>
-
-        <div class="form-group" id="bioGroup">
-
-            <label for="signupBio">Bio</label>
-
-            <textarea
-                id="signupBio"
-                placeholder="Tell people about yourself..."
-                maxlength="160"
-                rows="3"
-            ></textarea>
-
-            <small>Maximum 160 characters.</small>
-
-        </div>
-
-        <div class="signup-navigation">
-
-            <button type="button" class="signup-back"
-                data-signup-back="photo">
-                Back
-            </button>
-
-            <button type="button" id="signupCompleteButton">
-                Complete profile
-            </button>
-
-        </div>
-
-    </section>
-
-
-    <!-- SIGNUP PROGRESS -->
-    <div id="signupProgress" hidden>
-
-        <div class="signup-progress-track">
-            <div id="signupProgressFill"></div>
-        </div>
-
-        <p id="signupProgressText">Step 1 of 4</p>
-
-    </div>
-
-</form>
-
-        <!-- PATRIODX EMAIL VERIFICATION -->
-        <section id="signupVerification"
-            class="signup-verification" hidden>
-
+        <!-- EMAIL VERIFICATION -->
+        <section id="signupVerification" class="signup-verification" hidden>
             <div class="signup-verification-icon">
-                <i data-lucide="mail-check"></i>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m2 7 10 6 10-6"/></svg>
             </div>
+            <h3>Enter the confirmation code</h3>
+            <p>We sent a six-digit code to</p>
+            <p class="signup-verification-email" id="signupVerificationEmail"></p>
 
-            <h3>Verify your email</h3>
+            <input type="text" id="signupVerificationCode" class="signup-verification-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" aria-label="Six-digit verification code">
 
-            <p>
-                We've sent a six-digit verification code to:
-            </p>
+            <p id="signupVerificationStatus" class="signup-verification-status" aria-live="polite"></p>
 
-            <p class="signup-verification-email"
-                id="signupVerificationEmail"></p>
-
-            <p>
-                Enter the code below to activate your PATRIODX account.
-            </p>
-
-            <input
-                type="text"
-                id="signupVerificationCode"
-                class="signup-verification-code"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="6"
-                placeholder="000000"
-                aria-label="Six-digit verification code"
-            >
-
-            <div class="signup-verification-actions">
-
-                <button type="button"
-                    id="signupVerifyButton">
-                    Verify email
-                </button>
-
-                <button type="button"
-                    id="signupResendButton"
-                    class="signup-verification-secondary">
-                    Resend code
-                </button>
-
-            </div>
-
-            <p id="signupVerificationStatus"
-                class="signup-verification-status"
-                aria-live="polite"></p>
-
+            <button type="button" id="signupVerifyButton" class="btn-primary">Verify email</button>
+            <button type="button" id="signupResendButton" class="btn-text">Resend code</button>
         </section>
 
         <div class="switch" id="switchArea">
-            <span id="switchText">
-                Don't have an account?
-            </span>
-
-            <button type="button" id="switchButton">
-                Create Account
-            </button>
+            <span id="switchText">Don't have an account?</span>
+            <button type="button" id="switchButton">Create new account</button>
         </div>
 
     </div>
 
+    <p class="from">from <strong>PATRIODX</strong></p>
+
+</main>
+
+<!-- WELCOME, then the app opens -->
+<div id="welcomeScreen" hidden>
+    <div class="welcome-inner">
+        <div class="welcome-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2>Welcome to PATRIODX</h2>
+        <p class="welcome-name" data-welcome-name></p>
+        <div class="welcome-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
-
 const SUPABASE_URL =
     "https://saerujjsfzyxkyacbvgr.supabase.co";
 
@@ -800,6 +844,7 @@ function showSignupStep(step) {
     if (step < 1 || step > 4) return;
 
     signupStep = step;
+    setView("signup", step);
 
     signupSteps.forEach((id, index) => {
         const page = document.getElementById(id);
@@ -836,6 +881,8 @@ function showSignupStep(step) {
 }
 
 function showSignupVerification() {
+    window.patriodxHoldRedirect = false;
+    setView("verify");
     signupVerificationBusy = false;
 
     signupSteps.forEach((id) => {
@@ -1171,6 +1218,9 @@ verificationCodeInput.addEventListener("input", () => {
         verificationCodeInput.value.replace(/[^0-9]/g, "").slice(0, 6);
 
     setVerificationStatus("", "");
+    if (verificationCodeInput.value.length === 6) {
+        setTimeout(verifySignupEmail, 150);
+    }
 });
 
 async function verifySignupEmail() {
@@ -1198,6 +1248,7 @@ async function verifySignupEmail() {
     signupVerificationBusy = true;
 
     const button = document.getElementById("signupVerifyButton");
+    window.patriodxHoldRedirect = true;
     button.disabled = true;
     button.textContent = "Verifying...";
 
@@ -1236,15 +1287,12 @@ async function verifySignupEmail() {
             );
         }
 
-        setVerificationStatus(
-            "Email verified! Opening PATRIODX...",
-            "success"
-        );
-
-        window.location.replace("index.html");
+        setVerificationStatus("Email verified!", "success");
+        openAppWithWelcome();
 
     } catch (error) {
         console.error("PATRIODX email verification failed:", error);
+        window.patriodxHoldRedirect = false;
 
         setVerificationStatus(
             error.message || "That code could not be verified. Please try again.",
@@ -1335,6 +1383,7 @@ function showMessage(text, type) {
 }
 
 function showResetForm() {
+    setView("reset");
     document.getElementById("signupVerification").hidden = true;
     isResetting = true;
     isSignUp = false;
@@ -1353,7 +1402,6 @@ function showResetForm() {
     switchArea.style.display = "none";
 
     passwordLabel.textContent = "New Password";
-    passwordInput.placeholder = "Enter your new password";
     passwordInput.value = "";
 
     submitButton.textContent = "Update Password";
@@ -1366,6 +1414,9 @@ function showResetForm() {
 
 
 function showLoginForm() {
+    setView("login");
+    passwordInput.autocomplete = "current-password";
+    document.getElementById("email").autocomplete = "username";
     document.getElementById("signupVerification").hidden = true;
     isResetting = false;
     isSignUp = false;
@@ -1384,12 +1435,11 @@ function showLoginForm() {
     switchArea.style.display = "block";
 
     passwordLabel.textContent = "Password";
-    passwordInput.placeholder = "Minimum 6 characters";
 
-    submitButton.textContent = "Sign In";
+    submitButton.textContent = "Log in";
 
     switchText.textContent = "Don't have an account?";
-    switchButton.textContent = "Create Account";
+    switchButton.textContent = "Create new account";
 
     message.style.display = "none";
 }
@@ -1398,14 +1448,16 @@ function showLoginForm() {
 function updateForm() {
     if (isSignUp) {
         isResetting = false;
+        passwordInput.autocomplete = "new-password";
+        document.getElementById("email").autocomplete = "email";
 
         showSignupStep(1);
 
         formTitle.textContent = "Create Account";
-        submitButton.textContent = "Create Account";
+        submitButton.textContent = "Next";
 
         switchText.textContent = "Already have an account?";
-        switchButton.textContent = "Sign In";
+        switchButton.textContent = "Log in";
 
         emailGroup.style.display = "block";
         forgotGroup.style.display = "none";
@@ -1684,6 +1736,7 @@ document.getElementById("signupCompleteButton")
 
         button.disabled = true;
         button.textContent = "Creating account...";
+        window.patriodxHoldRedirect = true;
 
         try {
             const emailRedirectTo = new URL(
@@ -1773,12 +1826,7 @@ try {
         storageError
     );
 }
-                showMessage(
-                    "Your account has been created. Opening PATRIODX...",
-                    "success"
-                );
-
-                window.location.href = "index.html";
+                openAppWithWelcome();
                 return;
             }
 
@@ -1786,6 +1834,7 @@ try {
 
         } catch (error) {
             console.error("PATRIODX signup failed:", error);
+            window.patriodxHoldRedirect = false;
 
             showMessage(
                 error.message || "Could not create your account.",
@@ -1891,124 +1940,8 @@ const bio = bioInput.value.trim();
            ========================== */
 
       if (isSignUp) {
-    throw new Error(
-        "Please complete signup using the four-step onboarding process."
-    );
-if (!fullName) {
-    throw new Error(
-        "Please enter your name."
-    );
-}
-if (!username) {
-
-    throw new Error(
-        "Please choose a username."
-    );
-
-}
-
-if (username.length < 3) {
-
-    throw new Error(
-        "Username must be at least 3 characters."
-    );
-
-}
-
-if (!/^[a-z0-9_]+$/.test(username)) {
-
-    throw new Error(
-        "Username can only contain letters, numbers, and underscores."
-    );
-
-}
-
-          const emailRedirectTo = new URL(
-    "index.html",
-    window.location.href
-).href;
-
-const { data, error } =
-    await supabaseClient.auth.signUp({
-        email: email,
-        password: password,
-        options: {
-            emailRedirectTo: emailRedirectTo,
-         data: {
-    full_name: fullName,
-    username: username,
-    bio: bio
-}
+            throw new Error("Please finish the sign-up steps first.");
         }
-    });
-
-
-            if (error) {
-                throw error;
-            }
-// Preserve the selected photo until the user signs in.
-if (data.user && signupAvatarData) {
-    try {
-        localStorage.setItem(
-            `patriodxPendingSignupProfile:${data.user.id}`,
-            JSON.stringify({
-                avatar: signupAvatarData,
-                savedAt: Date.now()
-            })
-        );
-    } catch (storageError) {
-        console.warn(
-            "Could not temporarily save signup photo:",
-            storageError
-        );
-
-        showMessage(
-            "Your account was created, but your photo could not be saved. You can add it from your profile after signing in.",
-            "success"
-        );
-    }
-}
-if (data.user && data.session) {
-
-    /* Save the new account identity. */
-    try {
-        const storageKey = "patriodxSavedAccountEmails";
-
-        const savedEmails = JSON.parse(
-            localStorage.getItem(storageKey) || "[]"
-        );
-
-        if (!savedEmails.includes(email)) {
-            savedEmails.push(email);
-
-            localStorage.setItem(
-                storageKey,
-                JSON.stringify(savedEmails)
-            );
-        }
-    } catch (storageError) {
-        console.warn("Could not save account identity:", storageError);
-    }
-
-    showMessage(
-        "Account created successfully. Opening PATRIODX...",
-        "success"
-    );
-
-    window.location.href = "index.html";
-
-} else if (data.user) {
-
-    showMessage(
-        "Account created successfully. Please check your email to confirm your account, then sign in.",
-        "success"
-    );
-
-}
-
-return;
-        }
-
 
         /* ==========================
            SIGN IN
@@ -2087,9 +2020,7 @@ try {
         } else {
 
             submitButton.textContent =
-                isSignUp
-                    ? "Create Account"
-                    : "Sign In";
+                isSignUp ? "Next" : "Log in";
 
         }
 
@@ -2120,9 +2051,11 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
             session.user.id
         );
 
-setTimeout(() => {
-    window.location.replace("index.html");
-}, 0);
+if (!window.patriodxHoldRedirect) {
+    setTimeout(() => {
+        window.location.replace("index.html");
+    }, 0);
+}
     }
 
 });
@@ -2157,12 +2090,239 @@ if (
 
 
 /* =====================================
+   PATRIODX INSTAGRAM-STYLE SIGN-IN EXTRAS
+===================================== */
+
+/* which screen is showing (the style sheet reads this) */
+function setView(view, step) {
+    document.body.dataset.view = view;
+    if (step) document.body.dataset.step = String(step);
+
+    const back = document.getElementById("authBack");
+    if (back) back.hidden = view === "login" || view === "verify";
+
+    document.title = {
+        login: "PATRIODX | Log in",
+        signup: "PATRIODX | Sign up",
+        reset: "PATRIODX | Reset password",
+        verify: "PATRIODX | Confirm your email"
+    }[view] || "PATRIODX";
+
+    const saved = document.getElementById("savedAccounts");
+    if (saved && view !== "login") saved.hidden = true;
+    if (view === "login" && typeof renderSavedAccounts === "function") renderSavedAccounts();
+}
+
+/* top-left arrow goes back one step */
+document.getElementById("authBack").addEventListener("click", () => {
+    if (isResetting) {
+        isResetting = false;
+        isSignUp = false;
+        updateForm();
+        return;
+    }
+
+    if (isSignUp && signupStep > 1) {
+        showSignupStep(signupStep - 1);
+        return;
+    }
+
+    isSignUp = false;
+    updateForm();
+});
+
+/* show / hide password */
+(function () {
+    const button = document.getElementById("togglePassword");
+    if (!button) return;
+
+    const eye = button.innerHTML;
+    const eyeOff =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2A10.4 10.4 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-3.2 4.3"/><path d="M6.6 6.6A16.8 16.8 0 0 0 2 12s3.6 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg>';
+
+    button.addEventListener("click", () => {
+        const showing = passwordInput.type === "text";
+        passwordInput.type = showing ? "password" : "text";
+        button.innerHTML = showing ? eye : eyeOff;
+        button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        passwordInput.focus();
+    });
+})();
+
+/* birthday: month / day / year pickers fill the hidden date */
+(function () {
+    const month = document.getElementById("bdayMonth");
+    const day = document.getElementById("bdayDay");
+    const year = document.getElementById("bdayYear");
+    const age = document.getElementById("bdayAge");
+    const hidden = document.getElementById("signupBirthday");
+    if (!month || !day || !year) return;
+
+    const months = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+
+    const option = (value, text) => {
+        const item = document.createElement("option");
+        item.value = value;
+        item.textContent = text;
+        return item;
+    };
+
+    month.append(option("", "Month"));
+    months.forEach((name, index) => month.append(option(String(index + 1), name)));
+
+    day.append(option("", "Day"));
+    for (let d = 1; d <= 31; d++) day.append(option(String(d), String(d)));
+
+    year.append(option("", "Year"));
+    const thisYear = new Date().getFullYear();
+    for (let y = thisYear; y >= thisYear - 110; y--) year.append(option(String(y), String(y)));
+
+    function update() {
+        hidden.value = "";
+        age.className = "";
+
+        if (!month.value || !day.value || !year.value) {
+            age.textContent = "";
+            return;
+        }
+
+        const m = String(month.value).padStart(2, "0");
+        const d = String(day.value).padStart(2, "0");
+        const value = `${year.value}-${m}-${d}`;
+
+        // reject dates that do not exist (31 February...)
+        const check = new Date(`${value}T00:00:00`);
+        if (Number.isNaN(check.getTime()) || check.getMonth() + 1 !== Number(month.value)) {
+            age.textContent = "That date does not exist.";
+            return;
+        }
+
+        hidden.value = value;
+        const years = calculateSignupAge(value);
+        age.textContent = years >= 0 ? `You are ${years} year${years === 1 ? "" : "s"} old.` : "";
+        age.className = years >= 13 ? "ok" : "";
+    }
+
+    [month, day, year].forEach(select => select.addEventListener("change", update));
+})();
+
+/* quick sign-in with accounts saved on this phone */
+function renderSavedAccounts() {
+    const box = document.getElementById("savedAccounts");
+    if (!box) return;
+
+    let store = {};
+    try { store = JSON.parse(localStorage.getItem("patriodxAccounts") || "{}"); }
+    catch (error) { store = {}; }
+
+    const accounts = Object.values(store.accounts || {}).filter(a => a && a.refresh_token);
+
+    if (!accounts.length || document.body.dataset.view !== "login") {
+        box.hidden = true;
+        box.replaceChildren();
+        return;
+    }
+
+    box.replaceChildren();
+
+    const title = document.createElement("p");
+    title.className = "saved-title";
+    title.textContent = "Continue as";
+    box.appendChild(title);
+
+    accounts.slice(0, 3).forEach(account => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "saved-row";
+
+        const avatar = document.createElement("span");
+        avatar.className = "saved-avatar";
+        const name = account.display_name || account.username || (account.email || "?").split("@")[0];
+
+        if (account.avatar_url) {
+            const img = document.createElement("img");
+            img.src = account.avatar_url;
+            img.alt = "";
+            img.addEventListener("error", () => { img.remove(); avatar.textContent = name.charAt(0).toUpperCase(); });
+            avatar.appendChild(img);
+        } else {
+            avatar.textContent = name.charAt(0).toUpperCase();
+        }
+
+        const text = document.createElement("span");
+        text.className = "saved-text";
+        const strong = document.createElement("strong");
+        strong.textContent = name;
+        const small = document.createElement("small");
+        small.textContent = account.username ? "@" + account.username : (account.email || "");
+        text.append(strong, small);
+
+        const go = document.createElement("span");
+        go.className = "saved-go";
+        go.textContent = "Continue";
+
+        row.append(avatar, text, go);
+
+        row.addEventListener("click", async () => {
+            row.disabled = true;
+            go.textContent = "Signing in…";
+
+            try {
+                const { data, error } = await supabaseClient.auth.setSession({
+                    access_token: account.access_token,
+                    refresh_token: account.refresh_token
+                });
+
+                if (error || !data || !data.session) throw error || new Error("expired");
+                window.location.replace("index.html");
+            } catch (error) {
+                row.disabled = false;
+                go.textContent = "Continue";
+                document.getElementById("email").value = account.email || "";
+                showMessage("That login has expired. Please enter your password.", "error");
+                passwordInput.focus();
+            }
+        });
+
+        box.appendChild(row);
+    });
+
+    const divider = document.createElement("div");
+    divider.className = "saved-divider";
+    divider.textContent = "or log in with email";
+    box.appendChild(divider);
+
+    box.hidden = false;
+}
+
+/* "Welcome" for a moment, then the app opens */
+function openAppWithWelcome() {
+    window.patriodxHoldRedirect = true;
+
+    const screen = document.getElementById("welcomeScreen");
+    const username = (usernameInput.value || "").trim();
+    const fullName = (document.getElementById("name").value || "").trim();
+
+    screen.querySelector("[data-welcome-name]").textContent =
+        fullName || (username ? "@" + username : "");
+
+    screen.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => screen.classList.add("is-in")));
+
+    setTimeout(() => window.location.replace("index.html"), 1900);
+}
+
+/* a saved-account list also helps when you arrive from the account switcher */
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) renderSavedAccounts();
+});
+
+/* =====================================
    INITIAL FORM
    ===================================== */
 
 updateForm();
-
 </script>
-
 </body>
 </html>

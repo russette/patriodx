@@ -2,12 +2,19 @@
   "name": "PATRIODX",
   "short_name": "PATRIODX",
   "description": "Run your business smarter with PATRIODX.",
+  "lang": "en",
   "start_url": "./index.html",
+  "scope": "./",
   "id": "./index.html",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#BF00FF",
   "orientation": "portrait-primary",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": [
+    "business",
+    "productivity",
+    "social"
+  ],
   "icons": [
     {
       "src": "assets/patriodx-icon-192.png",
@@ -20,6 +27,44 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Messages",
+      "short_name": "Messages",
+      "url": "./index.html#messaging",
+      "icons": [
+        {
+          "src": "assets/patriodx-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "short_name": "Alerts",
+      "url": "./index.html#notifications",
+      "icons": [
+        {
+          "src": "assets/patriodx-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Your profile",
+      "short_name": "Profile",
+      "url": "./index.html#profile",
+      "icons": [
+        {
+          "src": "assets/patriodx-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
