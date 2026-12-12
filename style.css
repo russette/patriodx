@@ -36370,3 +36370,19 @@ html body #patriodxStoryViewer .story-viewers-loading { padding: 28px 20px; text
     background: #7c3aed !important;
     color: #ffffff !important;
 }
+
+/* =========================================================
+   PATRIODX — CLEAN INSTAGRAM-STYLE SCROLLING
+   Hide visible scrollbars without disabling scrolling.
+========================================================= */
+
+* {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+}
