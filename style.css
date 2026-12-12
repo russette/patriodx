@@ -36322,3 +36322,51 @@ html body #patriodxStoryViewer .story-viewer-person-details strong { display: bl
 html body #patriodxStoryViewer .story-viewer-person-details small { display: block; margin-top: 1px; font-size: 13px; color: #a8a8a8; }
 html body #patriodxStoryViewer .story-viewers-empty,
 html body #patriodxStoryViewer .story-viewers-loading { padding: 28px 20px; text-align: center; color: #a8a8a8; }
+/* ----- recording bar buttons: beat the composer's own "40px circle" button rules ----- */
+#patriodxCommentsSheet .patriodx-comment-media-bar .pcm-bar-btn,
+#profilePostViewer .patriodx-comment-media-bar .pcm-bar-btn {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    box-sizing: border-box;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: rgba(128, 128, 128, 0.22) !important;
+    box-shadow: none !important;
+    color: inherit !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    transform: none !important;
+}
+
+#patriodxCommentsSheet .patriodx-comment-media-bar .pcm-bar-stop,
+#profilePostViewer .patriodx-comment-media-bar .pcm-bar-stop {
+    width: auto !important;
+    min-width: 92px !important;
+    padding: 0 16px !important;
+    background: #7c3aed !important;
+    color: #ffffff !important;
+}
+
+#patriodxCommentsSheet .pcm-voice-play,
+#profilePostViewer .pcm-voice-play {
+    display: grid !important;
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: #7c3aed !important;
+    color: #ffffff !important;
+}

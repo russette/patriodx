@@ -1,4 +1,4 @@
-﻿const profileViewerCommentsCache = new Map();
+const profileViewerCommentsCache = new Map();
 /* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
 (function setupPATRIODXChristmasLogo() {
     let midnightTimer = null;
@@ -31784,7 +31784,7 @@ window.addEventListener("hashchange", () => {
             .trim();
 
     if (!page) {
-        page = "home";
+        page = "social";
     }
 
     if (page === "ai") {
