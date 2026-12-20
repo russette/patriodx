@@ -36616,3 +36616,330 @@ html body #patriodxStoryViewer .story-viewers-loading { padding: 28px 20px; text
 @media (max-width: 860px) {
     .px-prem-tiers { grid-template-columns: 1fr; }
 }
+/* =========================================================
+   PATRIODX PREMIUM — TIER BADGES, PREMIUM PAGE, COUNT PRIVACY
+========================================================= */
+
+/* Blue  : scalloped seal, blue  */
+.patriodx-verification-badge.tier-blue .patriodx-badge-shield {
+    fill: #1D9BF0;
+}
+
+/* Pro   : scalloped seal, grey  */
+.patriodx-verification-badge.tier-pro .patriodx-badge-shield {
+    fill: #829AAB;
+}
+
+/* Business : rounded-square badge, gold */
+.patriodx-verification-badge.tier-business .patriodx-badge-shield {
+    fill: #E2B719;
+}
+
+.patriodx-verification-badge.tier-blue .patriodx-badge-symbol,
+.patriodx-verification-badge.tier-pro .patriodx-badge-symbol,
+.patriodx-verification-badge.tier-business .patriodx-badge-symbol {
+    fill: none;
+    stroke: #FFFFFF;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Hide like / comment / repost counts (set by Premium users) */
+.patriodx-counts-hidden .social-action-count,
+.patriodx-counts-hidden .social-repost-count {
+    display: none !important;
+}
+
+/* Sidebar button */
+.sidebar-premium-link span:first-child svg {
+    color: #1D9BF0;
+}
+
+/* ---------- Premium page ---------- */
+.px-prem-root {
+    display: grid;
+    gap: 18px;
+    max-width: 1040px;
+}
+
+.px-prem-muted {
+    color: var(--muted-text, #71767B);
+    margin: 4px 0 0;
+}
+
+.px-prem-small {
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.px-prem-footnote {
+    margin: 4px 2px 24px;
+}
+
+.px-prem-status,
+.px-prem-card-block {
+    padding: 20px;
+}
+
+.px-prem-status-main {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.px-prem-status h3,
+.px-prem-card-block h3 {
+    margin: 0;
+}
+
+.px-prem-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(29, 155, 240, 0.1);
+    font-size: 0.9rem;
+}
+
+.px-prem-tiers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.px-prem-tier {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px 20px;
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    border-radius: 20px;
+    background: var(--card-bg, rgba(128, 128, 128, 0.06));
+}
+
+.px-prem-tier.is-current {
+    border-color: #1D9BF0;
+    box-shadow: 0 0 0 1px #1D9BF0;
+}
+
+.px-prem-tier.tier-pro.is-current { border-color: #829AAB; box-shadow: 0 0 0 1px #829AAB; }
+.px-prem-tier.tier-business.is-current { border-color: #E8B923; box-shadow: 0 0 0 1px #E8B923; }
+
+.px-prem-tier h3 {
+    margin: 6px 0 0;
+    font-size: 1.3rem;
+}
+
+.px-prem-tier-badge .patriodx-verification-badge,
+.px-prem-status-main .patriodx-verification-badge {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    flex-basis: 44px !important;
+    margin-left: 0 !important;
+}
+
+.px-prem-tier-badge .patriodx-verification-badge > svg,
+.px-prem-status-main .patriodx-verification-badge > svg {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+}
+
+.px-prem-price {
+    margin: 10px 0 4px;
+}
+
+.px-prem-price strong {
+    font-size: 1.9rem;
+}
+
+.px-prem-price span {
+    color: var(--muted-text, #71767B);
+}
+
+.px-prem-perks {
+    list-style: none;
+    margin: 8px 0 18px;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+    flex: 1;
+}
+
+.px-prem-perks li,
+.px-prem-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+}
+
+.px-prem-perks svg { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; color: #1D9BF0; }
+
+.px-prem-subscribe,
+.px-prem-save {
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 18px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #1D9BF0;
+    color: #fff;
+}
+
+.px-prem-tier.tier-pro .px-prem-subscribe { background: #6B8394; }
+.px-prem-tier.tier-business .px-prem-subscribe { background: #C99A0E; }
+
+.px-prem-subscribe:disabled,
+.px-prem-save:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.px-prem-checklist {
+    list-style: none;
+    margin: 12px 0;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+}
+
+.px-prem-check svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.px-prem-check.is-ok svg { color: #00BA7C; }
+.px-prem-check.is-missing svg { color: #F4212E; }
+
+.px-prem-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.px-prem-setting small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted-text, #71767B);
+}
+
+.px-prem-setting input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 22px; }
+.px-prem-setting select { padding: 8px 10px; border-radius: 10px; }
+
+.px-prem-save { margin-top: 16px; }
+
+@media (max-width: 860px) {
+    .px-prem-tiers { grid-template-columns: 1fr; }
+}
+
+/* Premium billing toggle + yearly savings note */
+.px-prem-interval {
+    display: inline-flex;
+    justify-self: center;
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.px-prem-interval button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 9px 22px;
+    border-radius: 999px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.px-prem-interval button.is-active {
+    background: #1D9BF0;
+    color: #fff;
+}
+
+.px-prem-save-note {
+    margin: 0 0 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #00BA7C;
+}
+
+.px-prem-save-note.px-prem-muted {
+    color: var(--muted-text, #71767B);
+    font-weight: 400;
+}
+
+/* Undo post countdown bar */
+.px-undo-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #0F1419;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.px-undo-bar button {
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #1D9BF0;
+    color: #fff;
+}
+
+/* =========================================================
+   X-STYLE BADGE SIZE (Blue / Pro / Business)
+   Scales with the surrounding text, never smaller than 20px.
+========================================================= */
+.patriodx-verification-badge.tier-badge,
+.patriodx-verification-badge.owner-badge {
+    width: clamp(20px, 1.4em, 34px) !important;
+    height: clamp(20px, 1.4em, 34px) !important;
+    min-width: clamp(20px, 1.4em, 34px) !important;
+    min-height: clamp(20px, 1.4em, 34px) !important;
+    flex: 0 0 clamp(20px, 1.4em, 34px) !important;
+    margin: 0 0 0 0.25em !important;
+    vertical-align: -0.3em !important;
+}
+
+.patriodx-verification-badge.tier-badge > svg,
+.patriodx-verification-badge.owner-badge > svg {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+}
+
+.patriodx-verification-badge.tier-badge .patriodx-badge-symbol {
+    stroke: #FFFFFF !important;
+    stroke-width: 2.5 !important;
+}
+
+.patriodx-verification-badge.tier-blue .patriodx-badge-shield { fill: #1D9BF0 !important; }
+.patriodx-verification-badge.tier-pro .patriodx-badge-shield { fill: #829AAB !important; }
+.patriodx-verification-badge.tier-business .patriodx-badge-shield { fill: #E2B719 !important; }
+
+/* Big badges on the Premium page */
+.px-prem-root .patriodx-verification-badge.tier-badge {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    flex-basis: 48px !important;
+    margin: 0 !important;
+}

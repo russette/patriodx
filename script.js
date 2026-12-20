@@ -4942,10 +4942,23 @@ function closeAddStoryModal() {
 // CONTACT
 // =========================================================
 
-function sendContactMessage(event) {
+async function sendContactMessage(event) {
 
     event.preventDefault();
 
+    // Business members get their message flagged for priority handling.
+    let supportPrefix = "";
+
+    try {
+        if (typeof getPATRIODXPremiumContext === "function") {
+            const supportContext = await getPATRIODXPremiumContext();
+            if (supportContext.tier === "business") {
+                supportPrefix = "[PRIORITY - PATRIODX Business] ";
+            }
+        }
+    } catch (supportError) {
+        console.warn("Support priority lookup failed:", supportError);
+    }
     const name =
         document.getElementById(
             "contactName"
@@ -4971,7 +4984,7 @@ function sendContactMessage(event) {
 
     window.location.href =
         `mailto:patriodx@gmail.com?subject=${encodeURIComponent(
-            subject
+                       supportPrefix + subject
         )}&body=${encodeURIComponent(
             body
         )}`;
@@ -10852,7 +10865,7 @@ async function loadHomeMarketplaceProducts() {
                 avatar_url,
                 is_verified,
                 is_owner,
-                verification_expires_at
+                verification_expires_at, verification_tier, show_badge, hide_engagement_counts, identity_changed_at
                     `)
                     .in("business_id", businessIds);
 
@@ -10866,7 +10879,7 @@ async function loadHomeMarketplaceProducts() {
                     avatar_url: seller.avatar_url,
                     is_verified: seller.is_verified,
                     is_owner: seller.is_owner,
-                    verification_expires_at:
+                   verification_expires_at, verification_tier, show_badge, hide_engagement_counts, identity_changed_at:
                         seller.verification_expires_at
                 };
             });
@@ -12597,7 +12610,10 @@ if (linkUrl === null) {
     );
     return;
 }
-
+            if (typeof patriodxUndoPostDelay === "function") {
+                const goAhead = await patriodxUndoPostDelay();
+                if (!goAhead) return;
+            }
             const button =
                 document.getElementById("socialPostButton");
 
@@ -13139,7 +13155,7 @@ if (commentUserIds.length) {
         await supabaseClient
             .from("profiles")
             .select(
-                "id, username, display_name, avatar_url"
+               "id, username, display_name, avatar_url, is_verified, is_owner, verification_expires_at, verification_tier, show_badge, hide_engagement_counts, identity_changed_at"
             )
             .in(
                 "id",
@@ -13170,7 +13186,15 @@ const commentProfileMap =
         )
     );
 
+// Reply boost: paying members' comments rank higher (Business > Pro > Blue).
+comments.sort((a, b) => {
+    const rankA = PATRIODX_REPLY_BOOST[getPATRIODXTier(commentProfileMap.get(a.user_id))] || 0;
+    const rankB = PATRIODX_REPLY_BOOST[getPATRIODXTier(commentProfileMap.get(b.user_id))] || 0;
 
+    if (rankA !== rankB) return rankB - rankA;
+
+    return new Date(a.created_at) - new Date(b.created_at);
+});
 commentsList.innerHTML =
     comments
         .map(comment => {
@@ -14471,11 +14495,13 @@ try {
         return;
     }
 
+       const premiumEditContext = await getPATRIODXPremiumContext();
+    const editMinutes = premiumEditContext.limits.editMinutes;
     const age = Date.now() - new Date(post.created_at).getTime();
 
-    if (!Number.isFinite(age) || age > 15 * 60 * 1000) {
+    if (!Number.isFinite(age) || age > editMinutes * 60 * 1000) {
         showPATRIODXToast(
-            "Posts can only be edited within 15 minutes of creation.",
+            `Posts can only be edited within ${editMinutes} minutes of creation.`,
             "warning"
         );
         await loadSocialPosts();
@@ -14496,7 +14522,7 @@ try {
             <textarea
                 class="patriodx-input social-post-edit-textarea"
                 aria-label="Post text"
-                maxlength="5000"
+                maxlength="${premiumEditContext.limits.postChars}"
                 rows="7"
             ></textarea>
 
@@ -14727,6 +14753,144 @@ function patriodxRememberCountPrivacy(profile) {
     );
 }
 
+/* =========================================================
+   PATRIODX PREMIUM TIERS + VERIFICATION BADGES
+   Tiers: none (free, raw experience) | blue | pro | business
+   Founder (is_owner) keeps its own gold badge.
+========================================================= */
+
+// Edit prices/currency here. Amounts are display-only until payment is connected.
+var PATRIODX_PREMIUM_PAYMENTS_ENABLED = false;
+
+// What each plan unlocks (modeled on X Premium / Premium+ / Premium Business).
+var PATRIODX_TIER_LIMITS = {
+    none:     { postChars: 2000,  editMinutes: 15 },
+    blue:     { postChars: 5000,  editMinutes: 60 },
+    pro:      { postChars: 10000, editMinutes: 60 },
+    business: { postChars: 10000, editMinutes: 60 }
+};
+
+// Reply boost: higher number = your comments rank higher in a thread.
+var PATRIODX_REPLY_BOOST = { none: 0, blue: 1, pro: 2, business: 3 };
+
+var PATRIODX_PREMIUM_TIERS = {
+    blue: {
+        label: "Blue",
+        badgeTitle: "PATRIODX Blue",
+        tagline: "For creators and everyday users",
+        price: { month: 7.49, year: 59.99 },
+        currency: "USD",
+        perks: [
+            "Blue check next to your name everywhere",
+            "Longer posts: up to 5,000 characters (free: 2,000)",
+            "Edit posts for 60 minutes (free: 15 minutes)",
+            "Undo post: take a post back within 5 to 60 seconds",
+            "Reply boost: your comments rank higher in threads",
+            "Hide like, comment and repost counts on your posts",
+            "Keep stories up to 7 days",
+            "Show or hide your check any time"
+        ]
+    },
+    pro: {
+        label: "Pro",
+        badgeTitle: "PATRIODX Pro",
+        tagline: "For professionals and public figures",
+        price: { month: 9.99, year: 79.99 },
+        currency: "USD",
+        perks: [
+            "Grey Pro check next to your name",
+            "Everything in Blue",
+            "Even longer posts: up to 10,000 characters",
+            "Larger reply boost than Blue"
+        ]
+    },
+    business: {
+        label: "Business",
+        badgeTitle: "PATRIODX Business",
+        tagline: "For brands, shops and organizations",
+        price: { month: 12.49, year: 100 },
+        currency: "USD",
+        perks: [
+            "Gold Business check (square badge) next to your name",
+            "Everything in Pro",
+            "Largest reply boost in comment threads",
+            "Priority support: your messages are flagged for faster replies"
+        ]
+    }
+};
+
+var PATRIODX_IDENTITY_COOLOFF_DAYS = 7;
+
+// Percent saved by paying yearly instead of 12 monthly payments.
+function patriodxYearlySavingsPercent(tier) {
+    const price = PATRIODX_PREMIUM_TIERS[tier]?.price;
+    if (!price) return 0;
+    return Math.round((1 - price.year / (price.month * 12)) * 100);
+}
+var PATRIODX_TIER_ORDER = ["none", "blue", "pro", "business"];
+
+// Same scalloped seal you already used, and a rounded square for Business.
+var PATRIODX_OWNER_SEAL_PATH =
+    "M12 1.5 14.7 3l3.1-.1 1.1 2.9 2.5 1.8-.8 3 1 2.9-2.1 2.2-.5 3-3 .7L12 21.5l-3-2.1-3-.7-.5-3-2.1-2.2 1-2.9-.8-3 2.5-1.8 1.1-2.9 3.1.1Z";
+// X-style rounded 8-lobe seal (Blue and Pro)
+var PATRIODX_BADGE_SEAL_PATH =
+    "M12 0.45 L12.75 0.50 L13.49 0.67 L14.20 0.94 L14.86 1.31 L15.47 1.79 L15.94 2.48 L16.77 2.33 L17.53 2.41 L18.27 2.62 L18.96 2.93 L19.60 3.34 L20.17 3.83 L20.66 4.40 L21.07 5.04 L21.38 5.73 L21.59 6.47 L21.67 7.23 L21.52 8.06 L22.21 8.53 L22.69 9.14 L23.06 9.80 L23.33 10.51 L23.50 11.25 L23.55 12 L23.50 12.75 L23.33 13.49 L23.06 14.20 L22.69 14.86 L22.21 15.47 L21.52 15.94 L21.67 16.77 L21.59 17.53 L21.38 18.27 L21.07 18.96 L20.66 19.60 L20.17 20.17 L19.60 20.66 L18.96 21.07 L18.27 21.38 L17.53 21.59 L16.77 21.67 L15.94 21.52 L15.47 22.21 L14.86 22.69 L14.20 23.06 L13.49 23.33 L12.75 23.50 L12 23.55 L11.25 23.50 L10.51 23.33 L9.80 23.06 L9.14 22.69 L8.53 22.21 L8.06 21.52 L7.23 21.67 L6.47 21.59 L5.73 21.38 L5.04 21.07 L4.40 20.66 L3.83 20.17 L3.34 19.60 L2.93 18.96 L2.62 18.27 L2.41 17.53 L2.33 16.77 L2.48 15.94 L1.79 15.47 L1.31 14.86 L0.94 14.20 L0.67 13.49 L0.50 12.75 L0.45 12 L0.50 11.25 L0.67 10.51 L0.94 9.80 L1.31 9.14 L1.79 8.53 L2.48 8.06 L2.33 7.23 L2.41 6.47 L2.62 5.73 L2.93 5.04 L3.34 4.40 L3.83 3.83 L4.40 3.34 L5.04 2.93 L5.73 2.62 L6.47 2.41 L7.23 2.33 L8.06 2.48 L8.53 1.79 L9.14 1.31 L9.80 0.94 L10.51 0.67 L11.25 0.50Z";
+var PATRIODX_BADGE_SQUARE_PATH =
+    "M7.2 0.9h9.6c4.2 0 6.3 2.1 6.3 6.3v9.6c0 4.2-2.1 6.3-6.3 6.3H7.2C3 23.1 0.9 21 0.9 16.8V7.2C0.9 3 3 0.9 7.2 0.9Z";
+var PATRIODX_BADGE_CHECK_PATH = "M7.2 12.3l3.3 3.3 6.4-6.6";
+
+// Is the subscription itself active (ignores the identity cool-off)?
+function getPATRIODXTier(profile) {
+    if (!profile) return "none";
+    if (profile.is_owner) return "business";
+
+    if (profile.verification_expires_at) {
+        const expiresAt = new Date(profile.verification_expires_at);
+        if (!Number.isNaN(expiresAt.getTime()) && expiresAt <= new Date()) {
+            return "none";
+        }
+    }
+
+    const tier = String(profile.verification_tier || "none").toLowerCase();
+    if (PATRIODX_TIER_ORDER.includes(tier) && tier !== "none") return tier;
+
+    // Accounts you verified before tiers existed stay Blue.
+    if (profile.is_verified) return "blue";
+
+    return "none";
+}
+
+// X-style: changing name / @username / photo temporarily hides the check.
+function isPATRIODXIdentityUnderReview(profile) {
+    if (!profile || profile.is_owner || !profile.identity_changed_at) return false;
+
+    const changed = new Date(profile.identity_changed_at);
+    if (Number.isNaN(changed.getTime())) return false;
+
+    return (
+        Date.now() - changed.getTime() <
+        PATRIODX_IDENTITY_COOLOFF_DAYS * 24 * 60 * 60 * 1000
+    );
+}
+
+// Should this author's like/comment/repost counts be hidden from other people?
+function patriodxProfileHidesCounts(profile) {
+    if (!profile) return false;
+    if (getPATRIODXTier(profile) === "none") return false;
+    return profile.hide_engagement_counts === true;
+}
+
+window.patriodxCountPrivacy = window.patriodxCountPrivacy || new Map();
+
+function patriodxRememberCountPrivacy(profile) {
+    if (!profile || !profile.id) return;
+    if (!("hide_engagement_counts" in profile)) return;
+    window.patriodxCountPrivacy.set(
+        String(profile.id),
+        patriodxProfileHidesCounts(profile)
+    );
+}
+
 function getPATRIODXBadge(profile) {
     if (!profile) return "";
 
@@ -14742,7 +14906,7 @@ function getPATRIODXBadge(profile) {
             >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path class="patriodx-badge-shield"
-                        d="${PATRIODX_BADGE_SEAL_PATH}"
+                        d="${PATRIODX_OWNER_SEAL_PATH}"
                     />
                     <path class="patriodx-badge-symbol"
                         d="m8.5 11.5 2.2 2.2 4.8-5"
@@ -31786,7 +31950,19 @@ function showPATRIODXInput(title, message) {
 
     });
 }
+// Retired: the old "Get Verified" checkout. Verification is now PATRIODX Premium.
 async function startVerificationPlan() {
+    showPATRIODXToast(
+        "Verification is now part of PATRIODX Premium.",
+        "info"
+    );
+
+    if (typeof navigatePATRIODX === "function") {
+        navigatePATRIODX("premium");
+    }
+}
+
+async function startVerificationPlanOld() {
 
    if (!currentUser) {
 
@@ -42997,6 +43173,818 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         setTimeout(verifyPATRIODXPremiumReturn, 1500);
     });
 
+    window.renderPATRIODXPremiumPage = renderPATRIODXPremiumPage;
+    window.startPATRIODXPremiumCheckout = startPATRIODXPremiumCheckout;
+    window.savePATRIODXPremiumSettings = savePATRIODXPremiumSettings;
+})();
+/* =========================================================
+   PATRIODX PREMIUM — PAGE, SETTINGS, CHECKOUT HOOK, COUNT PRIVACY
+   (Everything below is self-contained. Payment is switched off by
+   PATRIODX_PREMIUM_PAYMENTS_ENABLED near getPATRIODXBadge.)
+========================================================= */
+
+var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
+
+(function setupPATRIODXPremium() {
+
+    const PREMIUM_PROFILE_COLUMNS =
+        "id, is_owner, is_verified, verification_tier, verification_expires_at, " +
+        "show_badge, hide_engagement_counts, story_duration_hours, identity_changed_at, undo_post_seconds";
+
+    let premiumEligibility = null;
+    let premiumEligibilityError = false;
+    let premiumRendering = false;
+    let premiumInterval = "year";
+
+    function premiumRoot() {
+        return document.getElementById("premiumRoot");
+    }
+
+    function formatPremiumDate(value) {
+        if (!value) return "";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "";
+        return date.toLocaleDateString(undefined, {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+        });
+    }
+
+    function formatPremiumPrice(config, amount) {
+        try {
+            return new Intl.NumberFormat(undefined, {
+                style: "currency",
+                currency: config.currency,
+                minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        } catch (error) {
+            return `${config.currency} ${amount}`;
+        }
+    }
+
+    async function refreshPremiumProfile() {
+        if (!currentUser || !supabaseClient) return;
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select(PREMIUM_PROFILE_COLUMNS)
+            .eq("id", currentUser.id)
+            .maybeSingle();
+
+        if (error) {
+            console.error("Premium profile load failed:", error);
+            return;
+        }
+
+        if (data) {
+            currentProfile = Object.assign({}, currentProfile || {}, data);
+            window.patriodxCountPrivacy.set(
+                String(currentUser.id),
+                patriodxProfileHidesCounts(currentProfile)
+            );
+        }
+    }
+
+    async function loadPremiumEligibility() {
+        premiumEligibility = null;
+        premiumEligibilityError = false;
+
+        if (!currentUser || !supabaseClient) return;
+
+        const { data, error } = await supabaseClient.rpc(
+            "premium_check_eligibility",
+            { p_user: currentUser.id }
+        );
+
+        if (error) {
+            console.error("Premium eligibility check failed:", error);
+            premiumEligibilityError = true;
+            return;
+        }
+
+        premiumEligibility = data;
+    }
+
+    /* ---------- Premium context used by posting, editing and support ---------- */
+    let premiumContext = null;
+    let premiumContextAt = 0;
+
+    async function getPATRIODXPremiumContext(force = false) {
+        const fallback = {
+            tier: "none",
+            limits: PATRIODX_TIER_LIMITS.none,
+            undoSeconds: 0
+        };
+
+        if (!currentUser || !supabaseClient) return fallback;
+
+        const fresh =
+            premiumContext &&
+            premiumContext.userId === currentUser.id &&
+            Date.now() - premiumContextAt < 60000;
+
+        if (!force && fresh) return premiumContext;
+
+        await refreshPremiumProfile();
+
+        const tier = getPATRIODXTier(currentProfile);
+
+        premiumContext = {
+            userId: currentUser.id,
+            tier,
+            limits: PATRIODX_TIER_LIMITS[tier] || PATRIODX_TIER_LIMITS.none,
+            undoSeconds:
+                tier === "none" ? 0 : Number(currentProfile?.undo_post_seconds || 0)
+        };
+        premiumContextAt = Date.now();
+
+        return premiumContext;
+    }
+
+    // Longer posts: raise the composer limit for paying members.
+    async function applyComposerLimit() {
+        const box = document.getElementById("socialPostContent");
+        if (!box) return;
+
+        const context = await getPATRIODXPremiumContext();
+        box.maxLength = context.limits.postChars;
+    }
+
+    document.addEventListener("focusin", event => {
+        if (event.target && event.target.id === "socialPostContent") {
+            applyComposerLimit();
+        }
+    });
+
+    // Undo post: wait a few seconds before the post is really sent.
+    function patriodxUndoPostDelay() {
+        return getPATRIODXPremiumContext().then(context => {
+            const seconds = context.undoSeconds;
+            if (!seconds) return true;
+
+            const button = document.getElementById("socialPostButton");
+
+            return new Promise(resolve => {
+                const bar = document.createElement("div");
+                bar.className = "px-undo-bar";
+                bar.setAttribute("role", "status");
+                bar.innerHTML = `
+                    <span>Posting in <strong>${seconds}</strong>s</span>
+                    <button type="button">Undo</button>
+                `;
+                document.body.appendChild(bar);
+
+                if (button) {
+                    button.disabled = true;
+                    button.textContent = "Posting soon...";
+                }
+
+                let left = seconds;
+                let timer = null;
+
+                const finish = goAhead => {
+                    clearInterval(timer);
+                    bar.remove();
+
+                    if (!goAhead && button) {
+                        button.disabled = false;
+                        button.innerHTML = '<i data-lucide="megaphone"></i> Post';
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+
+                    resolve(goAhead);
+                };
+
+                timer = setInterval(() => {
+                    left -= 1;
+                    bar.querySelector("strong").textContent = String(left);
+                    if (left <= 0) finish(true);
+                }, 1000);
+
+                bar.querySelector("button").addEventListener("click", () => {
+                    finish(false);
+                    showPATRIODXToast("Post undone. Your draft is still here.", "info");
+                });
+            });
+        });
+    }
+
+    function eligibilityRow(ok, text) {
+        return `
+            <li class="px-prem-check ${ok ? "is-ok" : "is-missing"}">
+                <i data-lucide="${ok ? "circle-check" : "circle-x"}"></i>
+                <span>${safe(text)}</span>
+            </li>
+        `;
+    }
+
+    function renderEligibilityCard() {
+        if (premiumEligibilityError || !premiumEligibility) {
+            return `
+                <div class="chart-card px-prem-card-block">
+                    <h3>Check requirements</h3>
+                    <p class="px-prem-muted">
+                        We could not check your requirements right now. Please try again later.
+                    </p>
+                </div>
+            `;
+        }
+
+        const e = premiumEligibility;
+
+        return `
+            <div class="chart-card px-prem-card-block">
+                <h3>Requirements for a check</h3>
+                <p class="px-prem-muted">
+                    A check shows once you have an active plan <strong>and</strong> your
+                    account meets these requirements. A check means an active
+                    subscription — it is not ID verification.
+                </p>
+                <ul class="px-prem-checklist">
+                    ${eligibilityRow(e.has_display_name, "Display name added")}
+                    ${eligibilityRow(e.has_username, "Username (@handle) added")}
+                    ${eligibilityRow(e.has_profile_photo, "Profile photo added")}
+                    ${eligibilityRow(e.email_confirmed, "Email confirmed")}
+                    ${eligibilityRow(e.active_last_30_days, "Active in the last 30 days")}
+                    ${eligibilityRow(
+                        e.no_recent_identity_change,
+                        `No recent change to name, username or photo (${PATRIODX_IDENTITY_COOLOFF_DAYS} days)`
+                    )}
+                </ul>
+                <p class="px-prem-muted px-prem-small">
+                    If you change your name, username or photo later, your check pauses for
+                    ${PATRIODX_IDENTITY_COOLOFF_DAYS} days and comes back on its own.
+                    Misleading, deceptive or spam accounts can lose their check at any time.
+                </p>
+            </div>
+        `;
+    }
+
+    function renderStatusCard(tier) {
+        const profile = currentProfile || {};
+
+        if (profile.is_owner) {
+            return `
+                <div class="chart-card px-prem-status">
+                    <div class="px-prem-status-main">
+                        ${getPATRIODXBadge(profile)}
+                        <div>
+                            <h3>PATRIODX Founder</h3>
+                            <p class="px-prem-muted">All Premium features are included.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        if (tier === "none") {
+            return `
+                <div class="chart-card px-prem-status">
+                    <div class="px-prem-status-main">
+                        <div>
+                            <h3>You are on the free plan</h3>
+                            <p class="px-prem-muted">
+                                PATRIODX stays fully usable without a check. Choose a plan
+                                below to get a badge and extra controls.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        const config = PATRIODX_PREMIUM_TIERS[tier];
+        const expires = formatPremiumDate(profile.verification_expires_at);
+        const review = isPATRIODXIdentityUnderReview(profile);
+        const reviewEnds = review
+            ? formatPremiumDate(
+                new Date(
+                    new Date(profile.identity_changed_at).getTime() +
+                    PATRIODX_IDENTITY_COOLOFF_DAYS * 86400000
+                )
+            )
+            : "";
+
+        return `
+            <div class="chart-card px-prem-status">
+                <div class="px-prem-status-main">
+                    ${patriodxTierBadgeMarkup(tier)}
+                    <div>
+                        <h3>PATRIODX ${safe(config.label)}</h3>
+                        <p class="px-prem-muted">
+                            ${expires ? `Active until ${safe(expires)}` : "Active"}
+                        </p>
+                    </div>
+                </div>
+                ${
+                    review
+                        ? `<p class="px-prem-notice">
+                               Your check is paused until ${safe(reviewEnds)} because you
+                               recently changed your name, username or photo.
+                           </p>`
+                        : ""
+                }
+                ${
+                    profile.show_badge === false
+                        ? `<p class="px-prem-notice">Your check is hidden. Turn it on in Premium settings below.</p>`
+                        : ""
+                }
+            </div>
+        `;
+    }
+
+    function renderTierCards(currentTier) {
+        return Object.keys(PATRIODX_PREMIUM_TIERS).map(key => {
+            const config = PATRIODX_PREMIUM_TIERS[key];
+            const isCurrent = key === currentTier;
+
+            const rank = PATRIODX_TIER_ORDER.indexOf(key);
+            const currentRank = PATRIODX_TIER_ORDER.indexOf(currentTier);
+
+            let buttonLabel = "Subscribe";
+            if (currentTier !== "none" && rank > currentRank) buttonLabel = "Upgrade";
+            if (currentTier !== "none" && rank < currentRank) buttonLabel = "Switch plan";
+
+            return `
+                <article class="px-prem-tier tier-${key} ${isCurrent ? "is-current" : ""}">
+                    <div class="px-prem-tier-badge">
+                        ${patriodxTierBadgeMarkup(key)}
+                    </div>
+
+                    <h3>${safe(config.label)}</h3>
+                    <p class="px-prem-muted">${safe(config.tagline)}</p>
+
+                    <p class="px-prem-price">
+                        <strong>${safe(formatPremiumPrice(config, config.price[premiumInterval]))}</strong>
+                        <span>/ ${premiumInterval === "year" ? "year" : "month"}</span>
+                    </p>
+                    ${
+                        premiumInterval === "year"
+                            ? `<p class="px-prem-save-note">Save ${patriodxYearlySavingsPercent(key)}% vs paying monthly</p>`
+                            : `<p class="px-prem-save-note px-prem-muted">or ${safe(formatPremiumPrice(config, config.price.year))} / year</p>`
+                    }
+
+                    <ul class="px-prem-perks">
+                        ${config.perks.map(perk => `
+                            <li><i data-lucide="check"></i><span>${safe(perk)}</span></li>
+                        `).join("")}
+                    </ul>
+
+                    <button
+                        type="button"
+                        class="px-prem-subscribe"
+                        data-premium-tier="${key}"
+                        ${isCurrent ? "disabled" : ""}
+                    >
+                        ${isCurrent ? "Current plan" : buttonLabel}
+                    </button>
+                </article>
+            `;
+        }).join("");
+    }
+
+    function renderSettingsCard(tier) {
+        const profile = currentProfile || {};
+        const entitled = tier !== "none";
+        const lockedAttr = entitled ? "" : "disabled";
+        const duration = Number(profile.story_duration_hours || 24);
+
+        return `
+            <div class="chart-card px-prem-card-block" id="premiumSettingsCard">
+                <h3>Premium settings</h3>
+                ${
+                    entitled
+                        ? ""
+                        : `<p class="px-prem-notice">
+                               <i data-lucide="lock"></i>
+                               These controls unlock with any Blue, Pro or Business plan.
+                           </p>`
+                }
+
+                <label class="px-prem-setting">
+                    <span>
+                        <strong>Show my check</strong>
+                        <small>Turn this off to hide your check from your name everywhere.</small>
+                    </span>
+                    <input type="checkbox" id="premiumShowBadge"
+                        ${profile.show_badge === false ? "" : "checked"} ${lockedAttr}>
+                </label>
+
+                <label class="px-prem-setting">
+                    <span>
+                        <strong>Hide like, comment and repost counts</strong>
+                        <small>
+                            Other people will not see the counts on your posts.
+                            You can still see them on your own posts.
+                        </small>
+                    </span>
+                    <input type="checkbox" id="premiumHideCounts"
+                        ${profile.hide_engagement_counts ? "checked" : ""} ${lockedAttr}>
+                </label>
+
+                <label class="px-prem-setting">
+                    <span>
+                        <strong>Keep my stories for</strong>
+                        <small>New stories stay up this long. Free accounts get 24 hours.</small>
+                    </span>
+                    <select id="premiumStoryDuration" ${lockedAttr}>
+                        <option value="24"  ${duration === 24  ? "selected" : ""}>24 hours</option>
+                        <option value="72"  ${duration === 72  ? "selected" : ""}>3 days</option>
+                        <option value="168" ${duration === 168 ? "selected" : ""}>7 days</option>
+                    </select>
+                </label>
+
+                <label class="px-prem-setting">
+                    <span>
+                        <strong>Undo post</strong>
+                        <small>Wait a few seconds before a post is sent, so you can take it back.</small>
+                    </span>
+                    <select id="premiumUndoSeconds" ${lockedAttr}>
+                        ${[0, 5, 10, 20, 30, 60].map(value => `
+                            <option value="${value}" ${Number(profile.undo_post_seconds || 0) === value ? "selected" : ""}>
+                                ${value === 0 ? "Off" : value + " seconds"}
+                            </option>
+                        `).join("")}
+                    </select>
+                </label>
+
+                <button type="button" id="premiumSaveSettings" class="px-prem-save" ${lockedAttr}>
+                    Save settings
+                </button>
+            </div>
+        `;
+    }
+
+    function wirePremiumTierButtons(container) {
+        container.querySelectorAll("[data-premium-tier]").forEach(button => {
+            button.addEventListener("click", () => {
+                startPATRIODXPremiumCheckout(
+                    button.dataset.premiumTier,
+                    premiumInterval
+                );
+            });
+        });
+    }
+
+    async function renderPATRIODXPremiumPage() {
+        const container = premiumRoot();
+        if (!container || premiumRendering) return;
+
+        if (!currentUser) {
+            container.innerHTML = `
+                <div class="chart-card px-prem-card-block">
+                    <p>Please log in to see PATRIODX Premium.</p>
+                </div>
+            `;
+            return;
+        }
+
+        premiumRendering = true;
+
+        try {
+            await Promise.all([
+                refreshPremiumProfile(),
+                loadPremiumEligibility()
+            ]);
+
+            const tier = getPATRIODXTier(currentProfile);
+
+            container.innerHTML = `
+                ${renderStatusCard(tier)}
+
+                <div class="px-prem-interval" role="group" aria-label="Billing period">
+                    <button type="button" data-premium-interval="month"
+                        class="${premiumInterval === "month" ? "is-active" : ""}">Monthly</button>
+                    <button type="button" data-premium-interval="year"
+                        class="${premiumInterval === "year" ? "is-active" : ""}">Yearly</button>
+                </div>
+
+                <div class="px-prem-tiers">
+                    ${renderTierCards(tier)}
+                </div>
+
+                ${renderEligibilityCard()}
+
+                ${renderSettingsCard(tier)}
+
+                <p class="px-prem-muted px-prem-small px-prem-footnote">
+                    Prices are in US dollars and are charged in Ghana cedis (GHS) at the
+                    current rate. A monthly payment gives you 30 days and a yearly payment gives
+                    you 365 days. Pay again to renew; renewing the same plan early adds
+                    that time to what you have left.
+                    A check shows an active plan; it is not ID verification and does not
+                    mean PATRIODX endorses an account.
+                </p>
+            `;
+
+            wirePremiumTierButtons(container);
+
+            container.querySelectorAll("[data-premium-interval]").forEach(button => {
+                button.addEventListener("click", () => {
+                    premiumInterval = button.dataset.premiumInterval;
+
+                    container.querySelectorAll("[data-premium-interval]").forEach(other => {
+                        other.classList.toggle(
+                            "is-active",
+                            other.dataset.premiumInterval === premiumInterval
+                        );
+                    });
+
+                    const cards = container.querySelector(".px-prem-tiers");
+
+                    if (cards) {
+                        cards.innerHTML = renderTierCards(getPATRIODXTier(currentProfile));
+                        wirePremiumTierButtons(container);
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                });
+            });
+
+            container
+                .querySelector("#premiumSaveSettings")
+                ?.addEventListener("click", savePATRIODXPremiumSettings);
+
+            if (window.lucide) window.lucide.createIcons();
+
+        } finally {
+            premiumRendering = false;
+        }
+    }
+
+    async function savePATRIODXPremiumSettings() {
+        if (!currentUser) return;
+
+        const tier = getPATRIODXTier(currentProfile);
+        if (tier === "none") {
+            showPATRIODXToast("Choose a plan to use these settings.", "warning");
+            return;
+        }
+
+        const button = document.getElementById("premiumSaveSettings");
+        if (button) button.disabled = true;
+
+        const payload = {
+            show_badge: document.getElementById("premiumShowBadge")?.checked !== false,
+            hide_engagement_counts:
+                document.getElementById("premiumHideCounts")?.checked === true,
+            story_duration_hours:
+                Number(document.getElementById("premiumStoryDuration")?.value || 24),
+            undo_post_seconds:
+                Number(document.getElementById("premiumUndoSeconds")?.value || 0)
+        };
+
+        const { error } = await supabaseClient
+            .from("profiles")
+            .update(payload)
+            .eq("id", currentUser.id);
+
+        if (button) button.disabled = false;
+
+        if (error) {
+            console.error("Premium settings save failed:", error);
+            showPATRIODXToast(
+                error.message || "Could not save your settings.",
+                "error"
+            );
+            return;
+        }
+
+        currentProfile = Object.assign({}, currentProfile || {}, payload);
+        premiumContextAt = 0;
+        showPATRIODXToast("Premium settings saved.", "success");
+        scanCountPrivacy();
+    }
+
+    /* ---------------------------------------------------------
+       CHECKOUT — OFF UNTIL YOU CONNECT PAYMENT
+       When ready: set PATRIODX_PREMIUM_PAYMENTS_ENABLED = true and
+       build the two endpoints listed in PREMIUM-GUIDE.md.
+    --------------------------------------------------------- */
+    async function startPATRIODXPremiumCheckout(tier, interval = "year") {
+        if (!currentUser) {
+            showPATRIODXToast("Please log in before subscribing.", "warning");
+            return;
+        }
+
+        if (!PATRIODX_PREMIUM_TIERS[tier] || !["month", "year"].includes(interval)) {
+            showPATRIODXToast("Invalid plan.", "error");
+            return;
+        }
+
+        if (!PATRIODX_PREMIUM_PAYMENTS_ENABLED) {
+            showPATRIODXToast(
+                "PATRIODX Premium checkout is opening soon.",
+                "info"
+            );
+            return;
+        }
+
+        try {
+            showPATRIODXToast("Preparing your secure checkout...", "info");
+
+            const { data: sessionData, error: sessionError } =
+                await supabaseClient.auth.getSession();
+
+            const session = sessionData?.session;
+
+            if (sessionError || !session?.access_token) {
+                showPATRIODXToast("Your session has expired. Please log in again.", "warning");
+                return;
+            }
+
+            const response = await fetch(
+                PATRIODX_PREMIUM_API_BASE + "/api/premium-initialize",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${session.access_token}`
+                    },
+                    body: JSON.stringify({ tier, interval })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok || !result.status || !result.data?.authorization_url) {
+                showPATRIODXToast(
+                    result.error || "Unable to start checkout. Please try again.",
+                    "error"
+                );
+                return;
+            }
+
+            window.location.href = result.data.authorization_url;
+
+        } catch (error) {
+            console.error("Premium checkout error:", error);
+            showPATRIODXToast(
+                "Unable to connect to the payment service. Please try again.",
+                "error"
+            );
+        }
+    }
+
+    // After the payment page sends the person back to  /?premium=1&reference=...
+    async function verifyPATRIODXPremiumReturn() {
+        if (!PATRIODX_PREMIUM_PAYMENTS_ENABLED || !currentUser) return;
+
+        const params = new URLSearchParams(window.location.search);
+        const reference = params.get("reference");
+
+        if (params.get("premium") !== "1" || !reference) return;
+
+        try {
+            const { data: sessionData } = await supabaseClient.auth.getSession();
+            const token = sessionData?.session?.access_token;
+            if (!token) return;
+
+            const response = await fetch(
+                PATRIODX_PREMIUM_API_BASE + "/api/premium-verify",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ reference })
+                }
+            );
+
+            const result = await response.json();
+
+            if (response.ok && result.status) {
+                showPATRIODXToast("Your PATRIODX Premium plan is active.", "success");
+                await refreshPremiumProfile();
+                if (typeof navigatePATRIODX === "function") navigatePATRIODX("premium");
+            } else {
+                showPATRIODXToast(
+                    "We received your payment but could not confirm it yet. Reference: " + reference,
+                    "warning"
+                );
+            }
+        } catch (error) {
+            console.error("Premium verification error:", error);
+        }
+
+        window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+    }
+
+    /* ---------------------------------------------------------
+       HIDE LIKE / COMMENT / REPOST COUNTS ON PEOPLE'S POSTS
+       (cosmetic privacy: the number is hidden from other viewers)
+    --------------------------------------------------------- */
+    const countPrivacy = window.patriodxCountPrivacy;
+    const pendingAuthorIds = new Set();
+    let countFetchTimer = null;
+    let countScanTimer = null;
+
+    function cardAuthorId(card) {
+        const element = card.querySelector(
+            ".social-post-author[data-profile-user-id], " +
+            ".social-post-avatar[data-profile-user-id], " +
+            ".patriodx-reel-creator[data-profile-user-id]"
+        );
+
+        return element ? String(element.dataset.profileUserId || "") : "";
+    }
+
+    function applyCountPrivacy(card, authorId) {
+        const isMine =
+            currentUser && String(currentUser.id) === String(authorId);
+
+        const hide = !isMine && countPrivacy.get(authorId) === true;
+        card.classList.toggle("patriodx-counts-hidden", hide);
+    }
+
+    async function fetchPendingAuthors() {
+        const ids = Array.from(pendingAuthorIds);
+        pendingAuthorIds.clear();
+
+        if (!ids.length || !supabaseClient) return;
+
+        // Default to "visible" so a failed lookup never loops.
+        ids.forEach(id => {
+            if (!countPrivacy.has(id)) countPrivacy.set(id, false);
+        });
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select(PREMIUM_PROFILE_COLUMNS)
+            .in("id", ids);
+
+        if (error) {
+            console.warn("Count privacy lookup failed:", error);
+            return;
+        }
+
+        (data || []).forEach(profile => {
+            countPrivacy.set(
+                String(profile.id),
+                patriodxProfileHidesCounts(profile)
+            );
+        });
+
+        scanCountPrivacy();
+    }
+
+    function scanCountPrivacy() {
+        document
+            .querySelectorAll(".social-post-card, .patriodx-reel-item")
+            .forEach(card => {
+                const authorId = cardAuthorId(card);
+                if (!authorId) return;
+
+                if (countPrivacy.has(authorId)) {
+                    applyCountPrivacy(card, authorId);
+                } else {
+                    pendingAuthorIds.add(authorId);
+                }
+            });
+
+        if (pendingAuthorIds.size) {
+            clearTimeout(countFetchTimer);
+            countFetchTimer = setTimeout(fetchPendingAuthors, 150);
+        }
+    }
+
+    function startCountPrivacyObserver() {
+        if (!document.body) return;
+
+        new MutationObserver(() => {
+            clearTimeout(countScanTimer);
+            countScanTimer = setTimeout(scanCountPrivacy, 120);
+        }).observe(document.body, { childList: true, subtree: true });
+
+        scanCountPrivacy();
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startCountPrivacyObserver, { once: true });
+    } else {
+        startCountPrivacyObserver();
+    }
+
+    window.addEventListener("load", () => {
+        // Wait (up to ~15s) for the login session, then confirm the payment.
+        let attempts = 0;
+
+        const timer = setInterval(() => {
+            attempts += 1;
+
+            if (currentUser) {
+                clearInterval(timer);
+                verifyPATRIODXPremiumReturn();
+            } else if (attempts >= 30) {
+                clearInterval(timer);
+            }
+        }, 500);
+    });
+
+    window.getPATRIODXPremiumContext = getPATRIODXPremiumContext;
+    window.patriodxUndoPostDelay = patriodxUndoPostDelay;
     window.renderPATRIODXPremiumPage = renderPATRIODXPremiumPage;
     window.startPATRIODXPremiumCheckout = startPATRIODXPremiumCheckout;
     window.savePATRIODXPremiumSettings = savePATRIODXPremiumSettings;
