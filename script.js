@@ -1,4 +1,4 @@
-const profileViewerCommentsCache = new Map();
+﻿const profileViewerCommentsCache = new Map();
 /* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
 (function setupPATRIODXChristmasLogo() {
     let midnightTimer = null;
@@ -7353,11 +7353,11 @@ if (socialVideoInput) {
                 return;
             }
 
+const maxVideoBytes = window.patriodxMaxVideoBytes || 50 * 1024 * 1024;
 
-            if (file.size > 50 * 1024 * 1024) {
-
+if (file.size > maxVideoBytes) {
                 showPATRIODXToast(
-                    "Video must be smaller than 50 MB.",
+                    `Video must be smaller than ${Math.round(maxVideoBytes / 1024 / 1024)} MB. Premium plans allow longer videos.`,
                     "warning"
                 );
 
@@ -12653,7 +12653,7 @@ if (linkUrl === null) {
                                 currentBusiness?.id || null,
 
                            content: content || null,
-
+reply_policy: window.patriodxPendingReplyPolicy || "everyone",
 link_url: linkUrl || null,
 
 image_url: imageUrl,
@@ -14651,123 +14651,32 @@ window.editSocialPost = editSocialPost;
 // Edit prices/currency here. Amounts are display-only until payment is connected.
 var PATRIODX_PREMIUM_PAYMENTS_ENABLED = false;
 
-var PATRIODX_PREMIUM_TIERS = {
-    blue: {
-        label: "Blue",
-        badgeTitle: "PATRIODX Blue",
-        tagline: "For creators and everyday users",
-        price: 4,
-        currency: "USD",
-        perks: [
-            "Blue check next to your name everywhere",
-            "Hide like, comment and repost counts on your posts",
-            "Keep stories up to 7 days",
-            "Show or hide your check any time"
-        ]
-    },
-    pro: {
-        label: "Pro",
-        badgeTitle: "PATRIODX Pro",
-        tagline: "For professionals and public figures",
-        price: 10,
-        currency: "USD",
-        perks: [
-            "Grey Pro check next to your name",
-            "Everything in Blue",
-            "More Pro features coming soon"
-        ]
-    },
-    business: {
-        label: "Business",
-        badgeTitle: "PATRIODX Business",
-        tagline: "For brands, shops and organizations",
-        price: 25,
-        currency: "USD",
-        perks: [
-            "Gold Business check (square badge) next to your name",
-            "Everything in Pro",
-            "More Business features coming soon"
-        ]
-    }
-};
-
-var PATRIODX_IDENTITY_COOLOFF_DAYS = 7;
-var PATRIODX_TIER_ORDER = ["none", "blue", "pro", "business"];
-
-// Same scalloped seal you already used, and a rounded square for Business.
-var PATRIODX_BADGE_SEAL_PATH =
-    "M12 1.5 14.7 3l3.1-.1 1.1 2.9 2.5 1.8-.8 3 1 2.9-2.1 2.2-.5 3-3 .7L12 21.5l-3-2.1-3-.7-.5-3-2.1-2.2 1-2.9-.8-3 2.5-1.8 1.1-2.9 3.1.1Z";
-var PATRIODX_BADGE_SQUARE_PATH =
-    "M8 2.5h8A5.5 5.5 0 0 1 21.5 8v8a5.5 5.5 0 0 1-5.5 5.5H8A5.5 5.5 0 0 1 2.5 16V8A5.5 5.5 0 0 1 8 2.5Z";
-var PATRIODX_BADGE_CHECK_PATH = "m7.5 12 3 3 6-6";
-
-// Is the subscription itself active (ignores the identity cool-off)?
-function getPATRIODXTier(profile) {
-    if (!profile) return "none";
-    if (profile.is_owner) return "business";
-
-    if (profile.verification_expires_at) {
-        const expiresAt = new Date(profile.verification_expires_at);
-        if (!Number.isNaN(expiresAt.getTime()) && expiresAt <= new Date()) {
-            return "none";
-        }
-    }
-
-    const tier = String(profile.verification_tier || "none").toLowerCase();
-    if (PATRIODX_TIER_ORDER.includes(tier) && tier !== "none") return tier;
-
-    // Accounts you verified before tiers existed stay Blue.
-    if (profile.is_verified) return "blue";
-
-    return "none";
-}
-
-// X-style: changing name / @username / photo temporarily hides the check.
-function isPATRIODXIdentityUnderReview(profile) {
-    if (!profile || profile.is_owner || !profile.identity_changed_at) return false;
-
-    const changed = new Date(profile.identity_changed_at);
-    if (Number.isNaN(changed.getTime())) return false;
-
-    return (
-        Date.now() - changed.getTime() <
-        PATRIODX_IDENTITY_COOLOFF_DAYS * 24 * 60 * 60 * 1000
-    );
-}
-
-// Should this author's like/comment/repost counts be hidden from other people?
-function patriodxProfileHidesCounts(profile) {
-    if (!profile) return false;
-    if (getPATRIODXTier(profile) === "none") return false;
-    return profile.hide_engagement_counts === true;
-}
-
-window.patriodxCountPrivacy = window.patriodxCountPrivacy || new Map();
-
-function patriodxRememberCountPrivacy(profile) {
-    if (!profile || !profile.id) return;
-    if (!("hide_engagement_counts" in profile)) return;
-    window.patriodxCountPrivacy.set(
-        String(profile.id),
-        patriodxProfileHidesCounts(profile)
-    );
-}
-
-/* =========================================================
-   PATRIODX PREMIUM TIERS + VERIFICATION BADGES
-   Tiers: none (free, raw experience) | blue | pro | business
-   Founder (is_owner) keeps its own gold badge.
-========================================================= */
-
-// Edit prices/currency here. Amounts are display-only until payment is connected.
-var PATRIODX_PREMIUM_PAYMENTS_ENABLED = false;
-
 // What each plan unlocks (modeled on X Premium / Premium+ / Premium Business).
 var PATRIODX_TIER_LIMITS = {
-    none:     { postChars: 2000,  editMinutes: 15 },
-    blue:     { postChars: 5000,  editMinutes: 60 },
-    pro:      { postChars: 10000, editMinutes: 60 },
-    business: { postChars: 10000, editMinutes: 60 }
+    none:     { postChars: 2000,  editMinutes: 15, videoMB: 50,  analytics: false },
+    blue:     { postChars: 5000,  editMinutes: 60, videoMB: 150, analytics: false },
+    pro:      { postChars: 10000, editMinutes: 60, videoMB: 300, analytics: true },
+    business: { postChars: 10000, editMinutes: 60, videoMB: 500, analytics: true }
+};
+
+// App themes and icons (Blue and above).
+var PATRIODX_THEMES = {
+    purple: { name: "Purple", hex: "#7c3aed", dark: "#6d28d9", rgb: "124, 58, 237", darkRgb: "109, 40, 217" },
+    blue:   { name: "Blue",   hex: "#1D9BF0", dark: "#1A8CD8", rgb: "29, 155, 240",  darkRgb: "26, 140, 216" },
+    green:  { name: "Green",  hex: "#00BA7C", dark: "#00A06A", rgb: "0, 186, 124",   darkRgb: "0, 160, 106" },
+    pink:   { name: "Pink",   hex: "#F91880", dark: "#D9156F", rgb: "249, 24, 128",  darkRgb: "217, 21, 111" },
+    orange: { name: "Orange", hex: "#FF7A00", dark: "#E06C00", rgb: "255, 122, 0",   darkRgb: "224, 108, 0" },
+    red:    { name: "Red",    hex: "#F4212E", dark: "#D31C28", rgb: "244, 33, 46",   darkRgb: "211, 28, 40" },
+    gold:   { name: "Gold",   hex: "#E2B719", dark: "#C79F10", rgb: "226, 183, 25",  darkRgb: "199, 159, 16" }
+};
+
+var PATRIODX_APP_ICONS = {
+    default: { name: "Default", color: null },
+    blue:    { name: "Blue",    color: "#1D9BF0" },
+    gold:    { name: "Gold",    color: "#E2B719" },
+    black:   { name: "Black",   color: "#0F1419" },
+    green:   { name: "Green",   color: "#00BA7C" },
+    pink:    { name: "Pink",    color: "#F91880" }
 };
 
 // Reply boost: higher number = your comments rank higher in a thread.
@@ -14783,11 +14692,19 @@ var PATRIODX_PREMIUM_TIERS = {
         perks: [
             "Blue check next to your name everywhere",
             "Longer posts: up to 5,000 characters (free: 2,000)",
+            "Bold and italic text in posts",
             "Edit posts for 60 minutes (free: 15 minutes)",
             "Undo post: take a post back within 5 to 60 seconds",
             "Reply boost: your comments rank higher in threads",
-            "Hide like, comment and repost counts on your posts",
+            "Verified-only replies on your posts",
+            "Longer videos: up to 150 MB (free: 50 MB)",
+            "Bookmark folders",
+            "Reader mode for long posts",
+            "Highlights tab on your profile",
+            "App themes and app icons",
+            "Hide like, comment and repost counts, and who you follow",
             "Keep stories up to 7 days",
+            "Optional ID verification",
             "Show or hide your check any time"
         ]
     },
@@ -14801,7 +14718,9 @@ var PATRIODX_PREMIUM_TIERS = {
             "Grey Pro check next to your name",
             "Everything in Blue",
             "Even longer posts: up to 10,000 characters",
-            "Larger reply boost than Blue"
+            "Larger reply boost than Blue",
+            "Longer videos: up to 300 MB",
+            "Analytics: see how your posts and stories perform"
         ]
     },
     business: {
@@ -14811,10 +14730,14 @@ var PATRIODX_PREMIUM_TIERS = {
         price: { month: 12.49, year: 100 },
         currency: "USD",
         perks: [
-            "Gold Business check (square badge) next to your name",
+            "Gold Business check next to your name, with a square profile picture",
             "Everything in Pro",
+            "Affiliation badges: your team shows your company photo next to their name",
+            "Hiring: post jobs on the PATRIODX Jobs board",
             "Largest reply boost in comment threads",
-            "Priority support: your messages are flagged for faster replies"
+            "Longer videos: up to 500 MB",
+            "Priority support: your messages are flagged for faster replies",
+            "Name protection: new accounts cannot copy your name or username"
         ]
     }
 };
@@ -14829,14 +14752,11 @@ function patriodxYearlySavingsPercent(tier) {
 }
 var PATRIODX_TIER_ORDER = ["none", "blue", "pro", "business"];
 
-// Same scalloped seal you already used, and a rounded square for Business.
 var PATRIODX_OWNER_SEAL_PATH =
     "M12 1.5 14.7 3l3.1-.1 1.1 2.9 2.5 1.8-.8 3 1 2.9-2.1 2.2-.5 3-3 .7L12 21.5l-3-2.1-3-.7-.5-3-2.1-2.2 1-2.9-.8-3 2.5-1.8 1.1-2.9 3.1.1Z";
 // X-style rounded 8-lobe seal (Blue and Pro)
 var PATRIODX_BADGE_SEAL_PATH =
     "M12 0.45 L12.75 0.50 L13.49 0.67 L14.20 0.94 L14.86 1.31 L15.47 1.79 L15.94 2.48 L16.77 2.33 L17.53 2.41 L18.27 2.62 L18.96 2.93 L19.60 3.34 L20.17 3.83 L20.66 4.40 L21.07 5.04 L21.38 5.73 L21.59 6.47 L21.67 7.23 L21.52 8.06 L22.21 8.53 L22.69 9.14 L23.06 9.80 L23.33 10.51 L23.50 11.25 L23.55 12 L23.50 12.75 L23.33 13.49 L23.06 14.20 L22.69 14.86 L22.21 15.47 L21.52 15.94 L21.67 16.77 L21.59 17.53 L21.38 18.27 L21.07 18.96 L20.66 19.60 L20.17 20.17 L19.60 20.66 L18.96 21.07 L18.27 21.38 L17.53 21.59 L16.77 21.67 L15.94 21.52 L15.47 22.21 L14.86 22.69 L14.20 23.06 L13.49 23.33 L12.75 23.50 L12 23.55 L11.25 23.50 L10.51 23.33 L9.80 23.06 L9.14 22.69 L8.53 22.21 L8.06 21.52 L7.23 21.67 L6.47 21.59 L5.73 21.38 L5.04 21.07 L4.40 20.66 L3.83 20.17 L3.34 19.60 L2.93 18.96 L2.62 18.27 L2.41 17.53 L2.33 16.77 L2.48 15.94 L1.79 15.47 L1.31 14.86 L0.94 14.20 L0.67 13.49 L0.50 12.75 L0.45 12 L0.50 11.25 L0.67 10.51 L0.94 9.80 L1.31 9.14 L1.79 8.53 L2.48 8.06 L2.33 7.23 L2.41 6.47 L2.62 5.73 L2.93 5.04 L3.34 4.40 L3.83 3.83 L4.40 3.34 L5.04 2.93 L5.73 2.62 L6.47 2.41 L7.23 2.33 L8.06 2.48 L8.53 1.79 L9.14 1.31 L9.80 0.94 L10.51 0.67 L11.25 0.50Z";
-var PATRIODX_BADGE_SQUARE_PATH =
-    "M7.2 0.9h9.6c4.2 0 6.3 2.1 6.3 6.3v9.6c0 4.2-2.1 6.3-6.3 6.3H7.2C3 23.1 0.9 21 0.9 16.8V7.2C0.9 3 3 0.9 7.2 0.9Z";
 var PATRIODX_BADGE_CHECK_PATH = "M7.2 12.3l3.3 3.3 6.4-6.6";
 
 // Is the subscription itself active (ignores the identity cool-off)?
@@ -14881,6 +14801,7 @@ function patriodxProfileHidesCounts(profile) {
 }
 
 window.patriodxCountPrivacy = window.patriodxCountPrivacy || new Map();
+window.patriodxBusinessIds = window.patriodxBusinessIds || new Set();
 
 function patriodxRememberCountPrivacy(profile) {
     if (!profile || !profile.id) return;
@@ -14922,27 +14843,31 @@ function getPATRIODXBadge(profile) {
     const tier = getPATRIODXTier(profile);
     if (tier === "none") return "";
 
+    // Business accounts get a square profile picture (like X).
+    if (tier === "business" && profile.id) {
+        window.patriodxBusinessIds.add(String(profile.id));
+    }
+
     // The owner of the check can switch it off in Premium settings.
     if (profile.show_badge === false) return "";
 
     // Recent name / username / photo change: check is paused.
     if (isPATRIODXIdentityUnderReview(profile)) return "";
 
-    return patriodxTierBadgeMarkup(tier);
+    return patriodxTierBadgeMarkup(tier, profile.id);
 }
 
-function patriodxTierBadgeMarkup(tier) {
+function patriodxTierBadgeMarkup(tier, userId) {
     const config = PATRIODX_PREMIUM_TIERS[tier];
     if (!config) return "";
 
-    const shape =
-        tier === "business"
-            ? PATRIODX_BADGE_SQUARE_PATH
-            : PATRIODX_BADGE_SEAL_PATH;
+    const shape = PATRIODX_BADGE_SEAL_PATH;
+    const owner = String(userId || "").replace(/[^a-zA-Z0-9-]/g, "");
 
     return `
         <span
             class="patriodx-verification-badge tier-badge tier-${tier}"
+            ${owner ? `data-px-user="${owner}"` : ""}
             title="${config.badgeTitle}"
             aria-label="${config.badgeTitle}"
         >
@@ -28352,7 +28277,12 @@ const PATRIODX_PAGES = [
     "patriodxAI",
     "contact",
     "premium",
-    "account"
+    "account",
+    "premium-settings",
+    "premium-analytics",
+    "premium-id-review",
+    "premium-jobs",
+    "jobs",
 ];
 const PATRIODX_EXTRA_SECTIONS = [
     ".features-section",
@@ -29299,8 +29229,9 @@ updateOwnProfileTopBar(page);
 if (page === "saved") {
     loadSavedPosts();
 }
-if (page === "premium" && typeof renderPATRIODXPremiumPage === "function") {
-    renderPATRIODXPremiumPage();
+if (typeof page === "string" && (page.indexOf("premium") === 0 || page === "jobs") &&
+    typeof renderPATRIODXPremiumRoute === "function") {
+    renderPATRIODXPremiumRoute(page);
 }
 if (page === "calls") {
     loadPATRIODXCallHistory();
@@ -42558,7 +42489,8 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
     const PREMIUM_PROFILE_COLUMNS =
         "id, is_owner, is_verified, verification_tier, verification_expires_at, " +
-        "show_badge, hide_engagement_counts, story_duration_hours, identity_changed_at, undo_post_seconds";
+        "show_badge, hide_engagement_counts, story_duration_hours, identity_changed_at, undo_post_seconds, " +
+        "app_theme, app_icon, hide_following, id_verified";
 
     let premiumEligibility = null;
     let premiumEligibilityError = false;
@@ -42668,6 +42600,13 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                 tier === "none" ? 0 : Number(currentProfile?.undo_post_seconds || 0)
         };
         premiumContextAt = Date.now();
+
+        window.patriodxViewerTier = tier;
+        window.patriodxMaxVideoBytes = premiumContext.limits.videoMB * 1024 * 1024;
+
+        if (typeof window.patriodxApplyAppearance === "function") {
+            window.patriodxApplyAppearance(currentProfile, tier);
+        }
 
         return premiumContext;
     }
@@ -42841,7 +42780,9 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                 <div class="px-prem-status-main">
                     ${patriodxTierBadgeMarkup(tier)}
                     <div>
-                        <h3>PATRIODX ${safe(config.label)}</h3>
+                        <h3>PATRIODX ${safe(config.label)}
+                            ${profile.id_verified ? '<span class="px-idpill">ID verified</span>' : ""}
+                        </h3>
                         <p class="px-prem-muted">
                             ${expires ? `Active until ${safe(expires)}` : "Active"}
                         </p>
@@ -42914,76 +42855,176 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         }).join("");
     }
 
-    function renderSettingsCard(tier) {
+    function renderActionsCard(tier) {
+        const limits = PATRIODX_TIER_LIMITS[tier] || PATRIODX_TIER_LIMITS.none;
+        const profile = currentProfile || {};
+
+        return `
+            <div class="chart-card px-prem-card-block">
+                <h3>Your Premium tools</h3>
+                <div class="px-prem-actions">
+                    <button type="button" class="px-prem-action" data-premium-go="premium-settings">
+                        <i data-lucide="settings"></i>
+                        <span><strong>Premium settings</strong><small>Themes, privacy, posting, highlights, ID verification</small></span>
+                    </button>
+                    <button type="button" class="px-prem-action" data-premium-go="premium-analytics"
+                        ${limits.analytics ? "" : "data-locked=\"true\""}>
+                        <i data-lucide="bar-chart-3"></i>
+                        <span><strong>Analytics</strong><small>${limits.analytics ? "See how your posts and stories perform" : "Included with Pro and Business"}</small></span>
+                    </button>
+                    ${tier === "business" ? `
+                    <button type="button" class="px-prem-action" data-premium-go="premium-jobs">
+                        <i data-lucide="briefcase"></i>
+                        <span><strong>Hiring</strong><small>Post and manage jobs on the Jobs board</small></span>
+                    </button>` : ""}
+                    ${profile.is_owner ? `
+                    <button type="button" class="px-prem-action" data-premium-go="premium-id-review">
+                        <i data-lucide="shield-check"></i>
+                        <span><strong>ID review</strong><small>Approve or reject ID verification requests</small></span>
+                    </button>` : ""}
+                </div>
+            </div>
+        `;
+    }
+
+    /* ---------- Premium settings PAGE (its own screen) ---------- */
+    function settingOption(value, label, current) {
+        return `<option value="${safe(value)}" ${String(current) === String(value) ? "selected" : ""}>${safe(label)}</option>`;
+    }
+
+    function renderSettingsPageHtml(tier) {
         const profile = currentProfile || {};
         const entitled = tier !== "none";
         const lockedAttr = entitled ? "" : "disabled";
         const duration = Number(profile.story_duration_hours || 24);
+        const theme = profile.app_theme || "purple";
+        const icon = profile.app_icon || "default";
+
+        const lockNote = entitled ? "" : `
+            <p class="px-prem-notice">
+                <i data-lucide="lock"></i>
+                These controls unlock with any Blue, Pro or Business plan.
+                <a href="#premium" data-premium-go="premium">See plans</a>
+            </p>`;
 
         return `
-            <div class="chart-card px-prem-card-block" id="premiumSettingsCard">
+            <div class="px-prem-pagebar">
+                <button type="button" class="px-prem-back" data-premium-go="premium">
+                    <i data-lucide="arrow-left"></i> Back to Premium
+                </button>
                 <h3>Premium settings</h3>
-                ${
-                    entitled
-                        ? ""
-                        : `<p class="px-prem-notice">
-                               <i data-lucide="lock"></i>
-                               These controls unlock with any Blue, Pro or Business plan.
-                           </p>`
+            </div>
+
+            ${lockNote}
+
+            <div class="chart-card px-prem-card-block">
+                <h3>Appearance</h3>
+                <label class="px-prem-setting">
+                    <span><strong>App theme</strong><small>Changes the accent colour across the app.</small></span>
+                    <select id="premiumTheme" ${lockedAttr}>
+                        ${Object.keys(PATRIODX_THEMES).map(k => settingOption(k, PATRIODX_THEMES[k].name, theme)).join("")}
+                    </select>
+                </label>
+                <label class="px-prem-setting">
+                    <span><strong>App icon</strong><small>The icon shown in your browser tab and when you add the app to your home screen.</small></span>
+                    <select id="premiumIcon" ${lockedAttr}>
+                        ${Object.keys(PATRIODX_APP_ICONS).map(k => settingOption(k, PATRIODX_APP_ICONS[k].name, icon)).join("")}
+                    </select>
+                </label>
+            </div>
+
+            <div class="chart-card px-prem-card-block">
+                <h3>Privacy and profile</h3>
+                <label class="px-prem-setting">
+                    <span><strong>Show my check</strong><small>Turn this off to hide your check from your name everywhere.</small></span>
+                    <input type="checkbox" id="premiumShowBadge" ${profile.show_badge === false ? "" : "checked"} ${lockedAttr}>
+                </label>
+                <label class="px-prem-setting">
+                    <span><strong>Hide like, comment and repost counts</strong><small>Other people will not see the counts on your posts. You still see them on your own posts.</small></span>
+                    <input type="checkbox" id="premiumHideCounts" ${profile.hide_engagement_counts ? "checked" : ""} ${lockedAttr}>
+                </label>
+                <label class="px-prem-setting">
+                    <span><strong>Hide who I follow</strong><small>Your Following list and count are hidden on your profile.</small></span>
+                    <input type="checkbox" id="premiumHideFollowing" ${profile.hide_following ? "checked" : ""} ${lockedAttr}>
+                </label>
+            </div>
+
+            <div class="chart-card px-prem-card-block">
+                <h3>Posting and stories</h3>
+                <label class="px-prem-setting">
+                    <span><strong>Undo post</strong><small>Wait a few seconds before a post is sent, so you can take it back.</small></span>
+                    <select id="premiumUndoSeconds" ${lockedAttr}>
+                        ${[0, 5, 10, 20, 30, 60].map(v => settingOption(v, v === 0 ? "Off" : v + " seconds", Number(profile.undo_post_seconds || 0))).join("")}
+                    </select>
+                </label>
+                <label class="px-prem-setting">
+                    <span><strong>Keep my stories for</strong><small>New stories stay up this long. Free accounts get 24 hours.</small></span>
+                    <select id="premiumStoryDuration" ${lockedAttr}>
+                        ${settingOption(24, "24 hours", duration)}
+                        ${settingOption(72, "3 days", duration)}
+                        ${settingOption(168, "7 days", duration)}
+                    </select>
+                </label>
+            </div>
+
+            <div class="px-prem-savebar">
+                <button type="button" id="premiumSaveSettings" class="px-prem-save" ${lockedAttr}>Save settings</button>
+            </div>
+
+            <div class="chart-card px-prem-card-block" id="premiumHighlightsCard"></div>
+            <div class="chart-card px-prem-card-block" id="premiumAffiliationCard"></div>
+            <div class="chart-card px-prem-card-block" id="premiumIdCard"></div>
+        `;
+    }
+
+    async function renderPATRIODXPremiumSettingsPage() {
+        const container = document.getElementById("premiumSettingsRoot");
+        if (!container) return;
+
+        if (!currentUser) {
+            container.innerHTML = `<div class="chart-card px-prem-card-block"><p>Please log in to open Premium settings.</p></div>`;
+            return;
+        }
+
+        await refreshPremiumProfile();
+        const tier = getPATRIODXTier(currentProfile);
+
+        container.innerHTML = renderSettingsPageHtml(tier);
+        wirePremiumNav(container);
+
+        container.querySelector("#premiumSaveSettings")
+            ?.addEventListener("click", savePATRIODXPremiumSettings);
+
+        if (typeof window.patriodxRenderHighlightsManager === "function") {
+            window.patriodxRenderHighlightsManager(container.querySelector("#premiumHighlightsCard"), tier);
+        }
+
+        if (typeof window.patriodxRenderAffiliationCard === "function") {
+            window.patriodxRenderAffiliationCard(container.querySelector("#premiumAffiliationCard"), tier);
+        }
+
+        if (typeof window.patriodxRenderIdCard === "function") {
+            window.patriodxRenderIdCard(container.querySelector("#premiumIdCard"), tier);
+        }
+
+        if (window.lucide) window.lucide.createIcons();
+    }
+
+    function wirePremiumNav(container) {
+        container.querySelectorAll("[data-premium-go]").forEach(button => {
+            button.addEventListener("click", event => {
+                event.preventDefault();
+
+                if (button.dataset.locked === "true") {
+                    showPATRIODXToast("Analytics is included with Pro and Business.", "info");
+                    return;
                 }
 
-                <label class="px-prem-setting">
-                    <span>
-                        <strong>Show my check</strong>
-                        <small>Turn this off to hide your check from your name everywhere.</small>
-                    </span>
-                    <input type="checkbox" id="premiumShowBadge"
-                        ${profile.show_badge === false ? "" : "checked"} ${lockedAttr}>
-                </label>
-
-                <label class="px-prem-setting">
-                    <span>
-                        <strong>Hide like, comment and repost counts</strong>
-                        <small>
-                            Other people will not see the counts on your posts.
-                            You can still see them on your own posts.
-                        </small>
-                    </span>
-                    <input type="checkbox" id="premiumHideCounts"
-                        ${profile.hide_engagement_counts ? "checked" : ""} ${lockedAttr}>
-                </label>
-
-                <label class="px-prem-setting">
-                    <span>
-                        <strong>Keep my stories for</strong>
-                        <small>New stories stay up this long. Free accounts get 24 hours.</small>
-                    </span>
-                    <select id="premiumStoryDuration" ${lockedAttr}>
-                        <option value="24"  ${duration === 24  ? "selected" : ""}>24 hours</option>
-                        <option value="72"  ${duration === 72  ? "selected" : ""}>3 days</option>
-                        <option value="168" ${duration === 168 ? "selected" : ""}>7 days</option>
-                    </select>
-                </label>
-
-                <label class="px-prem-setting">
-                    <span>
-                        <strong>Undo post</strong>
-                        <small>Wait a few seconds before a post is sent, so you can take it back.</small>
-                    </span>
-                    <select id="premiumUndoSeconds" ${lockedAttr}>
-                        ${[0, 5, 10, 20, 30, 60].map(value => `
-                            <option value="${value}" ${Number(profile.undo_post_seconds || 0) === value ? "selected" : ""}>
-                                ${value === 0 ? "Off" : value + " seconds"}
-                            </option>
-                        `).join("")}
-                    </select>
-                </label>
-
-                <button type="button" id="premiumSaveSettings" class="px-prem-save" ${lockedAttr}>
-                    Save settings
-                </button>
-            </div>
-        `;
+                if (typeof navigatePATRIODX === "function") {
+                    navigatePATRIODX(button.dataset.premiumGo);
+                }
+            });
+        });
     }
 
     function wirePremiumTierButtons(container) {
@@ -43036,7 +43077,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
                 ${renderEligibilityCard()}
 
-                ${renderSettingsCard(tier)}
+                ${renderActionsCard(tier)}
 
                 <p class="px-prem-muted px-prem-small px-prem-footnote">
                     Prices are in US dollars and are charged in Ghana cedis (GHS) at the
@@ -43049,6 +43090,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
             `;
 
             wirePremiumTierButtons(container);
+            wirePremiumNav(container);
 
             container.querySelectorAll("[data-premium-interval]").forEach(button => {
                 button.addEventListener("click", () => {
@@ -43071,10 +43113,6 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                 });
             });
 
-            container
-                .querySelector("#premiumSaveSettings")
-                ?.addEventListener("click", savePATRIODXPremiumSettings);
-
             if (window.lucide) window.lucide.createIcons();
 
         } finally {
@@ -43094,14 +43132,21 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         const button = document.getElementById("premiumSaveSettings");
         if (button) button.disabled = true;
 
+        const theme = document.getElementById("premiumTheme")?.value || "purple";
+        const icon = document.getElementById("premiumIcon")?.value || "default";
+
         const payload = {
             show_badge: document.getElementById("premiumShowBadge")?.checked !== false,
             hide_engagement_counts:
                 document.getElementById("premiumHideCounts")?.checked === true,
+            hide_following:
+                document.getElementById("premiumHideFollowing")?.checked === true,
             story_duration_hours:
                 Number(document.getElementById("premiumStoryDuration")?.value || 24),
             undo_post_seconds:
-                Number(document.getElementById("premiumUndoSeconds")?.value || 0)
+                Number(document.getElementById("premiumUndoSeconds")?.value || 0),
+            app_theme: PATRIODX_THEMES[theme] ? theme : "purple",
+            app_icon: PATRIODX_APP_ICONS[icon] ? icon : "default"
         };
 
         const { error } = await supabaseClient
@@ -43113,15 +43158,17 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
         if (error) {
             console.error("Premium settings save failed:", error);
-            showPATRIODXToast(
-                error.message || "Could not save your settings.",
-                "error"
-            );
+            showPATRIODXToast(error.message || "Could not save your settings.", "error");
             return;
         }
 
         currentProfile = Object.assign({}, currentProfile || {}, payload);
         premiumContextAt = 0;
+
+        if (typeof window.patriodxApplyAppearance === "function") {
+            window.patriodxApplyAppearance(currentProfile, tier);
+        }
+
         showPATRIODXToast("Premium settings saved.", "success");
         scanCountPrivacy();
     }
@@ -43352,9 +43399,1638 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         }, 500);
     });
 
+    window.patriodxPremiumRoutes = window.patriodxPremiumRoutes || {};
+    window.patriodxPremiumRoutes["premium"] = renderPATRIODXPremiumPage;
+    window.patriodxPremiumRoutes["premium-settings"] = renderPATRIODXPremiumSettingsPage;
+
+    window.renderPATRIODXPremiumRoute = function (page) {
+        const route = window.patriodxPremiumRoutes[page];
+        if (typeof route === "function") route();
+    };
+
+    window.refreshPATRIODXPremiumProfile = refreshPremiumProfile;
     window.getPATRIODXPremiumContext = getPATRIODXPremiumContext;
     window.patriodxUndoPostDelay = patriodxUndoPostDelay;
     window.renderPATRIODXPremiumPage = renderPATRIODXPremiumPage;
     window.startPATRIODXPremiumCheckout = startPATRIODXPremiumCheckout;
     window.savePATRIODXPremiumSettings = savePATRIODXPremiumSettings;
+})();
+
+
+/* =========================================================
+   PATRIODX PREMIUM EXTRAS
+   Bold/italic text, reader mode, themes and icons, bookmark
+   folders, verified-only replies, profile highlights, hide
+   following, analytics, ID verification.
+========================================================= */
+(function setupPATRIODXPremiumExtras() {
+
+    const $ = id => document.getElementById(id);
+    const ENTITLED = () => (window.patriodxViewerTier || "none") !== "none";
+
+    function ctx(force) {
+        return typeof getPATRIODXPremiumContext === "function"
+            ? getPATRIODXPremiumContext(force === true)
+            : Promise.resolve({ tier: "none", limits: PATRIODX_TIER_LIMITS.none });
+    }
+
+    /* ---------------------------------------------------------
+       1. BOLD AND ITALIC TEXT   [b]bold[/b]  [i]italic[/i]
+       Everyone can READ it. Only paying members can WRITE it
+       (the database refuses the markers from free accounts).
+    --------------------------------------------------------- */
+    if (typeof renderClickableMentions === "function") {
+        const baseRender = renderClickableMentions;
+
+        renderClickableMentions = function (content) {
+            return baseRender(content)
+                .replace(/\[b\]([\s\S]+?)\[\/b\]/g, "<strong>$1</strong>")
+                .replace(/\[i\]([\s\S]+?)\[\/i\]/g, "<em>$1</em>");
+        };
+    }
+
+    function wrapSelection(box, open, close) {
+        const start = box.selectionStart;
+        const end = box.selectionEnd;
+        const chosen = box.value.slice(start, end) || "text";
+
+        box.value =
+            box.value.slice(0, start) + open + chosen + close + box.value.slice(end);
+
+        box.focus();
+        box.selectionStart = start + open.length;
+        box.selectionEnd = start + open.length + chosen.length;
+    }
+
+    /* ---------------------------------------------------------
+       2. COMPOSER TOOLS: bold, italic, who can reply
+    --------------------------------------------------------- */
+    window.patriodxPendingReplyPolicy = "everyone";
+
+    function ensureComposerTools() {
+        const box = $("socialPostContent");
+        if (!box) return;
+
+        let bar = $("pxComposerTools");
+
+        if (!ENTITLED()) {
+            if (bar) bar.remove();
+            window.patriodxPendingReplyPolicy = "everyone";
+            return;
+        }
+
+        if (bar) return;
+
+        bar = document.createElement("div");
+        bar.id = "pxComposerTools";
+        bar.className = "px-composer-tools";
+        bar.innerHTML = `
+            <button type="button" data-fmt="b" title="Bold"><strong>B</strong></button>
+            <button type="button" data-fmt="i" title="Italic"><em>I</em></button>
+            <label class="px-reply-policy">
+                <span>Who can reply</span>
+                <select id="pxReplyPolicy">
+                    <option value="everyone">Everyone</option>
+                    <option value="verified">Verified accounts only</option>
+                </select>
+            </label>
+        `;
+
+        box.parentNode.insertBefore(bar, box);
+
+        bar.querySelectorAll("[data-fmt]").forEach(button => {
+            button.addEventListener("click", () => {
+                const type = button.dataset.fmt;
+                wrapSelection(box, `[${type}]`, `[/${type}]`);
+            });
+        });
+
+        $("pxReplyPolicy").addEventListener("change", event => {
+            window.patriodxPendingReplyPolicy = event.target.value;
+        });
+    }
+
+    // After a post is sent the composer is emptied: put "who can reply" back to Everyone.
+    document.addEventListener("submit", event => {
+        if (!event.target || event.target.id !== "socialPostForm") return;
+
+        const box = $("socialPostContent");
+        let waited = 0;
+
+        const timer = setInterval(() => {
+            waited += 500;
+
+            if ((box && box.value === "") || waited > 180000) {
+                clearInterval(timer);
+                window.patriodxPendingReplyPolicy = "everyone";
+                const select = $("pxReplyPolicy");
+                if (select) select.value = "everyone";
+            }
+        }, 500);
+    }, true);
+
+    document.addEventListener("focusin", event => {
+        if (event.target && event.target.id === "socialPostContent") {
+            ctx().then(ensureComposerTools);
+        }
+    });
+
+    /* ---------------------------------------------------------
+       3. READER MODE + "VERIFIED REPLIES ONLY" LABEL
+    --------------------------------------------------------- */
+    const checkedReplyPosts = new Set();
+    let postScanTimer = null;
+
+    function cardPostId(card) {
+        return (
+            card.dataset.postViewId ||
+            card.querySelector("[data-post-id]")?.dataset.postId ||
+            ""
+        );
+    }
+
+    function openReader(card) {
+        const content = card.querySelector(".social-post-content");
+        if (!content) return;
+
+        const author =
+            card.querySelector(".social-post-author")?.childNodes[0]?.textContent?.trim() ||
+            "Post";
+
+        const overlay = document.createElement("div");
+        overlay.className = "px-reader-overlay";
+        overlay.innerHTML = `
+            <div class="px-reader" role="dialog" aria-modal="true">
+                <div class="px-reader-top">
+                    <strong class="px-reader-author"></strong>
+                    <span>
+                        <button type="button" data-size="-1" aria-label="Smaller text">A-</button>
+                        <button type="button" data-size="1" aria-label="Larger text">A+</button>
+                        <button type="button" data-close aria-label="Close reader">Close</button>
+                    </span>
+                </div>
+                <div class="px-reader-body"></div>
+            </div>
+        `;
+
+        overlay.querySelector(".px-reader-author").textContent = author;
+        // Copy of text that was already escaped when the post was drawn.
+        overlay.querySelector(".px-reader-body").innerHTML = content.innerHTML;
+
+        document.body.appendChild(overlay);
+
+        const body = overlay.querySelector(".px-reader-body");
+        let size = 19;
+        body.style.fontSize = size + "px";
+
+        const close = () => {
+            overlay.remove();
+            document.removeEventListener("keydown", onKey);
+        };
+
+        const onKey = event => {
+            if (event.key === "Escape") close();
+        };
+
+        document.addEventListener("keydown", onKey);
+
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay) close();
+        });
+
+        overlay.querySelector("[data-close]").addEventListener("click", close);
+
+        overlay.querySelectorAll("[data-size]").forEach(button => {
+            button.addEventListener("click", () => {
+                size = Math.min(30, Math.max(14, size + Number(button.dataset.size) * 2));
+                body.style.fontSize = size + "px";
+            });
+        });
+    }
+
+    async function scanPosts() {
+        const cards = Array.from(document.querySelectorAll(".social-post-card"));
+        const toCheck = [];
+
+        cards.forEach(card => {
+            const content = card.querySelector(".social-post-content");
+
+            if (
+                ENTITLED() &&
+                content &&
+                !card.querySelector(".px-reader-btn") &&
+                (content.textContent || "").trim().length >= 600
+            ) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "px-reader-btn";
+                button.textContent = "Reader mode";
+                button.addEventListener("click", () => openReader(card));
+                content.insertAdjacentElement("afterend", button);
+            }
+
+            const id = cardPostId(card);
+
+            if (id && !checkedReplyPosts.has(id)) {
+                checkedReplyPosts.add(id);
+                toCheck.push(id);
+            }
+        });
+
+        if (!toCheck.length || !supabaseClient) return;
+
+        const { data, error } = await supabaseClient
+            .from("posts")
+            .select("id")
+            .in("id", toCheck)
+            .eq("reply_policy", "verified");
+
+        if (error || !data?.length) return;
+
+        const verifiedIds = new Set(data.map(row => String(row.id)));
+
+        document.querySelectorAll(".social-post-card").forEach(card => {
+            const id = cardPostId(card);
+
+            if (!verifiedIds.has(String(id))) return;
+            if (card.querySelector(".px-verified-only")) return;
+
+            const label = document.createElement("span");
+            label.className = "px-verified-only";
+            label.textContent = "Verified accounts can reply";
+
+            const dateLine = card.querySelector(".social-post-date");
+            if (dateLine) dateLine.appendChild(label);
+        });
+    }
+
+    function startPostObserver() {
+        if (!document.body) return;
+
+        new MutationObserver(() => {
+            clearTimeout(postScanTimer);
+            postScanTimer = setTimeout(scanPosts, 200);
+        }).observe(document.body, { childList: true, subtree: true });
+
+        scanPosts();
+    }
+
+    /* ---------------------------------------------------------
+       4. APP THEMES AND APP ICONS
+    --------------------------------------------------------- */
+    let originalFavicon = null;
+
+    function replaceColors(text, theme) {
+        const base = PATRIODX_THEMES.purple;
+
+        return text
+            .replace(/#7c3aed/gi, theme.hex)
+            .replace(/#6d28d9/gi, theme.dark)
+            .replace(/124,\s*58,\s*237/g, theme.rgb)
+            .replace(/109,\s*40,\s*217/g, theme.darkRgb)
+            .replace(new RegExp(base.hex, "gi"), theme.hex);
+    }
+
+    function collectThemedRules(rules, theme) {
+        const out = [];
+        const pattern = /#7c3aed|#6d28d9|124,\s*58,\s*237|109,\s*40,\s*217/i;
+
+        Array.from(rules).forEach(rule => {
+            try {
+                if (rule.type === 1) {
+                    if (pattern.test(rule.cssText)) {
+                        out.push(replaceColors(rule.cssText, theme));
+                    }
+                } else if (rule.cssRules && rule.cssRules.length) {
+                    const inner = collectThemedRules(rule.cssRules, theme);
+
+                    if (inner.length) {
+                        const head = rule.cssText.slice(0, rule.cssText.indexOf("{"));
+                        out.push(head + "{" + inner.join("\n") + "}");
+                    }
+                }
+            } catch (error) {
+                /* skip rules the browser cannot read */
+            }
+        });
+
+        return out;
+    }
+
+    function applyTheme(themeKey) {
+        const old = $("px-theme-style");
+        if (old) old.remove();
+
+        const theme = PATRIODX_THEMES[themeKey];
+        if (!theme || themeKey === "purple") return;
+
+        let css = [];
+
+        Array.from(document.styleSheets).forEach(sheet => {
+            if (sheet.ownerNode && sheet.ownerNode.id === "px-theme-style") return;
+
+            try {
+                css = css.concat(collectThemedRules(sheet.cssRules, theme));
+            } catch (error) {
+                /* cross-site stylesheets cannot be read, skip them */
+            }
+        });
+
+        const style = document.createElement("style");
+        style.id = "px-theme-style";
+        style.textContent = css.join("\n");
+        document.head.appendChild(style);
+    }
+
+    function applyIcon(iconKey) {
+        const link =
+            document.querySelector('link[rel="icon"]') ||
+            document.head.appendChild(Object.assign(document.createElement("link"), { rel: "icon" }));
+
+        if (originalFavicon === null) originalFavicon = link.getAttribute("href") || "";
+
+        const icon = PATRIODX_APP_ICONS[iconKey];
+
+        if (!icon || !icon.color) {
+            if (originalFavicon) link.setAttribute("href", originalFavicon);
+            link.removeAttribute("type");
+            if (originalFavicon) link.setAttribute("type", "image/png");
+            return;
+        }
+
+        const svg =
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
+            `<rect width="64" height="64" rx="14" fill="${icon.color}"/>` +
+            `<text x="32" y="45" font-family="Arial,Helvetica,sans-serif" font-size="38" ` +
+            `font-weight="700" text-anchor="middle" fill="#fff">P</text></svg>`;
+
+        link.setAttribute("type", "image/svg+xml");
+        link.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(svg));
+    }
+
+    window.patriodxApplyAppearance = function (profile, tier) {
+        const active = tier && tier !== "none";
+
+        applyTheme(active ? (profile?.app_theme || "purple") : "purple");
+        applyIcon(active ? (profile?.app_icon || "default") : "default");
+    };
+
+    /* ---------------------------------------------------------
+       5. BOOKMARK FOLDERS
+    --------------------------------------------------------- */
+    let folderFilter = "__all__";
+
+    async function enhanceSavedFolders() {
+        const list = $("savedPostsList");
+        if (!list || !currentUser) return;
+
+        const oldBar = $("pxFolderBar");
+        if (oldBar) oldBar.remove();
+        list.querySelectorAll(".px-folder-btn, .px-folder-hint").forEach(el => el.remove());
+
+        const context = await ctx();
+
+        if (context.tier === "none") {
+            const hint = document.createElement("p");
+            hint.className = "px-folder-hint";
+            hint.innerHTML = `Organize saved posts into folders with <a href="#premium">PATRIODX Premium</a>.`;
+            list.parentNode.insertBefore(hint, list);
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("saved_posts")
+            .select("post_id, folder")
+            .eq("user_id", currentUser.id);
+
+        if (error) {
+            console.warn("Could not load folders:", error);
+            return;
+        }
+
+        const folderOf = new Map((data || []).map(row => [String(row.post_id), row.folder || ""]));
+        const folders = Array.from(new Set((data || []).map(row => row.folder).filter(Boolean))).sort();
+
+        const bar = document.createElement("div");
+        bar.id = "pxFolderBar";
+        bar.className = "px-folder-bar";
+
+        const chip = (value, label) =>
+            `<button type="button" data-folder="${safe(value)}"
+                class="${folderFilter === value ? "is-active" : ""}">${safe(label)}</button>`;
+
+        bar.innerHTML =
+            chip("__all__", "All") +
+            chip("__none__", "Unsorted") +
+            folders.map(name => chip(name, name)).join("") +
+            `<button type="button" data-new-folder class="px-folder-new">+ New folder</button>`;
+
+        list.parentNode.insertBefore(bar, list);
+
+        const applyFilter = () => {
+            list.querySelectorAll(".saved-post-card").forEach(card => {
+                const folder = folderOf.get(String(card.dataset.postViewId)) || "";
+                const show =
+                    folderFilter === "__all__" ||
+                    (folderFilter === "__none__" && !folder) ||
+                    folder === folderFilter;
+
+                card.style.display = show ? "" : "none";
+            });
+        };
+
+        bar.querySelectorAll("[data-folder]").forEach(button => {
+            button.addEventListener("click", () => {
+                folderFilter = button.dataset.folder;
+                bar.querySelectorAll("[data-folder]").forEach(other =>
+                    other.classList.toggle("is-active", other.dataset.folder === folderFilter)
+                );
+                applyFilter();
+            });
+        });
+
+        const chooseFolder = async (postId, current) => {
+            const name = await folderPicker(folders, current);
+            if (name === null) return;
+
+            const { error: updateError } = await supabaseClient
+                .from("saved_posts")
+                .update({ folder: name || null })
+                .eq("user_id", currentUser.id)
+                .eq("post_id", postId);
+
+            if (updateError) {
+                showPATRIODXToast(updateError.message || "Could not move the post.", "error");
+                return;
+            }
+
+            showPATRIODXToast(name ? `Moved to "${name}".` : "Removed from folder.", "success");
+            enhanceSavedFolders();
+        };
+
+        bar.querySelector("[data-new-folder]").addEventListener("click", async () => {
+            const name = await folderPicker([], "", true);
+            if (name) {
+                folderFilter = name;
+                showPATRIODXToast("Open a saved post and choose \"Folder\" to put it in this folder.", "info");
+            }
+        });
+
+        list.querySelectorAll(".saved-post-card").forEach(card => {
+            const postId = card.dataset.postViewId;
+            const current = folderOf.get(String(postId)) || "";
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "px-folder-btn";
+            button.textContent = current ? `Folder: ${current}` : "Add to folder";
+            button.addEventListener("click", event => {
+                event.stopPropagation();
+                chooseFolder(postId, current);
+            });
+            card.appendChild(button);
+        });
+
+        applyFilter();
+    }
+
+    function folderPicker(existing, current, onlyNew) {
+        return new Promise(resolve => {
+            const overlay = document.createElement("div");
+            overlay.className = "patriodx-confirm-overlay";
+            overlay.innerHTML = `
+                <div class="patriodx-confirm-modal" role="dialog" aria-modal="true">
+                    <h3>${onlyNew ? "New folder" : "Choose a folder"}</h3>
+                    ${onlyNew ? "" : `
+                        <select class="patriodx-input" id="pxFolderSelect">
+                            <option value="">No folder</option>
+                            ${existing.map(name => `<option value="${safe(name)}" ${name === current ? "selected" : ""}>${safe(name)}</option>`).join("")}
+                        </select>
+                        <p class="px-prem-muted">Or create a new one:</p>`}
+                    <input class="patriodx-input" id="pxFolderNew" maxlength="40" placeholder="Folder name">
+                    <div class="patriodx-confirm-actions">
+                        <button type="button" class="secondary-btn" data-cancel>Cancel</button>
+                        <button type="button" class="primary-btn" data-save>Save</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            const done = value => { overlay.remove(); resolve(value); };
+
+            overlay.querySelector("[data-cancel]").addEventListener("click", () => done(null));
+            overlay.addEventListener("click", event => { if (event.target === overlay) done(null); });
+            overlay.querySelector("[data-save]").addEventListener("click", () => {
+                const typed = overlay.querySelector("#pxFolderNew").value.trim().slice(0, 40);
+                const picked = overlay.querySelector("#pxFolderSelect")?.value || "";
+                done(typed || picked);
+            });
+        });
+    }
+
+    if (typeof loadSavedPosts === "function") {
+        const baseLoadSaved = loadSavedPosts;
+
+        loadSavedPosts = async function () {
+            await baseLoadSaved.apply(this, arguments);
+
+            try {
+                await enhanceSavedFolders();
+            } catch (error) {
+                console.warn("Saved folders failed:", error);
+            }
+        };
+    }
+
+    /* ---------------------------------------------------------
+       6. PUBLIC PROFILE: HIGHLIGHTS TAB + HIDE FOLLOWING
+    --------------------------------------------------------- */
+    function highlightCard(post) {
+        const media = post.image_url
+            ? `<img class="social-post-image" src="${safe(post.image_url)}" alt="Highlight" loading="lazy">`
+            : post.video_url
+                ? `<video class="social-post-video" src="${safe(post.video_url)}" controls preload="metadata"></video>`
+                : "";
+
+        return `
+            <article class="social-post-card px-highlight-card">
+                <div class="social-post-date">${safe(formatDate(post.created_at))}</div>
+                ${post.content ? `<div class="social-post-content">${renderClickableMentions(post.content)}</div>` : ""}
+                ${media ? `<div class="social-media-wrapper">${media}</div>` : ""}
+            </article>
+        `;
+    }
+
+    async function enhancePublicProfile(userId) {
+        if (!userId || !supabaseClient) return;
+
+        const followingButton = $("publicProfileFollowingButton");
+        if (followingButton) followingButton.style.removeProperty("display");
+
+        const oldTabs = $("pxProfileTabs");
+        if (oldTabs) oldTabs.remove();
+        const oldPanel = $("pxHighlightsPanel");
+        if (oldPanel) oldPanel.remove();
+
+        const postsBox = $("publicProfilePostsContainer");
+        if (postsBox) postsBox.style.removeProperty("display");
+
+        const { data: profile, error } = await supabaseClient
+            .from("profiles")
+            .select("id, is_owner, is_verified, verification_tier, verification_expires_at, hide_following")
+            .eq("id", userId)
+            .maybeSingle();
+
+        if (error || !profile) return;
+
+        const profileAvatar = $("publicProfileAvatar");
+        if (profileAvatar) {
+            profileAvatar.classList.toggle("px-square-avatar", getPATRIODXTier(profile) === "business");
+        }
+
+        if (getPATRIODXTier(profile) === "none") return;
+
+        const isMe = currentUser && String(currentUser.id) === String(userId);
+
+        if (profile.hide_following && !isMe && followingButton) {
+            followingButton.style.setProperty("display", "none", "important");
+        }
+
+        if (!postsBox) return;
+
+        const { data: highlights } = await supabaseClient
+            .from("posts")
+            .select("id, content, image_url, video_url, created_at")
+            .eq("user_id", userId)
+            .eq("is_highlight", true)
+            .order("created_at", { ascending: false })
+            .limit(10);
+
+        if (!highlights?.length) return;
+
+        const tabs = document.createElement("div");
+        tabs.id = "pxProfileTabs";
+        tabs.className = "px-profile-tabs";
+        tabs.innerHTML = `
+            <button type="button" data-tab="posts" class="is-active">Posts</button>
+            <button type="button" data-tab="highlights">Highlights</button>
+        `;
+
+        const panel = document.createElement("div");
+        panel.id = "pxHighlightsPanel";
+        panel.style.display = "none";
+        panel.innerHTML = highlights.map(highlightCard).join("");
+
+        postsBox.parentNode.insertBefore(tabs, postsBox);
+        postsBox.parentNode.insertBefore(panel, postsBox.nextSibling);
+
+        tabs.querySelectorAll("[data-tab]").forEach(button => {
+            button.addEventListener("click", () => {
+                const showHighlights = button.dataset.tab === "highlights";
+
+                tabs.querySelectorAll("[data-tab]").forEach(other =>
+                    other.classList.toggle("is-active", other === button)
+                );
+
+                postsBox.style.display = showHighlights ? "none" : "";
+                panel.style.display = showHighlights ? "" : "none";
+            });
+        });
+    }
+
+    if (typeof loadPublicProfile === "function") {
+        const baseLoadProfile = loadPublicProfile;
+
+        loadPublicProfile = async function (userId) {
+            const result = await baseLoadProfile.apply(this, arguments);
+
+            try {
+                await enhancePublicProfile(userId);
+            } catch (error) {
+                console.warn("Profile extras failed:", error);
+            }
+
+            return result;
+        };
+    }
+
+    // Settings page: choose which of your posts are highlights.
+    window.patriodxRenderHighlightsManager = async function (box, tier) {
+        if (!box) return;
+
+        if (tier === "none") {
+            box.innerHTML = `<h3>Highlights</h3><p class="px-prem-muted">Pin up to 10 of your best posts in a Highlights tab on your profile. Included with any Premium plan.</p>`;
+            return;
+        }
+
+        box.innerHTML = `<h3>Highlights</h3><p class="px-prem-muted">Loading your posts...</p>`;
+
+        const { data, error } = await supabaseClient
+            .from("posts")
+            .select("id, content, image_url, video_url, created_at, is_highlight")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false })
+            .limit(30);
+
+        if (error) {
+            box.innerHTML = `<h3>Highlights</h3><p class="px-prem-muted">Could not load your posts.</p>`;
+            return;
+        }
+
+        const draw = rows => {
+            const count = rows.filter(row => row.is_highlight).length;
+
+            box.innerHTML = `
+                <h3>Highlights</h3>
+                <p class="px-prem-muted">Choose up to 10 posts for the Highlights tab on your profile. (${count} / 10 chosen)</p>
+                <div class="px-highlight-list">
+                    ${rows.length ? rows.map(row => `
+                        <div class="px-highlight-row">
+                            <span>${safe((row.content || (row.image_url ? "Photo post" : row.video_url ? "Video post" : "Post")).slice(0, 90))}</span>
+                            <button type="button" data-hl="${safe(row.id)}" class="${row.is_highlight ? "is-on" : ""}">
+                                ${row.is_highlight ? "Remove" : "Highlight"}
+                            </button>
+                        </div>`).join("") : `<p class="px-prem-muted">You have no posts yet.</p>`}
+                </div>
+            `;
+
+            box.querySelectorAll("[data-hl]").forEach(button => {
+                button.addEventListener("click", async () => {
+                    const row = rows.find(item => String(item.id) === button.dataset.hl);
+                    const turnOn = !row.is_highlight;
+
+                    if (turnOn && rows.filter(item => item.is_highlight).length >= 10) {
+                        showPATRIODXToast("You can highlight up to 10 posts.", "warning");
+                        return;
+                    }
+
+                    button.disabled = true;
+
+                    const { error: updateError } = await supabaseClient
+                        .from("posts")
+                        .update({ is_highlight: turnOn })
+                        .eq("id", row.id)
+                        .eq("user_id", currentUser.id);
+
+                    if (updateError) {
+                        showPATRIODXToast(updateError.message || "Could not update highlight.", "error");
+                        button.disabled = false;
+                        return;
+                    }
+
+                    row.is_highlight = turnOn;
+                    draw(rows);
+                });
+            });
+        };
+
+        draw(data || []);
+    };
+
+    /* ---------------------------------------------------------
+       7. ANALYTICS  (Pro and Business)
+    --------------------------------------------------------- */
+    function dayKey(value) {
+        const date = new Date(value);
+        return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    }
+
+    async function fetchWithOptionalDate(table, column, ids) {
+        let result = await supabaseClient.from(table).select(`${column}, created_at`).in(column, ids);
+
+        if (result.error) {
+            result = await supabaseClient.from(table).select(column).in(column, ids);
+        }
+
+        return result.data || [];
+    }
+
+    async function renderAnalyticsPage() {
+        const root = $("premiumAnalyticsRoot");
+        if (!root) return;
+
+        const back = `
+            <div class="px-prem-pagebar">
+                <button type="button" class="px-prem-back" id="pxBackFromAnalytics">
+                    <i data-lucide="arrow-left"></i> Back to Premium
+                </button>
+                <h3>Analytics</h3>
+            </div>`;
+
+        const wireBack = () => {
+            root.querySelector("#pxBackFromAnalytics")?.addEventListener("click", () => navigatePATRIODX("premium"));
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        if (!currentUser) {
+            root.innerHTML = back + `<div class="chart-card px-prem-card-block"><p>Please log in to see analytics.</p></div>`;
+            wireBack();
+            return;
+        }
+
+        const context = await ctx(true);
+
+        if (!context.limits.analytics) {
+            root.innerHTML = back + `
+                <div class="chart-card px-prem-card-block">
+                    <h3>Analytics is included with Pro and Business</h3>
+                    <p class="px-prem-muted">See likes, comments, reposts, saves, story views and your best posts.</p>
+                </div>`;
+            wireBack();
+            return;
+        }
+
+        root.innerHTML = back + `<div class="chart-card px-prem-card-block"><p>Loading your numbers...</p></div>`;
+        wireBack();
+
+        const { data: posts, error } = await supabaseClient
+            .from("posts")
+            .select("id, content, created_at, image_url, video_url")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false })
+            .limit(100);
+
+        if (error) {
+            root.innerHTML = back + `<div class="chart-card px-prem-card-block"><p>Could not load analytics.</p></div>`;
+            wireBack();
+            return;
+        }
+
+        const ids = (posts || []).map(post => post.id);
+        let likes = [], comments = [], reposts = [], saves = [];
+
+        if (ids.length) {
+            [likes, comments, reposts, saves] = await Promise.all([
+                fetchWithOptionalDate("post_likes", "post_id", ids),
+                fetchWithOptionalDate("comments", "post_id", ids),
+                fetchWithOptionalDate("post_reposts", "post_id", ids),
+                fetchWithOptionalDate("saved_posts", "post_id", ids)
+            ]);
+        }
+
+        const followersResult = await supabaseClient
+            .from("profile_follows")
+            .select("follower_id", { count: "exact", head: true })
+            .eq("following_id", currentUser.id);
+
+        const { data: myStories } = await supabaseClient
+            .from("stories")
+            .select("id")
+            .eq("user_id", currentUser.id);
+
+        let storyViews = 0;
+
+        if (myStories?.length) {
+            const viewsResult = await supabaseClient
+                .from("story_views")
+                .select("story_id", { count: "exact", head: true })
+                .in("story_id", myStories.map(story => story.id));
+
+            storyViews = viewsResult.count || 0;
+        }
+
+        const tally = rows => {
+            const map = new Map();
+            rows.forEach(row => map.set(String(row.post_id), (map.get(String(row.post_id)) || 0) + 1));
+            return map;
+        };
+
+        const likeMap = tally(likes), commentMap = tally(comments), repostMap = tally(reposts), saveMap = tally(saves);
+
+        const scored = (posts || []).map(post => {
+            const id = String(post.id);
+            const l = likeMap.get(id) || 0, c = commentMap.get(id) || 0, r = repostMap.get(id) || 0, s = saveMap.get(id) || 0;
+            return { post, l, c, r, s, total: l + c + r + s };
+        }).sort((a, b) => b.total - a.total);
+
+        const sum = key => scored.reduce((all, row) => all + row[key], 0);
+        const average = scored.length ? (sum("total") / scored.length).toFixed(1) : "0";
+
+        // 14-day activity
+        const days = [];
+        for (let i = 13; i >= 0; i--) {
+            const date = new Date();
+            date.setDate(date.getDate() - i);
+            days.push({ key: dayKey(date), label: date.getDate(), count: 0 });
+        }
+
+        [...likes, ...comments, ...reposts, ...saves].forEach(row => {
+            if (!row.created_at) return;
+            const slot = days.find(day => day.key === dayKey(row.created_at));
+            if (slot) slot.count += 1;
+        });
+
+        const top = Math.max(1, ...days.map(day => day.count));
+        const hasDates = [...likes, ...comments].some(row => row.created_at);
+
+        const card = (label, value) => `<div class="px-stat"><strong>${safe(String(value))}</strong><span>${safe(label)}</span></div>`;
+
+        root.innerHTML = back + `
+            <div class="px-stats">
+                ${card("Followers", followersResult.count || 0)}
+                ${card("Posts analysed", scored.length)}
+                ${card("Likes", sum("l"))}
+                ${card("Comments", sum("c"))}
+                ${card("Reposts", sum("r"))}
+                ${card("Saves", sum("s"))}
+                ${card("Story views", storyViews)}
+                ${card("Avg. engagement per post", average)}
+            </div>
+
+            ${hasDates ? `
+            <div class="chart-card px-prem-card-block">
+                <h3>Engagement, last 14 days</h3>
+                <div class="px-bars">
+                    ${days.map(day => `
+                        <div class="px-bar" title="${day.count} interactions">
+                            <div style="height:${Math.round((day.count / top) * 100)}%"></div>
+                            <span>${day.label}</span>
+                        </div>`).join("")}
+                </div>
+            </div>` : ""}
+
+            <div class="chart-card px-prem-card-block">
+                <h3>Your best posts</h3>
+                ${scored.slice(0, 5).filter(row => row.total > 0).map(row => `
+                    <div class="px-top-post">
+                        <p>${safe((row.post.content || (row.post.image_url ? "Photo post" : row.post.video_url ? "Video post" : "Post")).slice(0, 120))}</p>
+                        <small>${row.l} likes · ${row.c} comments · ${row.r} reposts · ${row.s} saves</small>
+                    </div>`).join("") || `<p class="px-prem-muted">No engagement yet. Post something and check back.</p>`}
+            </div>
+
+            <p class="px-prem-muted px-prem-small">Based on your last 100 posts. Post views are not tracked yet.</p>
+        `;
+        wireBack();
+    }
+
+    /* ---------------------------------------------------------
+       8. ID VERIFICATION  (manual review by the founder account)
+    --------------------------------------------------------- */
+    const ID_BUCKET = "id-verifications";
+
+    window.patriodxRenderIdCard = async function (box, tier) {
+        if (!box) return;
+
+        const profile = currentProfile || {};
+
+        if (profile.id_verified) {
+            box.innerHTML = `<h3>ID verification</h3><p><span class="px-idpill">ID verified</span> Your identity has been confirmed.</p>`;
+            return;
+        }
+
+        if (tier === "none") {
+            box.innerHTML = `<h3>ID verification</h3><p class="px-prem-muted">Confirm who you are with an ID photo and a selfie. Available with any Premium plan.</p>`;
+            return;
+        }
+
+        const { data: latest } = await supabaseClient
+            .from("id_verifications")
+            .select("status, note, created_at")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        if (latest?.status === "pending") {
+            box.innerHTML = `<h3>ID verification</h3><p class="px-prem-notice">Your request is waiting for review. We will update this page when it is done.</p>`;
+            return;
+        }
+
+        box.innerHTML = `
+            <h3>ID verification</h3>
+            ${latest?.status === "rejected" ? `<p class="px-prem-notice">Your last request was not approved${latest.note ? ": " + safe(latest.note) : ""}. You can try again.</p>` : ""}
+            <p class="px-prem-muted">Send a clear photo of a government ID and a selfie. A person at PATRIODX reviews them by hand, and both images are deleted as soon as the review is finished.</p>
+            <label class="px-prem-setting"><span><strong>ID photo</strong></span><input type="file" id="pxIdFile" accept="image/*"></label>
+            <label class="px-prem-setting"><span><strong>Selfie</strong></span><input type="file" id="pxSelfieFile" accept="image/*"></label>
+            <label class="px-prem-setting">
+                <span><small>I agree that PATRIODX may review my ID photo and selfie to confirm my identity.</small></span>
+                <input type="checkbox" id="pxIdConsent">
+            </label>
+            <button type="button" class="px-prem-save" id="pxIdSubmit">Submit for review</button>
+        `;
+
+        box.querySelector("#pxIdSubmit").addEventListener("click", async event => {
+            const button = event.currentTarget;
+            const idFile = $("pxIdFile").files[0];
+            const selfieFile = $("pxSelfieFile").files[0];
+
+            if (!idFile || !selfieFile) {
+                showPATRIODXToast("Please choose both an ID photo and a selfie.", "warning");
+                return;
+            }
+
+            if (![idFile, selfieFile].every(file => file.type.startsWith("image/") && file.size <= 5 * 1024 * 1024)) {
+                showPATRIODXToast("Both files must be images of 5 MB or less.", "warning");
+                return;
+            }
+
+            if (!$("pxIdConsent").checked) {
+                showPATRIODXToast("Please tick the box to agree to the review.", "warning");
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = "Uploading...";
+
+            const stamp = Date.now();
+            const extension = file => (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+            const idPath = `${currentUser.id}/${stamp}-id.${extension(idFile)}`;
+            const selfiePath = `${currentUser.id}/${stamp}-selfie.${extension(selfieFile)}`;
+
+            const first = await supabaseClient.storage.from(ID_BUCKET).upload(idPath, idFile, { upsert: false });
+            const second = first.error ? first : await supabaseClient.storage.from(ID_BUCKET).upload(selfiePath, selfieFile, { upsert: false });
+
+            if (first.error || second.error) {
+                console.error("ID upload failed:", first.error || second.error);
+                showPATRIODXToast("Could not upload your photos. Please try again.", "error");
+                button.disabled = false;
+                button.textContent = "Submit for review";
+                return;
+            }
+
+            const { error } = await supabaseClient
+                .from("id_verifications")
+                .insert({ user_id: currentUser.id, id_path: idPath, selfie_path: selfiePath });
+
+            if (error) {
+                await supabaseClient.storage.from(ID_BUCKET).remove([idPath, selfiePath]);
+                showPATRIODXToast(error.message || "Could not send your request.", "error");
+                button.disabled = false;
+                button.textContent = "Submit for review";
+                return;
+            }
+
+            showPATRIODXToast("Sent for review.", "success");
+            window.patriodxRenderIdCard(box, tier);
+        });
+    };
+
+    async function renderIdReviewPage() {
+        const root = $("premiumIdReviewRoot");
+        if (!root) return;
+
+        const back = `
+            <div class="px-prem-pagebar">
+                <button type="button" class="px-prem-back" id="pxBackFromReview">
+                    <i data-lucide="arrow-left"></i> Back to Premium
+                </button>
+                <h3>ID review</h3>
+            </div>`;
+
+        root.innerHTML = back;
+        root.querySelector("#pxBackFromReview").addEventListener("click", () => navigatePATRIODX("premium"));
+        if (window.lucide) window.lucide.createIcons();
+
+        if (!currentProfile?.is_owner) {
+            root.insertAdjacentHTML("beforeend", `<div class="chart-card px-prem-card-block"><p>Only the founder account can review ID requests.</p></div>`);
+            return;
+        }
+
+        const { data: requests, error } = await supabaseClient
+            .from("id_verifications")
+            .select("id, user_id, id_path, selfie_path, created_at")
+            .eq("status", "pending")
+            .order("created_at", { ascending: true })
+            .limit(20);
+
+        if (error) {
+            root.insertAdjacentHTML("beforeend", `<div class="chart-card px-prem-card-block"><p>Could not load requests.</p></div>`);
+            return;
+        }
+
+        if (!requests?.length) {
+            root.insertAdjacentHTML("beforeend", `<div class="chart-card px-prem-card-block"><p>No requests waiting.</p></div>`);
+            return;
+        }
+
+        const { data: people } = await supabaseClient
+            .from("profiles")
+            .select("id, username, display_name")
+            .in("id", requests.map(row => row.user_id));
+
+        const names = new Map((people || []).map(person => [person.id, person]));
+
+        for (const request of requests) {
+            const person = names.get(request.user_id);
+            const signed = await Promise.all([
+                supabaseClient.storage.from(ID_BUCKET).createSignedUrl(request.id_path, 300),
+                supabaseClient.storage.from(ID_BUCKET).createSignedUrl(request.selfie_path, 300)
+            ]);
+
+            const wrapper = document.createElement("div");
+            wrapper.className = "chart-card px-prem-card-block px-review";
+            wrapper.innerHTML = `
+                <h3>${safe(person?.display_name || person?.username || "User")} <small>@${safe(person?.username || "")}</small></h3>
+                <div class="px-review-images">
+                    <figure><img alt="ID photo" src="${safe(signed[0].data?.signedUrl || "")}"><figcaption>ID photo</figcaption></figure>
+                    <figure><img alt="Selfie" src="${safe(signed[1].data?.signedUrl || "")}"><figcaption>Selfie</figcaption></figure>
+                </div>
+                <p class="px-prem-muted px-prem-small">Check that the name and face match the profile. Images are deleted after you decide.</p>
+                <div class="px-review-actions">
+                    <button type="button" class="px-prem-save" data-approve>Approve</button>
+                    <button type="button" class="px-prem-subscribe" data-reject>Reject</button>
+                </div>
+            `;
+            root.appendChild(wrapper);
+
+            const decide = async approve => {
+                const note = approve ? "" : (window.prompt("Reason (shown to the user):", "The photos were not clear enough.") || "");
+
+                const { error: reviewError } = await supabaseClient.rpc("premium_review_id", {
+                    p_request: request.id,
+                    p_approve: approve,
+                    p_note: note
+                });
+
+                if (reviewError) {
+                    showPATRIODXToast(reviewError.message || "Could not save the decision.", "error");
+                    return;
+                }
+
+                await supabaseClient.storage.from(ID_BUCKET).remove([request.id_path, request.selfie_path]);
+                wrapper.remove();
+                showPATRIODXToast(approve ? "Approved." : "Rejected.", "success");
+            };
+
+            wrapper.querySelector("[data-approve]").addEventListener("click", () => decide(true));
+            wrapper.querySelector("[data-reject]").addEventListener("click", () => decide(false));
+        }
+    }
+
+    /* ---------------------------------------------------------
+       ROUTES + START-UP
+    --------------------------------------------------------- */
+    window.patriodxPremiumRoutes = window.patriodxPremiumRoutes || {};
+    window.patriodxPremiumRoutes["premium-analytics"] = renderAnalyticsPage;
+    window.patriodxPremiumRoutes["premium-id-review"] = renderIdReviewPage;
+
+    function start() {
+        startPostObserver();
+
+        let tries = 0;
+
+        const timer = setInterval(async () => {
+            tries += 1;
+
+            if (currentUser) {
+                clearInterval(timer);
+
+                try {
+                    await ctx();
+                    ensureComposerTools();
+                    scanPosts();
+                } catch (error) {
+                    console.warn("Premium start-up failed:", error);
+                }
+            } else if (tries > 40) {
+                clearInterval(timer);
+            }
+        }, 500);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start, { once: true });
+    } else {
+        start();
+    }
+})();
+
+
+/* =========================================================
+   PATRIODX BUSINESS EXTRAS
+   Square avatars, affiliation badges (employee badges),
+   Jobs board (hiring tools), ad-free helper.
+========================================================= */
+(function setupPATRIODXBusinessExtras() {
+
+    const $ = id => document.getElementById(id);
+
+    // Ads: PATRIODX has none today. If you add ads later, wrap them in this check.
+    window.patriodxShouldShowAds = function () {
+        return (window.patriodxViewerTier || "none") === "none";
+    };
+
+    /* ---------------------------------------------------------
+       1. SQUARE PROFILE PICTURES FOR BUSINESS ACCOUNTS
+    --------------------------------------------------------- */
+    function markSquareAvatars() {
+        const ids = window.patriodxBusinessIds;
+        if (!ids || !ids.size) return;
+
+        document.querySelectorAll("[data-profile-user-id]").forEach(element => {
+            const isAvatar =
+                element.classList.contains("social-post-avatar") ||
+                element.classList.contains("patriodx-avatar") ||
+                element.tagName === "IMG" ||
+                /avatar/i.test(element.className || "");
+
+            if (isAvatar && ids.has(String(element.dataset.profileUserId))) {
+                element.classList.add("px-square-avatar");
+            }
+        });
+    }
+
+    /* ---------------------------------------------------------
+       2. AFFILIATION BADGES
+       A small copy of the company photo next to the check.
+    --------------------------------------------------------- */
+    const affiliationCache = new Map();   // user id -> {id, avatar, name} or null
+    const affiliationPending = new Set();
+    let affiliationTimer = null;
+
+    async function fetchAffiliations() {
+        const ids = Array.from(affiliationPending);
+        affiliationPending.clear();
+
+        if (!ids.length || !supabaseClient) return;
+
+        ids.forEach(id => affiliationCache.set(id, null));
+
+        const { data: links, error } = await supabaseClient
+            .from("business_affiliates")
+            .select("affiliate_id, business_id")
+            .eq("status", "active")
+            .in("affiliate_id", ids);
+
+        if (error || !links?.length) {
+            drawAffiliations();
+            return;
+        }
+
+        const businessIds = Array.from(new Set(links.map(link => link.business_id)));
+
+        const { data: businesses } = await supabaseClient
+            .from("profiles")
+            .select("id, username, display_name, avatar_url, is_owner, is_verified, verification_tier, verification_expires_at")
+            .in("id", businessIds);
+
+        const byId = new Map((businesses || []).map(row => [String(row.id), row]));
+
+        links.forEach(link => {
+            const business = byId.get(String(link.business_id));
+
+            // Affiliations disappear when the Business plan ends.
+            if (business && getPATRIODXTier(business) === "business" && business.avatar_url) {
+                affiliationCache.set(String(link.affiliate_id), {
+                    id: business.id,
+                    avatar: business.avatar_url,
+                    name: business.display_name || business.username || "Business"
+                });
+            }
+        });
+
+        drawAffiliations();
+    }
+
+    function drawAffiliations() {
+        document.querySelectorAll(".patriodx-verification-badge[data-px-user]").forEach(badge => {
+            if (badge.dataset.pxAffiliationDone === "1") return;
+
+            const id = badge.dataset.pxUser;
+            const info = affiliationCache.get(id);
+
+            if (info === undefined) {
+                affiliationPending.add(id);
+                return;
+            }
+
+            badge.dataset.pxAffiliationDone = "1";
+
+            if (!info) return;
+
+            const link = document.createElement("a");
+            link.href = "#";
+            link.className = "px-affiliate-badge";
+            link.title = `Affiliated with ${info.name}`;
+            link.setAttribute("aria-label", `Affiliated with ${info.name}`);
+            link.dataset.profileUserId = info.id;
+
+            const image = document.createElement("img");
+            image.src = info.avatar;
+            image.alt = "";
+            image.loading = "lazy";
+            link.appendChild(image);
+
+            badge.insertAdjacentElement("afterend", link);
+        });
+
+        if (affiliationPending.size) {
+            clearTimeout(affiliationTimer);
+            affiliationTimer = setTimeout(fetchAffiliations, 150);
+        }
+    }
+
+    let scanTimer = null;
+
+    function scanBusiness() {
+        markSquareAvatars();
+        drawAffiliations();
+    }
+
+    function startBusinessObserver() {
+        if (!document.body) return;
+
+        new MutationObserver(() => {
+            clearTimeout(scanTimer);
+            scanTimer = setTimeout(scanBusiness, 150);
+        }).observe(document.body, { childList: true, subtree: true });
+
+        scanBusiness();
+    }
+
+    // Settings page: invite people, accept invites, leave.
+    window.patriodxRenderAffiliationCard = async function (box, tier) {
+        if (!box || !currentUser) return;
+
+        const { data: rows } = await supabaseClient
+            .from("business_affiliates")
+            .select("id, business_id, affiliate_id, status")
+            .or(`business_id.eq.${currentUser.id},affiliate_id.eq.${currentUser.id}`);
+
+        const links = rows || [];
+        const mine = links.filter(link => link.business_id === currentUser.id);
+        const toMe = links.filter(link => link.affiliate_id === currentUser.id);
+
+        const otherIds = Array.from(new Set([
+            ...mine.map(link => link.affiliate_id),
+            ...toMe.map(link => link.business_id)
+        ]));
+
+        let people = new Map();
+
+        if (otherIds.length) {
+            const { data } = await supabaseClient
+                .from("profiles")
+                .select("id, username, display_name")
+                .in("id", otherIds);
+
+            people = new Map((data || []).map(person => [person.id, person]));
+        }
+
+        const nameOf = id => {
+            const person = people.get(id);
+            return person ? (person.display_name || person.username || "User") : "User";
+        };
+
+        const inviteForm = tier === "business" ? `
+            <p class="px-prem-muted">Invite employees and partners by username. After they accept, your company photo appears next to their name.</p>
+            <div class="px-invite-row">
+                <input id="pxInviteUser" maxlength="40" placeholder="Username (without @)">
+                <button type="button" class="px-prem-save" id="pxInviteBtn">Invite</button>
+            </div>
+            <div class="px-highlight-list">
+                ${mine.length ? mine.map(link => `
+                    <div class="px-highlight-row">
+                        <span>${safe(nameOf(link.affiliate_id))} · ${link.status === "active" ? "active" : "waiting for reply"}</span>
+                        <button type="button" data-remove-link="${safe(link.id)}">Remove</button>
+                    </div>`).join("") : `<p class="px-prem-muted">No affiliates yet.</p>`}
+            </div>` : `<p class="px-prem-muted">Business accounts can invite their team to show the company photo next to their names. Included with the Business plan.</p>`;
+
+        const invites = toMe.map(link => `
+            <div class="px-highlight-row">
+                <span>${link.status === "active"
+                    ? `You are affiliated with ${safe(nameOf(link.business_id))}`
+                    : `${safe(nameOf(link.business_id))} invited you to affiliate`}</span>
+                <span>
+                    ${link.status === "pending" ? `<button type="button" data-accept-link="${safe(link.id)}" class="is-on">Accept</button>` : ""}
+                    <button type="button" data-remove-link="${safe(link.id)}">${link.status === "active" ? "Leave" : "Decline"}</button>
+                </span>
+            </div>`).join("");
+
+        box.innerHTML = `
+            <h3>Affiliations</h3>
+            ${inviteForm}
+            ${invites ? `<h4 class="px-sub">Invitations to you</h4><div class="px-highlight-list">${invites}</div>` : ""}
+        `;
+
+        box.querySelector("#pxInviteBtn")?.addEventListener("click", async event => {
+            const button = event.currentTarget;
+            const username = ($("pxInviteUser").value || "").trim().replace(/^@/, "");
+
+            if (!/^[A-Za-z0-9_.-]{2,40}$/.test(username)) {
+                showPATRIODXToast("Type a valid username to invite.", "warning");
+                return;
+            }
+
+            button.disabled = true;
+
+            const { data: person } = await supabaseClient
+                .from("profiles")
+                .select("id")
+                .ilike("username", username)
+                .maybeSingle();
+
+            if (!person) {
+                showPATRIODXToast("No account with that username.", "warning");
+                button.disabled = false;
+                return;
+            }
+
+            const { error } = await supabaseClient
+                .from("business_affiliates")
+                .insert({ business_id: currentUser.id, affiliate_id: person.id });
+
+            button.disabled = false;
+
+            if (error) {
+                showPATRIODXToast(
+                    error.code === "23505" ? "You already invited this person." : (error.message || "Could not invite."),
+                    "error"
+                );
+                return;
+            }
+
+            showPATRIODXToast("Invitation sent.", "success");
+            window.patriodxRenderAffiliationCard(box, tier);
+        });
+
+        box.querySelectorAll("[data-remove-link]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const { error } = await supabaseClient
+                    .from("business_affiliates")
+                    .delete()
+                    .eq("id", button.dataset.removeLink);
+
+                if (error) {
+                    showPATRIODXToast(error.message || "Could not remove.", "error");
+                    return;
+                }
+
+                affiliationCache.clear();
+                window.patriodxRenderAffiliationCard(box, tier);
+            });
+        });
+
+        box.querySelectorAll("[data-accept-link]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const { error } = await supabaseClient
+                    .from("business_affiliates")
+                    .update({ status: "active" })
+                    .eq("id", button.dataset.acceptLink);
+
+                if (error) {
+                    showPATRIODXToast(error.message || "Could not accept.", "error");
+                    return;
+                }
+
+                affiliationCache.clear();
+                showPATRIODXToast("Affiliation accepted.", "success");
+                window.patriodxRenderAffiliationCard(box, tier);
+            });
+        });
+    };
+
+    /* ---------------------------------------------------------
+       3. JOBS BOARD (hiring tools)
+    --------------------------------------------------------- */
+    function safeApplyLink(value) {
+        const text = String(value || "").trim();
+        return /^https:\/\//i.test(text) || /^mailto:[^\s]+@[^\s]+$/i.test(text) ? text : "";
+    }
+
+    async function renderJobsPage() {
+        const root = $("jobsRoot");
+        if (!root) return;
+
+        if (!currentUser) {
+            root.innerHTML = `<div class="chart-card px-prem-card-block"><p>Please log in to see jobs.</p></div>`;
+            return;
+        }
+
+        root.innerHTML = `<div class="chart-card px-prem-card-block"><p>Loading jobs...</p></div>`;
+
+        const context = await getPATRIODXPremiumContext();
+
+        const { data: jobs, error } = await supabaseClient
+            .from("job_posts")
+            .select("id, business_id, title, description, location, apply_link, created_at")
+            .eq("status", "open")
+            .order("created_at", { ascending: false })
+            .limit(50);
+
+        if (error) {
+            root.innerHTML = `<div class="chart-card px-prem-card-block"><p>Could not load jobs.</p></div>`;
+            return;
+        }
+
+        const ids = Array.from(new Set((jobs || []).map(job => job.business_id)));
+        let companies = new Map();
+
+        if (ids.length) {
+            const { data } = await supabaseClient
+                .from("profiles")
+                .select("id, username, display_name, avatar_url, is_owner, is_verified, verification_tier, verification_expires_at, show_badge, identity_changed_at")
+                .in("id", ids);
+
+            companies = new Map((data || []).map(row => [row.id, row]));
+        }
+
+        root.innerHTML = `
+            ${context.tier === "business" ? `
+                <div class="px-prem-savebar">
+                    <button type="button" class="px-prem-save" id="pxPostJob">Post a job</button>
+                </div>` : ""}
+            ${(jobs || []).length ? jobs.map(job => {
+                const company = companies.get(job.business_id);
+                const name = company?.display_name || company?.username || "Company";
+                const link = safeApplyLink(job.apply_link);
+
+                return `
+                <article class="chart-card px-prem-card-block px-job">
+                    <div class="px-job-head">
+                        ${company?.avatar_url ? `<img class="px-square-avatar px-job-logo" src="${safe(company.avatar_url)}" alt="">` : ""}
+                        <div>
+                            <h3>${safe(job.title)}</h3>
+                            <p class="px-prem-muted">
+                                <a href="#" data-profile-user-id="${safe(job.business_id)}">${safe(name)}</a>
+                                ${getPATRIODXBadge(company)}
+                                ${job.location ? " · " + safe(job.location) : ""}
+                            </p>
+                        </div>
+                    </div>
+                    <p class="px-job-text">${safe(job.description)}</p>
+                    ${link ? `<a class="px-prem-save px-job-apply" href="${safe(link)}" target="_blank" rel="noopener noreferrer">Apply</a>` : ""}
+                </article>`;
+            }).join("") : `<div class="chart-card px-prem-card-block"><p>No open jobs right now.</p></div>`}
+        `;
+
+        root.querySelector("#pxPostJob")?.addEventListener("click", () => navigatePATRIODX("premium-jobs"));
+    }
+
+    async function renderJobsManager() {
+        const root = $("premiumJobsRoot");
+        if (!root) return;
+
+        const back = `
+            <div class="px-prem-pagebar">
+                <button type="button" class="px-prem-back" id="pxBackFromJobs">
+                    <i data-lucide="arrow-left"></i> Back to Premium
+                </button>
+                <h3>Hiring</h3>
+            </div>`;
+
+        root.innerHTML = back;
+        root.querySelector("#pxBackFromJobs").addEventListener("click", () => navigatePATRIODX("premium"));
+        if (window.lucide) window.lucide.createIcons();
+
+        const context = await getPATRIODXPremiumContext(true);
+
+        if (context.tier !== "business") {
+            root.insertAdjacentHTML("beforeend", `<div class="chart-card px-prem-card-block"><p>Posting jobs is included with the Business plan.</p></div>`);
+            return;
+        }
+
+        const { data: mine } = await supabaseClient
+            .from("job_posts")
+            .select("id, title, status, created_at")
+            .eq("business_id", currentUser.id)
+            .order("created_at", { ascending: false })
+            .limit(50);
+
+        root.insertAdjacentHTML("beforeend", `
+            <div class="chart-card px-prem-card-block">
+                <h3>Post a job</h3>
+                <label class="px-field">Title<input id="pxJobTitle" maxlength="120"></label>
+                <label class="px-field">Location<input id="pxJobLocation" maxlength="120" placeholder="e.g. Accra, Ghana or Remote"></label>
+                <label class="px-field">Description<textarea id="pxJobDescription" maxlength="4000" rows="6"></textarea></label>
+                <label class="px-field">How to apply (https link or mailto: address)<input id="pxJobLink" maxlength="300" placeholder="https://... or mailto:jobs@company.com"></label>
+                <button type="button" class="px-prem-save" id="pxJobSave">Publish job</button>
+            </div>
+
+            <div class="chart-card px-prem-card-block">
+                <h3>Your jobs</h3>
+                <div class="px-highlight-list">
+                    ${(mine || []).length ? mine.map(job => `
+                        <div class="px-highlight-row">
+                            <span>${safe(job.title)} · ${safe(job.status)}</span>
+                            <span>
+                                <button type="button" data-toggle-job="${safe(job.id)}" data-status="${safe(job.status)}">${job.status === "open" ? "Close" : "Reopen"}</button>
+                                <button type="button" data-delete-job="${safe(job.id)}">Delete</button>
+                            </span>
+                        </div>`).join("") : `<p class="px-prem-muted">No jobs yet.</p>`}
+                </div>
+            </div>
+        `);
+
+        $("pxJobSave").addEventListener("click", async event => {
+            const button = event.currentTarget;
+            const title = $("pxJobTitle").value.trim();
+            const description = $("pxJobDescription").value.trim();
+            const location = $("pxJobLocation").value.trim();
+            const link = safeApplyLink($("pxJobLink").value);
+
+            if (title.length < 3 || !description) {
+                showPATRIODXToast("Add a title and a description.", "warning");
+                return;
+            }
+
+            if (!link) {
+                showPATRIODXToast("The apply link must start with https:// or be a mailto: address.", "warning");
+                return;
+            }
+
+            button.disabled = true;
+
+            const { error } = await supabaseClient.from("job_posts").insert({
+                business_id: currentUser.id,
+                title,
+                description,
+                location: location || null,
+                apply_link: link
+            });
+
+            button.disabled = false;
+
+            if (error) {
+                showPATRIODXToast(error.message || "Could not publish the job.", "error");
+                return;
+            }
+
+            showPATRIODXToast("Job published.", "success");
+            renderJobsManager();
+        });
+
+        root.querySelectorAll("[data-toggle-job]").forEach(button => {
+            button.addEventListener("click", async () => {
+                const next = button.dataset.status === "open" ? "closed" : "open";
+
+                const { error } = await supabaseClient
+                    .from("job_posts")
+                    .update({ status: next })
+                    .eq("id", button.dataset.toggleJob)
+                    .eq("business_id", currentUser.id);
+
+                if (error) {
+                    showPATRIODXToast(error.message || "Could not update the job.", "error");
+                    return;
+                }
+
+                renderJobsManager();
+            });
+        });
+
+        root.querySelectorAll("[data-delete-job]").forEach(button => {
+            button.addEventListener("click", async () => {
+                if (!window.confirm("Delete this job?")) return;
+
+                await supabaseClient
+                    .from("job_posts")
+                    .delete()
+                    .eq("id", button.dataset.deleteJob)
+                    .eq("business_id", currentUser.id);
+
+                renderJobsManager();
+            });
+        });
+    }
+
+    window.patriodxPremiumRoutes = window.patriodxPremiumRoutes || {};
+    window.patriodxPremiumRoutes["jobs"] = renderJobsPage;
+    window.patriodxPremiumRoutes["premium-jobs"] = renderJobsManager;
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startBusinessObserver, { once: true });
+    } else {
+        startBusinessObserver();
+    }
 })();
