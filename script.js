@@ -1,4 +1,4 @@
-﻿const profileViewerCommentsCache = new Map();
+const profileViewerCommentsCache = new Map();
 /* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
 (function setupPATRIODXChristmasLogo() {
     let midnightTimer = null;
@@ -14817,27 +14817,9 @@ function getPATRIODXBadge(profile) {
 
     patriodxRememberCountPrivacy(profile);
 
-    // Gold founder badge — preserve the existing design.
+    // Keep owner status in the database; display only the Blue badge.
     if (profile.is_owner) {
-        return `
-            <span
-                class="patriodx-verification-badge owner-badge"
-                title="PATRIODX Founder"
-                aria-label="PATRIODX Founder"
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="patriodx-badge-shield"
-                        d="${PATRIODX_OWNER_SEAL_PATH}"
-                    />
-                    <path class="patriodx-badge-symbol"
-                        d="m8.5 11.5 2.2 2.2 4.8-5"
-                    />
-                    <path class="patriodx-badge-star"
-                        d="m12 5.8.8 1.6 1.8.3-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.3Z"
-                    />
-                </svg>
-            </span>
-        `;
+        return patriodxTierBadgeMarkup("blue", profile.id);
     }
 
     const tier = getPATRIODXTier(profile);
@@ -42739,7 +42721,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                     <div class="px-prem-status-main">
                         ${getPATRIODXBadge(profile)}
                         <div>
-                            <h3>PATRIODX Founder</h3>
+                            <h3>Premium access active</h3>
                             <p class="px-prem-muted">All Premium features are included.</p>
                         </div>
                     </div>
