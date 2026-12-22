@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    BUSINESSOS
    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
    COMPLETE REPLACEMENT CSS
@@ -39017,4 +39017,205 @@ body:not(.dark-mode) #patriodxCommentsSheet .patriodx-comments-backdrop { backgr
 body:not(.dark-mode) #patriodxCommentsSheet .patriodx-comments-panel { border: 1px solid #ffffff !important; }
 body:not(.dark-mode) .patriodx-reels-viewer { background: #ffffff !important; }
 body:not(.dark-mode) .patriodx-reels-track { border-right: 1px solid #ffffff !important; border-left: 1px solid #ffffff !important; }
+}
+
+
+/* =========================================================
+   PATRIODX — INSTAGRAM-STYLE NAVIGATION AND INTERACTIONS
+   Visual-only overrides. Preserve existing functionality.
+========================================================= */
+
+/* ---------- DESKTOP SIDEBAR ---------- */
+
+.patriodx-sidebar .sidebar-link {
+    transition:
+        color 0.2s ease,
+        font-weight 0.2s ease,
+        transform 0.2s ease !important;
+}
+
+.patriodx-sidebar .sidebar-link.active {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: #BF00FF !important;
+    font-weight: 800 !important;
+}
+
+.patriodx-sidebar .sidebar-link.active::before {
+    display: none !important;
+    content: none !important;
+}
+
+.patriodx-sidebar .sidebar-link.active > span:first-child {
+    color: #BF00FF !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .patriodx-sidebar .sidebar-link:hover {
+        background: transparent !important;
+        border-color: transparent !important;
+        color: #BF00FF !important;
+    }
+
+    .patriodx-sidebar .sidebar-link:hover > span:first-child {
+        color: #BF00FF !important;
+    }
+}
+
+/* ---------- MOBILE BOTTOM NAVIGATION ---------- */
+
+#mobileBottomNav .mobile-nav-link {
+    background: transparent !important;
+    border-color: transparent !important;
+    transition:
+        color 0.2s ease,
+        transform 0.2s ease !important;
+}
+
+#mobileBottomNav .mobile-nav-link.active {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: #BF00FF !important;
+    font-weight: 800 !important;
+}
+
+#mobileBottomNav .mobile-nav-link.active .mobile-nav-icon svg {
+    color: #BF00FF !important;
+    stroke: #BF00FF !important;
+    stroke-width: 2.5 !important;
+}
+
+#mobileBottomNav .mobile-nav-link.active small {
+    color: #BF00FF !important;
+    font-weight: 800 !important;
+}
+
+/* Dark mode navigation */
+
+body.dark-mode .patriodx-sidebar .sidebar-link.active,
+body.dark-mode #mobileBottomNav .mobile-nav-link.active {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: #BF00FF !important;
+}
+
+body.dark-mode .patriodx-sidebar .sidebar-link.active > span:first-child {
+    color: #BF00FF !important;
+}
+
+/* ---------- POST LIKES ---------- */
+
+.social-like-button {
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease !important;
+}
+
+.social-like-button.liked {
+    color: #ED4956 !important;
+    background: transparent !important;
+}
+
+.social-like-button.liked svg {
+    color: #ED4956 !important;
+    fill: #ED4956 !important;
+    stroke: #ED4956 !important;
+    animation: patriodxHeartPop 0.28s ease;
+}
+
+.social-like-button:active {
+    transform: scale(0.88) !important;
+}
+
+/* ---------- COMMENT AND REPLY LIKES ---------- */
+
+.profile-comment-like-button {
+    background: transparent !important;
+    transition:
+        color 0.2s ease,
+        transform 0.2s ease !important;
+}
+
+.profile-comment-like-button.liked {
+    color: #ED4956 !important;
+    background: transparent !important;
+}
+
+.profile-comment-like-button.liked svg {
+    color: #ED4956 !important;
+    fill: #ED4956 !important;
+    stroke: #ED4956 !important;
+    animation: patriodxHeartPop 0.28s ease;
+}
+
+.profile-comment-like-button:active {
+    transform: scale(0.88) !important;
+}
+
+/* ---------- HEART ANIMATION ---------- */
+
+@keyframes patriodxHeartPop {
+    0% {
+        transform: scale(0.65);
+    }
+
+    65% {
+        transform: scale(1.2);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+    .social-like-button,
+    .profile-comment-like-button,
+    .sidebar-link,
+    .mobile-nav-link {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .social-like-button.liked svg,
+    .profile-comment-like-button.liked svg {
+        animation: none !important;
+    }
+}
+
+/* ---------- PATRIODX NAVIGATION AND TEXT HEART REFINEMENTS ---------- */
+
+#mobileBottomNav .mobile-nav-link,
+#mobileBottomNav .mobile-nav-create-icon {
+    -webkit-tap-highlight-color: transparent;
+}
+
+#mobileBottomNav .mobile-create-nav {
+    color: inherit;
+    background: transparent !important;
+    border: 0 !important;
+}
+
+#mobileBottomNav .mobile-create-nav:active {
+    transform: scale(0.94);
+}
+
+#mobileBottomNav .mobile-nav-link.active .mobile-nav-icon,
+#mobileBottomNav .mobile-nav-link.active .mobile-nav-create-icon {
+    color: #BF00FF !important;
+}
+
+.profile-comment-like-button.liked {
+    color: #ED4956 !important;
+    font-weight: 700;
+}
+
+.profile-comment-like-button:active {
+    transform: scale(0.88);
+}
+
+.social-like-button.liked {
+    -webkit-tap-highlight-color: transparent;
 }
