@@ -1,4 +1,4 @@
-const profileViewerCommentsCache = new Map();
+﻿const profileViewerCommentsCache = new Map();
 /* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
 (function setupPATRIODXChristmasLogo() {
     let midnightTimer = null;
@@ -1427,7 +1427,7 @@ function setupDarkMode() {
         if (themeColor) {
             themeColor.setAttribute(
                 "content",
-                dark ? "#0f172a" : "#ffffff"
+                dark ? "#000000" : "#ffffff"
             );
         }
 
@@ -1449,10 +1449,11 @@ function setupDarkMode() {
     const hasManualPreference =
         savedTheme === "dark" || savedTheme === "light";
 
+    // New and undecided users start in LIGHT mode, whatever the phone is set to.
     applyTheme(
         hasManualPreference
             ? savedTheme === "dark"
-            : systemTheme.matches
+            : false
     );
 
     // Follow future iPhone system appearance changes
@@ -1462,8 +1463,9 @@ function setupDarkMode() {
         const preference =
             localStorage.getItem("patriodxTheme");
 
+        // Light is the default; the phone's appearance no longer changes the app.
         if (preference !== "dark" && preference !== "light") {
-            applyTheme(event.matches);
+            applyTheme(false);
         }
     }
 
@@ -4959,6 +4961,7 @@ async function sendContactMessage(event) {
     } catch (supportError) {
         console.warn("Support priority lookup failed:", supportError);
     }
+
     const name =
         document.getElementById(
             "contactName"
@@ -4984,7 +4987,7 @@ async function sendContactMessage(event) {
 
     window.location.href =
         `mailto:patriodx@gmail.com?subject=${encodeURIComponent(
-                       supportPrefix + subject
+            supportPrefix + subject
         )}&body=${encodeURIComponent(
             body
         )}`;
@@ -7353,9 +7356,11 @@ if (socialVideoInput) {
                 return;
             }
 
-const maxVideoBytes = window.patriodxMaxVideoBytes || 50 * 1024 * 1024;
 
-if (file.size > maxVideoBytes) {
+            const maxVideoBytes = window.patriodxMaxVideoBytes || 50 * 1024 * 1024;
+
+            if (file.size > maxVideoBytes) {
+
                 showPATRIODXToast(
                     `Video must be smaller than ${Math.round(maxVideoBytes / 1024 / 1024)} MB. Premium plans allow longer videos.`,
                     "warning"
@@ -10865,7 +10870,7 @@ async function loadHomeMarketplaceProducts() {
                 avatar_url,
                 is_verified,
                 is_owner,
-                verification_expires_at, verification_tier, show_badge, hide_engagement_counts, identity_changed_at
+                verification_expires_at
                     `)
                     .in("business_id", businessIds);
 
@@ -10879,7 +10884,7 @@ async function loadHomeMarketplaceProducts() {
                     avatar_url: seller.avatar_url,
                     is_verified: seller.is_verified,
                     is_owner: seller.is_owner,
-                   verification_expires_at, verification_tier, show_badge, hide_engagement_counts, identity_changed_at:
+                    verification_expires_at:
                         seller.verification_expires_at
                 };
             });
@@ -12610,10 +12615,12 @@ if (linkUrl === null) {
     );
     return;
 }
+
             if (typeof patriodxUndoPostDelay === "function") {
                 const goAhead = await patriodxUndoPostDelay();
                 if (!goAhead) return;
             }
+
             const button =
                 document.getElementById("socialPostButton");
 
@@ -12653,7 +12660,9 @@ if (linkUrl === null) {
                                 currentBusiness?.id || null,
 
                            content: content || null,
+
 reply_policy: window.patriodxPendingReplyPolicy || "everyone",
+
 link_url: linkUrl || null,
 
 image_url: imageUrl,
@@ -13155,7 +13164,7 @@ if (commentUserIds.length) {
         await supabaseClient
             .from("profiles")
             .select(
-               "id, username, display_name, avatar_url, is_verified, is_owner, verification_expires_at, verification_tier, show_badge, hide_engagement_counts, identity_changed_at"
+                "id, username, display_name, avatar_url, is_verified, is_owner, verification_expires_at, verification_tier, show_badge, hide_engagement_counts, identity_changed_at"
             )
             .in(
                 "id",
@@ -13186,6 +13195,7 @@ const commentProfileMap =
         )
     );
 
+
 // Reply boost: paying members' comments rank higher (Business > Pro > Blue).
 comments.sort((a, b) => {
     const rankA = PATRIODX_REPLY_BOOST[getPATRIODXTier(commentProfileMap.get(a.user_id))] || 0;
@@ -13195,6 +13205,7 @@ comments.sort((a, b) => {
 
     return new Date(a.created_at) - new Date(b.created_at);
 });
+
 commentsList.innerHTML =
     comments
         .map(comment => {
@@ -14495,7 +14506,7 @@ try {
         return;
     }
 
-       const premiumEditContext = await getPATRIODXPremiumContext();
+    const premiumEditContext = await getPATRIODXPremiumContext();
     const editMinutes = premiumEditContext.limits.editMinutes;
     const age = Date.now() - new Date(post.created_at).getTime();
 
@@ -14817,9 +14828,27 @@ function getPATRIODXBadge(profile) {
 
     patriodxRememberCountPrivacy(profile);
 
-    // Keep owner status in the database; display only the Blue badge.
+    // Gold founder badge — preserve the existing design.
     if (profile.is_owner) {
-        return patriodxTierBadgeMarkup("blue", profile.id);
+        return `
+            <span
+                class="patriodx-verification-badge owner-badge"
+                title="PATRIODX Founder"
+                aria-label="PATRIODX Founder"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="patriodx-badge-shield"
+                        d="${PATRIODX_OWNER_SEAL_PATH}"
+                    />
+                    <path class="patriodx-badge-symbol"
+                        d="m8.5 11.5 2.2 2.2 4.8-5"
+                    />
+                    <path class="patriodx-badge-star"
+                        d="m12 5.8.8 1.6 1.8.3-1.3 1.3.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.3 1.8-.3Z"
+                    />
+                </svg>
+            </span>
+        `;
     }
 
     const tier = getPATRIODXTier(profile);
@@ -24419,6 +24448,19 @@ async function processPendingSignupProfile() {
 
     if (!savedAvatarData && !savedOnboardingData) return;
 
+    // Brand-new account: start in light mode until the person chooses dark.
+    try {
+        localStorage.setItem("patriodxTheme", "light");
+        document.body.classList.remove("dark-mode");
+        document.documentElement.style.colorScheme = "light";
+        document.documentElement.style.backgroundColor = "#ffffff";
+
+        const themeToggle = document.getElementById("settingsDarkModeToggle");
+        if (themeToggle) themeToggle.checked = false;
+    } catch (themeError) {
+        console.warn("Could not set the starting theme:", themeError);
+    }
+
     try {
         const pendingAvatar = savedAvatarData
             ? JSON.parse(savedAvatarData)
@@ -28259,12 +28301,12 @@ const PATRIODX_PAGES = [
     "patriodxAI",
     "contact",
     "premium",
-    "account",
     "premium-settings",
     "premium-analytics",
     "premium-id-review",
     "premium-jobs",
     "jobs",
+    "account"
 ];
 const PATRIODX_EXTRA_SECTIONS = [
     ".features-section",
@@ -31873,109 +31915,6 @@ async function startVerificationPlan() {
     if (typeof navigatePATRIODX === "function") {
         navigatePATRIODX("premium");
     }
-}
-
-async function startVerificationPlanOld() {
-
-   if (!currentUser) {
-
-    showPATRIODXToast(
-        "Please log in before getting verified.",
-        "warning"
-    );
-
-    return;
-}
-  const choice =
-    await showPATRIODXVerificationPlan();
-
-if (choice === null) {
-    return;
-}
-
-    let plan;
-if (choice.trim() === "1") {
-    plan = "monthly";
-} else if (choice.trim() === "2") {
-    plan = "yearly";
-} else {
-    showPATRIODXToast(
-        "Please enter 1 for Monthly or 2 for Yearly.",
-        "warning"
-    );
-    return;
-}
-    try {
-
-        const {
-            data: {
-                session
-            }
-        } = await supabaseClient.auth.getSession();
-
-       if (!session || !session.access_token) {
-
-    showPATRIODXToast(
-        "Your login session has expired. Please log in again.",
-        "warning"
-    );
-
-    return;
-}
-
-        const response = await fetch(
-            "https://businessos-wine-eight.vercel.app/api/initialize-verification",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization":
-                        `Bearer ${session.access_token}`
-                },
-
-                body: JSON.stringify({
-                    plan: plan
-                })
-            }
-        );
-
-        const result = await response.json();
-
-        console.log(
-            "Verification initialization:",
-            result
-        );
-
-        if (!response.ok || !result.status) {
-            throw new Error(
-                result.error ||
-                "Unable to start verification payment."
-            );
-        }
-
-        if (!result.authorization_url) {
-            throw new Error(
-                "Paystack did not return a checkout URL."
-            );
-        }
-
-        window.location.href =
-            result.authorization_url;
-
-    } catch (error) {
-
-       console.error(
-    "PATRIODX VERIFICATION ERROR:",
-    error
-);
-
-showPATRIODXToast(
-    "Could not start verification. " +
-    error.message,
-    "error"
-);
-}
 }
 
 window.startVerificationPlan =
@@ -42458,7 +42397,6 @@ previewElement.onload = function() {
 })();
 
 
-
 /* =========================================================
    PATRIODX PREMIUM — PAGE, SETTINGS, CHECKOUT HOOK, COUNT PRIVACY
    (Everything below is self-contained. Payment is switched off by
@@ -42721,7 +42659,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                     <div class="px-prem-status-main">
                         ${getPATRIODXBadge(profile)}
                         <div>
-                            <h3>Premium access active</h3>
+                            <h3>PATRIODX Founder</h3>
                             <p class="px-prem-muted">All Premium features are included.</p>
                         </div>
                     </div>

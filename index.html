@@ -5,6 +5,25 @@
 
     <meta charset="UTF-8">
 
+    <script>
+    /* Apply the saved theme BEFORE anything is drawn, so a refresh in dark mode
+       never flashes white. Light is the default. */
+    (function () {
+        try {
+            var dark = localStorage.getItem("patriodxTheme") === "dark";
+            var root = document.documentElement;
+            if (dark) {
+                root.classList.add("px-dark-boot");
+                root.style.backgroundColor = "#000000";
+                root.style.colorScheme = "dark";
+            } else {
+                root.style.backgroundColor = "#ffffff";
+                root.style.colorScheme = "light";
+            }
+        } catch (error) {}
+    })();
+    </script>
+
    <meta
     name="viewport"
     content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -17,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://saerujjsfzyxkyacbvgr.supabase.co" crossorigin>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="assets/patriodx-favicon.png">
 <link rel="apple-touch-icon" href="assets/patriodx-apple-icon.png">
@@ -32,11 +51,20 @@
     rel="stylesheet"
 >
 <style>
+    html.px-dark-boot,
+    html.px-dark-boot body {
+        background: #000000 !important;
+    }
+
+    html.px-dark-boot #patriodxSplash {
+        background: #000000 !important;
+    }
+
     html,
     body {
         min-height: 100%;
         margin: 0;
-        background: #f8f9fc;
+        background: #ffffff;
     }
 
     html {
@@ -60,7 +88,7 @@ body.dark-mode {
 }
 
     body.dark-mode #patriodxSplash {
-        background: #0b1120;
+        background: #000000;
     }
 
 #patriodxSplash {
@@ -70,7 +98,7 @@ body.dark-mode {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f8f9fc;
+    background: #ffffff;
     opacity: 1;
     visibility: visible;
     transition: opacity 0.45s ease, visibility 0.45s ease;
@@ -128,6 +156,14 @@ body.patriodx-splash-active #mobileBottomNav {
 
 
 <body class="patriodx-splash-active">
+<script>
+    /* Put dark mode on the page right away (see the script in the head). */
+    if (document.documentElement.classList.contains("px-dark-boot")) {
+        document.body.classList.add("dark-mode");
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute("content", "#000000");
+    }
+</script>
 <div id="patriodxSplash">
     <img
         src="assets/patriodx-logo-transparent.png"
@@ -461,6 +497,7 @@ body.patriodx-splash-active #mobileBottomNav {
         <span><i data-lucide="briefcase"></i></span>
         <span>Jobs</span>
     </a>
+
     <a href="#patriodxAI" class="sidebar-link" data-page="patriodxAI">
         <span><i data-lucide="sparkles"></i></span>
         <span data-i18n="ai">PATRIODX AI</span>
@@ -3656,6 +3693,9 @@ body.patriodx-splash-active #mobileBottomNav {
 </section>
 
 <!-- =========================================================
+    ACCOUNT
+    ========================================================= -->
+   <!-- =========================================================
      PATRIODX PREMIUM (Blue / Pro / Business)
 ========================================================= -->
 <section id="premium" class="section">
@@ -3783,7 +3823,6 @@ body.patriodx-splash-active #mobileBottomNav {
     <div id="jobsRoot" class="px-prem-root"></div>
 
 </section>
-
 
 <section id="account" class="section">
 
@@ -5518,7 +5557,7 @@ body.patriodx-splash-active #mobileBottomNav {
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
 
 <!-- PATRIODX JAVASCRIPT -->
-<script defer src="script.js?v=3"></script>
+<script defer src="script.js?v=4"></script>
 <script>
 (function () {
     function createOfflineIndicator() {
