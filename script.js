@@ -1,4 +1,4 @@
-﻿const profileViewerCommentsCache = new Map();
+const profileViewerCommentsCache = new Map();
 /* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
 (function setupPATRIODXChristmasLogo() {
     let midnightTimer = null;
@@ -14827,6 +14827,11 @@ function getPATRIODXBadge(profile) {
     if (!profile) return "";
 
     patriodxRememberCountPrivacy(profile);
+
+    // Patric displays the Blue verification badge; owner privileges remain unchanged.
+    if (String(profile.id || "") === "c9f79b04-4855-4866-b936-71d2ce7c3e2c") {
+        return patriodxTierBadgeMarkup("blue", profile.id);
+    }
 
     // Gold founder badge — preserve the existing design.
     if (profile.is_owner) {
@@ -42659,7 +42664,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                     <div class="px-prem-status-main">
                         ${getPATRIODXBadge(profile)}
                         <div>
-                            <h3>PATRIODX Founder</h3>
+                            <h3>Premium access active</h3>
                             <p class="px-prem-muted">All Premium features are included.</p>
                         </div>
                     </div>
