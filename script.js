@@ -1,4 +1,4 @@
-const profileViewerCommentsCache = new Map();
+﻿const profileViewerCommentsCache = new Map();
 /* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
 (function setupPATRIODXChristmasLogo() {
     let midnightTimer = null;
@@ -43988,7 +43988,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
             return;
         }
 
-        box.innerHTML = `<h3>Highlights</h3><p class="px-prem-muted">Loading your posts...</p>`;
+        box.innerHTML = `<h3>Highlights</h3><p class="px-prem-muted">Getting your posts...</p>`;
 
         const { data, error } = await supabaseClient
             .from("posts")
@@ -44235,7 +44235,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
     window.patriodxRenderIdCard = async function (box, tier) {
         if (!box) return;
-
+        box.innerHTML = `<h3>ID verification</h3><p class="px-prem-muted">Getting your details...</p>`;
         const profile = currentProfile || {};
 
         if (profile.id_verified) {
@@ -44606,7 +44606,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
     // Settings page: invite people, accept invites, leave.
     window.patriodxRenderAffiliationCard = async function (box, tier) {
         if (!box || !currentUser) return;
-
+        box.innerHTML = `<h3>Affiliations</h3><p class="px-prem-muted">Getting your details...</p>`;
         const { data: rows } = await supabaseClient
             .from("business_affiliates")
             .select("id, business_id, affiliate_id, status")
