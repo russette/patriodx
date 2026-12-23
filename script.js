@@ -26760,7 +26760,9 @@ if (
 
 // Preserve the actual originating location.
 const publicProfileReturnSection =
-    mobileProfileReturnSection || "profile";
+    (mobileProfileReturnSection === "profile" || currentSection === "profile")
+        ? "social"
+        : (mobileProfileReturnSection || "profile");
 
 window.patriodxPublicProfileReturnSection =
     publicProfileReturnSection;
