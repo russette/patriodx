@@ -1,4 +1,4 @@
-﻿const profileViewerCommentsCache = new Map();
+const profileViewerCommentsCache = new Map();
 /* PATRIODX — UNIVERSAL CHRISTMAS HEADER LOGO */
 (function setupPATRIODXChristmasLogo() {
     let midnightTimer = null;
@@ -25630,26 +25630,18 @@ let viewedProfileUserId = null;
 // ------------------------------------------
 
 async function getProfileFollowCounts(userId) {
+    const { data, error } = await supabaseClient.rpc(
+        "patriodx_get_profile_follow_counts",
+        { p_target_id: userId }
+    );
 
-    const { count: followers } = await supabaseClient
-        .from("profile_follows")
-        .select("*", {
-            count: "exact",
-            head: true
-        })
-        .eq("following_id", userId);
+    if (error) throw error;
 
-    const { count: following } = await supabaseClient
-        .from("profile_follows")
-        .select("*", {
-            count: "exact",
-            head: true
-        })
-        .eq("follower_id", userId);
+    const counts = Array.isArray(data) ? data[0] : data;
 
     return {
-        followers: followers || 0,
-        following: following || 0
+        followers: Number(counts?.followers) || 0,
+        following: Number(counts?.following) || 0
     };
 }
 // ------------------------------------------
@@ -25792,67 +25784,20 @@ async function loadPATRIODXFollowDirectory() {
     `;
 
     try {
-        let userIds = [];
-
-        if (type === "mutual") {
-            const [
-                targetFollowingResult,
-                myFollowingResult
-            ] = await Promise.all([
-                supabaseClient
-                    .from("profile_follows")
-                    .select("following_id")
-                    .eq("follower_id", targetId),
-
-                supabaseClient
-                    .from("profile_follows")
-                    .select("following_id")
-                    .eq("follower_id", currentUser.id)
-            ]);
-
-            if (targetFollowingResult.error) {
-                throw targetFollowingResult.error;
-            }
-
-            if (myFollowingResult.error) {
-                throw myFollowingResult.error;
-            }
-
-            const myFollowing = new Set(
-                (myFollowingResult.data || []).map(
-                    row => String(row.following_id)
-                )
+        const { data: directoryRows, error: directoryError } =
+            await supabaseClient.rpc(
+                "patriodx_get_follow_directory",
+                {
+                    p_target_id: targetId,
+                    p_type: type
+                }
             );
 
-            userIds = (
-                targetFollowingResult.data || []
-            )
-                .map(row => row.following_id)
-                .filter(id => myFollowing.has(String(id)));
+        if (directoryError) throw directoryError;
 
-        } else {
-            const isFollowers = type === "followers";
-
-            const column = isFollowers
-                ? "following_id"
-                : "follower_id";
-
-            const userColumn = isFollowers
-                ? "follower_id"
-                : "following_id";
-
-            const { data, error } = await supabaseClient
-                .from("profile_follows")
-                .select(userColumn)
-                .eq(column, targetId);
-
-            if (error) throw error;
-
-            userIds = (data || [])
-                .map(row => row[userColumn])
-                .filter(Boolean);
-        }
-
+        let userIds = (directoryRows || [])
+            .map(row => row.user_id)
+            .filter(Boolean);
         userIds = [
             ...new Set(userIds.map(id => String(id)))
         ];
@@ -25864,15 +25809,32 @@ async function loadPATRIODXFollowDirectory() {
         ) return;
 
         if (!userIds.length) {
-            const emptyMessage = {
-                mutual: "No mutual connections yet.",
-                followers: "No followers yet.",
-                following: "Not following anyone yet."
-            };
+            let isHidden = false;
+
+            if (
+                (type === "following" || type === "mutual") &&
+                !patriodxFollowDirectoryIsOwnProfile
+            ) {
+                const { data: privacyProfile } = await supabaseClient
+                    .from("profiles")
+                    .select("hide_following")
+                    .eq("id", targetId)
+                    .maybeSingle();
+
+                isHidden = privacyProfile?.hide_following === true;
+            }
+
+            const message = isHidden
+                ? "This user has chosen to keep their Following list private."
+                : ({
+                    mutual: "No mutual connections yet.",
+                    followers: "No followers yet.",
+                    following: "Not following anyone yet."
+                }[type]);
 
             list.innerHTML = `
                 <div class="patriodx-follow-directory-state">
-                    <p>${emptyMessage[type]}</p>
+                    <p>${message}</p>
                 </div>
             `;
 
@@ -42738,7 +42700,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
             const rank = PATRIODX_TIER_ORDER.indexOf(key);
             const currentRank = PATRIODX_TIER_ORDER.indexOf(currentTier);
 
-            let buttonLabel = "Subscribe";
+            let buttonLabel = currentTier === "none" ? "Upgrade" : "Subscribe";
             if (currentTier !== "none" && rank > currentRank) buttonLabel = "Upgrade";
             if (currentTier !== "none" && rank < currentRank) buttonLabel = "Switch plan";
 
@@ -42788,10 +42750,10 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
             <div class="chart-card px-prem-card-block">
                 <h3>Your Premium tools</h3>
                 <div class="px-prem-actions">
-                    <button type="button" class="px-prem-action" data-premium-go="premium-settings">
+                    ${tier !== "none" ? `<button type="button" class="px-prem-action" data-premium-go="premium-settings">
                         <i data-lucide="settings"></i>
                         <span><strong>Premium settings</strong><small>Themes, privacy, posting, highlights, ID verification</small></span>
-                    </button>
+                    </button>` : ""}
                     <button type="button" class="px-prem-action" data-premium-go="premium-analytics"
                         ${limits.analytics ? "" : "data-locked=\"true\""}>
                         <i data-lucide="bar-chart-3"></i>
@@ -42913,6 +42875,18 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
         await refreshPremiumProfile();
         const tier = getPATRIODXTier(currentProfile);
+
+        if (tier === "none") {
+            container.innerHTML = "";
+
+            if (typeof navigatePATRIODX === "function") {
+                navigatePATRIODX("premium");
+            } else {
+                window.location.hash = "#premium";
+            }
+
+            return;
+        }
 
         container.innerHTML = renderSettingsPageHtml(tier);
         wirePremiumNav(container);
@@ -43917,9 +43891,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
         const isMe = currentUser && String(currentUser.id) === String(userId);
 
-        if (profile.hide_following && !isMe && followingButton) {
-            followingButton.style.setProperty("display", "none", "important");
-        }
+
 
         if (!postsBox) return;
 
