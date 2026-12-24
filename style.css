@@ -38026,3 +38026,90 @@ body:not(.dark-mode) .messaging-people-search {
     background: #ffffff !important;
     color: #0f1419 !important;
 }
+/* =========================================================
+   NO HIGHLIGHT BOXES: bottom nav, sidebar, like/comment/share
+========================================================= */
+
+/* Bottom nav and sidebar: no box, the active icon + label turn purple
+   (follows the Premium theme colour automatically) */
+#mobileBottomNav .mobile-nav-link,
+#mobileBottomNav .mobile-nav-link:hover,
+#mobileBottomNav .mobile-nav-link:focus,
+#mobileBottomNav .mobile-nav-link:focus-visible,
+#mobileBottomNav .mobile-nav-link:active,
+#mobileBottomNav .mobile-nav-link.active,
+body.dark-mode #mobileBottomNav .mobile-nav-link.active,
+.sidebar-link,
+.sidebar-link:hover,
+.sidebar-link:focus,
+.sidebar-link:active,
+.sidebar-link.active {
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#mobileBottomNav .mobile-nav-link {
+    color: #6b7280 !important;
+    transition: color 0.18s ease, transform 0.18s ease;
+}
+
+body.dark-mode #mobileBottomNav .mobile-nav-link {
+    color: #9ca3af !important;
+}
+
+#mobileBottomNav .mobile-nav-link:active {
+    transform: scale(0.92);
+}
+
+#mobileBottomNav .mobile-nav-link.active,
+body.dark-mode #mobileBottomNav .mobile-nav-link.active,
+.sidebar-link.active {
+    color: #7c3aed !important;
+}
+
+#mobileBottomNav .mobile-nav-link.active svg,
+.sidebar-link.active svg {
+    stroke: currentColor !important;
+}
+
+/* Like, comment, repost, share, save: no box behind them, ever */
+.social-action-button,
+.social-action-button:hover,
+.social-action-button:focus,
+.social-action-button:focus-visible,
+.social-action-button:active,
+.social-like-button.liked,
+.social-like-button.liked:hover,
+.social-repost-button.is-reposted,
+.social-repost-button.reposted,
+.patriodx-reel-action,
+.patriodx-reel-action:hover,
+.patriodx-reel-action:focus,
+.patriodx-reel-action:focus-visible,
+.patriodx-reel-action:active,
+.patriodx-reel-action.liked,
+.saved-post-actions button,
+.saved-post-actions button:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* A little life instead: the icon pops when pressed */
+.social-action-button svg,
+.patriodx-reel-action svg {
+    transition: transform 0.15s ease;
+}
+
+.social-action-button:active svg,
+.patriodx-reel-action:active svg {
+    transform: scale(0.82);
+}
+
+/* No flash of colour when tapping anything on a phone */
+a, button, [role="button"], input, label {
+    -webkit-tap-highlight-color: transparent;
+}
