@@ -24073,6 +24073,14 @@ async function loadMyProfile() {
 
     await processPendingSignupProfile();
 
+    // Restore saved Premium appearance after profile loading.
+    if (typeof window.patriodxApplyAppearance === "function") {
+        window.patriodxApplyAppearance(
+            currentProfile,
+            getPATRIODXTier(currentProfile)
+        );
+    }
+
     renderMyProfile();
     await loadMyFollowCounts();
     await loadMyProfilePosts();
