@@ -25148,7 +25148,7 @@ const postsWithCounts = posts.map(post => {
     class="social-post-card"
     data-post-view-id="${post.id}"
     data-profile-post-media="${post.image_url || post.video_url ? "true" : "false"}"
->
+ data-profile-user-id="${currentProfile.id}">
                         <div
                             class="social-post-header"
                         >
@@ -27264,7 +27264,7 @@ let liked = false;
     class="social-post-card"
     data-post-view-id="${post.id}"
     data-profile-post-media="${post.image_url || post.video_url ? "true" : "false"}"
->
+ data-profile-user-id="${profile.id}">
                     <div class="social-post-header">
                         <div class="social-post-avatar">
                             ${
@@ -33996,6 +33996,8 @@ if (
 
     window.profileViewerHistoryEntryActive = true;
 }
+// Apply privacy until the post author preference is loaded.
+viewer.classList.add('patriodx-counts-hidden');
 // Display the viewer immediately.
 viewer.style.display = "flex";
 viewer.setAttribute("aria-hidden", "false");
@@ -34079,6 +34081,14 @@ try {
         ) {
             return;
         }
+
+        const viewerIsOwnPost =
+            String(currentUser?.id || "") === String(profile.id || "");
+
+        viewer.classList.toggle(
+            "patriodx-counts-hidden",
+            !viewerIsOwnPost && patriodxProfileHidesCounts(profile)
+        );
 
         const authorHeader = document.createElement("div");
         authorHeader.className = "profile-post-viewer-author-header";
@@ -43199,14 +43209,18 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
     let countScanTimer = null;
 
     function cardAuthorId(card) {
-        const element = card.querySelector(
-            ".social-post-author[data-profile-user-id], " +
-            ".social-post-avatar[data-profile-user-id], " +
-            ".patriodx-reel-creator[data-profile-user-id]"
-        );
-
-        return element ? String(element.dataset.profileUserId || "") : "";
+    if (card?.dataset?.profileUserId) {
+        return String(card.dataset.profileUserId);
     }
+
+    const element = card?.querySelector(
+        ".social-post-author[data-profile-user-id], " +
+        ".social-post-avatar[data-profile-user-id], " +
+        ".patriodx-reel-creator[data-profile-user-id]"
+    );
+
+    return element ? String(element.dataset.profileUserId || "") : "";
+}
 
     function applyCountPrivacy(card, authorId) {
         const isMine =

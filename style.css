@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    BUSINESSOS
    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
    COMPLETE REPLACEMENT CSS
@@ -38131,4 +38131,11 @@ a, button, [role="button"], input, label {
 .px-prem-back svg {
     width: 22px !important;
     height: 22px !important;
+}
+
+/* PATRIODX Premium: hide engagement counts in expanded post viewer. */
+#profilePostViewer.patriodx-counts-hidden .profile-post-viewer-action-count,
+#profilePostViewer.patriodx-counts-hidden .social-repost-count,
+#profilePostViewer.patriodx-counts-hidden .profile-post-viewer-like-count {
+    display: none !important;
 }
