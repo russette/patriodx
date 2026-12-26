@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    BUSINESSOS
    PROFESSIONAL BUSINESS MANAGEMENT SYSTEM
    COMPLETE REPLACEMENT CSS
@@ -38139,3 +38139,112 @@ a, button, [role="button"], input, label {
 #profilePostViewer.patriodx-counts-hidden .profile-post-viewer-like-count {
     display: none !important;
 }
+/* =========================================================
+   FREE vs PREMIUM SIDEBAR, SELLER HUB, SEARCH PLUS
+========================================================= */
+
+/* Free users: the sidebar shows MAIN and GROW only */
+body:not(.px-has-business) #sidebarBusinessSection {
+    display: none !important;
+}
+
+/* Small tags used in several places */
+.px-chip {
+    display: inline-block;
+    margin: 4px 6px 0 0;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(128, 128, 128, 0.18);
+}
+.px-chip.is-ok { background: rgba(0, 186, 124, 0.16); color: #00a06a; }
+.px-chip.is-sponsored { background: rgba(124, 58, 237, 0.16); color: #7c3aed; }
+
+/* Sponsored products on the home Marketplace row */
+.home-marketplace-product.is-sponsored { position: relative; }
+.px-sponsored-pill {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 2;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.65);
+}
+
+/* Seller Hub */
+.px-hub-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.px-hub-head h3 { display: flex; align-items: center; gap: 4px; }
+.px-hub-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.px-hub-product { display: flex; align-items: center; gap: 12px; padding: 12px 0; flex-wrap: wrap; }
+.px-hub-product > img, .px-hub-noimg {
+    width: 58px; height: 58px; border-radius: 12px; object-fit: cover; flex: 0 0 58px;
+    background: rgba(128, 128, 128, 0.15); display: flex; align-items: center; justify-content: center; font-size: 0.65rem;
+}
+.px-hub-info { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.px-hub-info small { color: var(--muted-text, #71767B); }
+.px-hub-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.px-hub-buttons button, .px-hub-buttons select {
+    padding: 7px 13px; border-radius: 999px; cursor: pointer; color: inherit;
+    border: 1px solid rgba(128, 128, 128, 0.4); background: transparent; font: inherit; font-size: 0.85rem;
+}
+.px-hub-buttons button.is-primary { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.px-hub-ad { display: inline-flex; gap: 6px; }
+
+/* Search Plus */
+.px-search-home { padding: 4px 0 8px; }
+.px-sh-section { padding: 10px 14px; }
+.px-sh-section h4 { margin: 0 0 8px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+.px-sh-clear { border: 0; background: transparent; color: #1D9BF0; cursor: pointer; font-size: 0.85rem; }
+.px-sh-trend, .px-sh-row > button {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%;
+    padding: 9px 0; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; font: inherit;
+}
+.px-sh-trend small { color: var(--muted-text, #71767B); font-size: 0.75rem; }
+.px-sh-row { display: flex; align-items: center; }
+.px-sh-row > button { flex-direction: row; align-items: center; gap: 10px; }
+.px-sh-row svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.px-sh-row > button:first-child { flex: 1; }
+.px-sh-new { margin-left: auto; font-style: normal; font-size: 0.72rem; font-weight: 700; color: #fff; background: #1D9BF0; border-radius: 999px; padding: 2px 8px; }
+.px-sh-tips code { padding: 1px 6px; margin: 2px; border-radius: 6px; background: rgba(128, 128, 128, 0.16); font-size: 0.8rem; }
+.px-sh-tips p { margin: 6px 0; line-height: 1.9; }
+
+.px-sr-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid rgba(128, 128, 128, 0.25); position: sticky; top: 0; z-index: 2; background: inherit; }
+.px-sr-tabs button {
+    flex: 1 0 auto; padding: 13px 16px; border: 0; background: transparent; color: inherit; cursor: pointer;
+    font-weight: 700; border-bottom: 3px solid transparent; opacity: 0.65;
+}
+.px-sr-tabs button.is-active { border-bottom-color: #1D9BF0; opacity: 1; }
+
+.px-sr-chips { display: flex; gap: 8px; padding: 10px 14px; overflow-x: auto; }
+.px-sr-chips button {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 6px 13px; border-radius: 999px;
+    border: 1px solid rgba(128, 128, 128, 0.4); background: transparent; color: inherit; cursor: pointer; font-size: 0.85rem;
+}
+.px-sr-chips button.is-on { background: #1D9BF0; border-color: #1D9BF0; color: #fff; }
+.px-sr-chips button.is-locked { opacity: 0.6; }
+.px-sr-chips svg { width: 13px; height: 13px; }
+.px-sr-save { margin-left: auto; }
+
+.px-sr-note { margin: 0 14px 8px; font-size: 0.82rem; color: var(--muted-text, #71767B); }
+.px-sr-advanced { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 14px 12px; align-items: end; }
+.px-sr-advanced label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; }
+.px-sr-advanced input { padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.4); background: transparent; color: inherit; }
+
+.px-sr-post mark, .px-search-home mark, .px-sr-body mark { background: rgba(29, 155, 240, 0.25); color: inherit; border-radius: 3px; padding: 0 1px; }
+.px-sr-thumb { display: block; margin-top: 8px; max-width: 100%; max-height: 220px; border-radius: 14px; object-fit: cover; }
+.px-sr-stats { display: block; margin-top: 6px; font-size: 0.78rem; color: var(--muted-text, #71767B); }
+.px-sr-block { border-bottom: 8px solid rgba(128, 128, 128, 0.12); }
+
+.px-sr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.px-sr-tile { padding: 0; border: 0; background: rgba(128, 128, 128, 0.15); aspect-ratio: 1; cursor: pointer; overflow: hidden; }
+.px-sr-tile img, .px-sr-tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.px-sr-product { display: flex; gap: 12px; }
+.px-sr-product-img { width: 84px; height: 84px; flex: 0 0 84px; border-radius: 14px; overflow: hidden; background: rgba(128, 128, 128, 0.15); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; }
+.px-sr-product-img img { width: 100%; height: 100%; object-fit: cover; }
+.px-sr-price { font-weight: 700; }

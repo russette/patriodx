@@ -440,12 +440,14 @@ body.patriodx-splash-active #mobileBottomNav {
 </div>
 
 
-<div class="sidebar-section">
-
+<div class="sidebar-section" id="sidebarBusinessSection">
     <p class="sidebar-label" data-i18n="business">
         BUSINESS
     </p>
-
+    <a href="#seller-hub" class="sidebar-link" data-page="seller-hub">
+        <span><i data-lucide="store"></i></span>
+        <span>Seller Hub</span>
+    </a>
     <a href="#dashboard" class="sidebar-link" data-page="dashboard">
         <span><i data-lucide="layout-dashboard"></i></span>
         <span data-i18n="dashboard">Dashboard</span>
@@ -475,10 +477,6 @@ body.patriodx-splash-active #mobileBottomNav {
         <span><i data-lucide="file-text"></i></span>
         <span data-i18n="invoices">Invoices</span>
     </a>
-<a href="#marketplace" class="sidebar-link" data-page="marketplace">
-    <span><i data-lucide="store"></i></span>
-    <span>Marketplace</span>
-</a>
 </div>
 
 
@@ -487,7 +485,10 @@ body.patriodx-splash-active #mobileBottomNav {
     <p class="sidebar-label" data-i18n="grow">
         GROW
     </p>
-
+    <a href="#marketplace" class="sidebar-link" data-page="marketplace">
+        <span><i data-lucide="shopping-bag"></i></span>
+        <span>Marketplace</span>
+    </a>
     <a href="#premium" class="sidebar-link sidebar-premium-link" data-page="premium">
         <span><i data-lucide="badge-check"></i></span>
         <span>Premium</span>
@@ -3823,7 +3824,9 @@ body.patriodx-splash-active #mobileBottomNav {
     <div id="jobsRoot" class="px-prem-root"></div>
 
 </section>
-
+<section id="seller-hub" class="section">
+    <div id="sellerHubRoot" class="px-prem-root"></div>
+</section>
 <section id="account" class="section">
 
     <!-- SETTINGS HEADER -->
