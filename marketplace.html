@@ -8,25 +8,50 @@
 
     <meta
         name="description"
-        content="Discover products from businesses on the PATRIODX Marketplace."
+        content="Discover verified products from businesses on the PATRIODX Marketplace."
     >
+
+    <script>
+        /* Same theme as the PATRIODX app, applied before anything is drawn. */
+        (function () {
+            try {
+                if (localStorage.getItem("patriodxTheme") === "dark") {
+                    document.documentElement.classList.add("dark");
+                }
+            } catch (error) {}
+        })();
+    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         :root {
-            --primary: #087f5b;
-            --primary-dark: #066649;
-            --background: #f5f7fa;
+            --primary: #7c3aed;
+            --primary-dark: #6d28d9;
+            --background: #ffffff;
             --surface: #ffffff;
-            --text: #17212f;
+            --soft: #f4f5f7;
+            --text: #0f1419;
             --muted: #667085;
-            --border: #e4e7ec;
+            --border: #e7e9ee;
+            --ok: #00a06a;
+            color-scheme: light;
         }
+
+        html.dark {
+            --background: #000000;
+            --surface: #000000;
+            --soft: #111113;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --border: #232327;
+            --ok: #2dd4a0;
+            color-scheme: dark;
+        }
+
+        html { background: var(--background); }
 
         body {
             margin: 0;
@@ -35,401 +60,225 @@
             color: var(--text);
         }
 
-        button,
-        input,
-        select {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
+        button, input, select { font: inherit; color: inherit; }
+        button { cursor: pointer; }
+        a { color: inherit; }
 
         .topbar {
-            background: #101828;
-            color: white;
-            padding: 17px 5%;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 5%;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 18px;
+            gap: 14px;
             flex-wrap: wrap;
         }
 
-        .brand {
-            font-size: 22px;
-            font-weight: 900;
-            letter-spacing: 1px;
-        }
+        .brand { font-size: 20px; font-weight: 800; text-decoration: none; letter-spacing: 0.3px; }
+        .brand span { color: var(--primary); }
 
-        .brand span {
-            color: #6ee7b7;
-        }
-
-        .topbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .topbar a {
-            color: white;
-            text-decoration: none;
-        }
+        .topbar-actions { display: flex; align-items: center; gap: 14px; }
+        .topbar-actions a { text-decoration: none; font-size: 14px; color: var(--muted); }
 
         .cart-button {
             border: 0;
-            border-radius: 9px;
-            padding: 11px 16px;
-            background: #087f5b;
-            color: white;
-            font-weight: bold;
-        }
-
-        .page {
-            max-width: 1250px;
-            margin: auto;
-            padding: 28px 20px 60px;
-        }
-
-        .hero {
-            padding: 42px 30px;
-            border-radius: 18px;
-            color: white;
-            background: linear-gradient(120deg, #102a43, #087f5b);
-        }
-
-        .hero h1 {
-            font-size: clamp(28px, 4vw, 44px);
-            margin: 0 0 12px;
-        }
-
-        .hero p {
-            color: #e0f2ec;
-            line-height: 1.7;
-            max-width: 650px;
-            margin: 0;
-        }
-
-        .search-area {
-            display: grid;
-            grid-template-columns: minmax(180px, 1fr) 220px 190px;
-            gap: 12px;
-            margin: 25px 0;
-        }
-
-        .search-area input,
-        .search-area select {
-            width: 100%;
-            min-height: 46px;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: white;
-            outline-color: var(--primary);
-        }
-
-        .section-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin: 24px 0 16px;
-        }
-
-        .section-heading h2 {
-            margin: 0;
-        }
-
-        .status {
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        .products-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 18px;
-        }
-
-        .product-card {
-            min-width: 0;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            transition: transform .18s, box-shadow .18s;
-        }
-
-        .product-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 28px #10182812;
-        }
-
-        .product-image {
-            width: 100%;
-            height: 205px;
-            object-fit: cover;
-            background: #edf2f7;
-        }
-
-        .image-placeholder {
-            height: 205px;
-            display: grid;
-            place-items: center;
-            background: #edf7f2;
-            color: var(--primary);
-            font-size: 48px;
-        }
-
-        .product-details {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-            gap: 10px;
-            padding: 15px;
-        }
-
-        .category {
-            color: var(--primary);
-            text-transform: uppercase;
-            letter-spacing: .7px;
-            font-size: 11px;
-            font-weight: 800;
-        }
-
-        .product-name {
-            font-size: 17px;
-            margin: 0;
-            overflow-wrap: anywhere;
-        }
-
-        .product-description {
-            color: var(--muted);
-            font-size: 13px;
-            line-height: 1.6;
-            margin: 0;
-            flex: 1;
-            overflow-wrap: anywhere;
-        }
-
-        .product-price {
-            font-size: 21px;
-            font-weight: 800;
-        }
-
-        .stock-label {
-            color: var(--primary);
-            font-size: 12px;
-        }
-
-        .stock-label.out {
-            color: #b42318;
-        }
-
-        .add-button {
-            width: 100%;
-            border: 0;
-            border-radius: 9px;
-            padding: 12px;
-            color: white;
             background: var(--primary);
-            font-weight: bold;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-weight: 700;
         }
 
-        .add-button:hover {
-            background: var(--primary-dark);
-        }
+        .cart-button:hover { background: var(--primary-dark); }
+        .cart-button:disabled { opacity: 0.6; cursor: not-allowed; }
 
-        .add-button:disabled {
-            background: #d0d5dd;
-            cursor: not-allowed;
-        }
+        .page { width: min(1240px, 100%); margin: 0 auto; padding: 18px 5% 40px; }
 
-        .empty-state {
-            grid-column: 1 / -1;
-            text-align: center;
-            padding: 45px 20px;
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            color: var(--muted);
-        }
+        body.embedded .topbar,
+        body.embedded .hero,
+        body.embedded footer { display: none; }
+        body.embedded .page { padding: 8px 12px 30px; width: 100%; }
 
-        .empty-state h3 {
-            color: var(--text);
-        }
+        .hero { padding: 22px 0 6px; }
+        .hero h1 { margin: 0 0 6px; font-size: 28px; }
+        .hero p { margin: 0; color: var(--muted); }
 
         .notice {
-            padding: 13px 15px;
-            border-radius: 10px;
-            margin: 18px 0;
-            background: #ecfdf3;
-            color: #067647;
-            line-height: 1.5;
+            margin: 12px 0;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: rgba(0, 160, 106, 0.12);
+            color: var(--ok);
+            font-size: 14px;
         }
+        .notice.error { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
 
-        .notice.error {
-            background: #fef3f2;
-            color: #b42318;
-        }
+        .status { color: var(--muted); font-size: 13px; }
 
-        .cart-panel {
-            display: none;
-            margin: 22px 0;
-            padding: 20px;
+        /* ---------- search + filters ---------- */
+        .search-area { display: flex; gap: 10px; margin: 14px 0 10px; }
+
+        .search-area input[type="search"] {
+            flex: 1;
+            min-width: 0;
+            padding: 13px 18px;
+            border-radius: 999px;
             border: 1px solid var(--border);
-            border-radius: 14px;
-            background: white;
+            background: var(--soft);
         }
 
-        .cart-panel.open {
-            display: block;
+        .search-area select, .filter-row input[type="number"] {
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--surface);
         }
 
-        .cart-row {
+        .chips {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--border);
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 0 10px;
+            scrollbar-width: none;
         }
+        .chips::-webkit-scrollbar { display: none; }
 
-        .cart-row button {
+        .chip {
+            flex: 0 0 auto;
+            padding: 8px 16px;
+            border-radius: 999px;
             border: 1px solid var(--border);
-            border-radius: 7px;
-            background: white;
-            padding: 6px 10px;
+            background: transparent;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .chip.is-on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+
+        .filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+        .filter-row input[type="number"] { width: 100px; }
+        .filter-row .sep { color: var(--muted); }
+
+        .toggle {
+            display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px;
+            border: 1px solid var(--border); border-radius: 999px; font-size: 14px; background: transparent;
+        }
+        .toggle.is-on { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+
+        .section-heading { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0; }
+        .section-heading h2 { margin: 0; font-size: 20px; }
+
+        /* ---------- store banner ---------- */
+        .store-banner {
+            display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin: 6px 0 14px;
+            border: 1px solid var(--border); border-radius: 16px; background: var(--soft);
+        }
+        .store-banner img, .store-avatar {
+            width: 54px; height: 54px; border-radius: 12px; object-fit: cover; background: var(--border);
+            display: flex; align-items: center; justify-content: center; font-weight: 700;
+        }
+        .store-banner h3 { margin: 0; display: flex; align-items: center; gap: 4px; }
+        .store-banner .store-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn {
+            padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; font-weight: 600; font-size: 14px;
+        }
+        .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+        /* ---------- product grid ---------- */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px 12px; }
+
+        .product-card { position: relative; display: flex; flex-direction: column; min-width: 0; cursor: pointer; }
+        .product-media { position: relative; border-radius: 16px; overflow: hidden; background: var(--soft); aspect-ratio: 1; }
+        .product-image { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .image-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 38px; background: var(--soft); }
+
+        .save-button {
+            position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0;
+            background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 17px; line-height: 1;
+        }
+        .save-button.is-on { background: #ef4444; }
+
+        .pill {
+            position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 999px;
+            font-size: 11px; font-weight: 700; background: rgba(0, 0, 0, 0.7); color: #fff;
         }
 
-        .cart-total {
-            font-size: 19px;
-            font-weight: 800;
-            margin-top: 16px;
+        .product-details { padding: 9px 2px 0; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+        .category { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+        .product-name {
+            margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3;
+            display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
-#marketplaceCheckoutForm {
-    display: grid;
-    gap: 12px;
-    max-width: 560px;
-    margin-top: 28px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-}
+        .marketplace-seller { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); }
+        .marketplace-seller button { border: 0; background: transparent; padding: 0; color: inherit; font-size: 12px; text-decoration: underline; }
+        .product-price { font-size: 18px; font-weight: 800; }
+        .stock-label { font-size: 12px; color: var(--ok); font-weight: 600; }
+        .stock-label.out { color: #ef4444; }
+        .stock-label.low { color: #d97706; }
 
-#marketplaceCheckoutForm h3 {
-    margin: 0 0 8px;
-}
-
-#marketplaceCheckoutForm label {
-    font-size: 14px;
-    font-weight: 700;
-}
-
-#marketplaceCheckoutForm input {
-    width: 100%;
-    min-height: 44px;
-    padding: 11px 12px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: white;
-    color: var(--text);
-}
-
-#marketplaceCheckoutForm input:focus {
-    outline: 2px solid var(--primary);
-    outline-offset: 1px;
-}
-
-#marketplaceCheckoutForm button:disabled {
-    opacity: 0.65;
-    cursor: wait;
-}
-        footer {
-            padding: 28px 20px;
-            text-align: center;
-            color: var(--muted);
-            font-size: 13px;
+        .add-button {
+            margin-top: 6px; border: 0; padding: 10px; border-radius: 999px; font-weight: 700;
+            background: var(--primary); color: #fff;
         }
+        .add-button:disabled { background: var(--soft); color: var(--muted); cursor: not-allowed; }
 
-        @media (max-width: 1000px) {
-            .products-grid {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
+        .empty-state { grid-column: 1 / -1; text-align: center; padding: 50px 14px; color: var(--muted); }
+        .more-wrap { text-align: center; margin: 22px 0 6px; }
+
+        /* ---------- verified badges ---------- */
+        .vbadge { display: inline-flex; width: 1.25em; height: 1.25em; vertical-align: -0.25em; flex: 0 0 auto; margin-left: 2px; }
+        .vbadge svg { width: 100%; height: 100%; }
+        .vbadge path.shield { stroke: none; }
+        .vbadge path.tick { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+        /* ---------- product page ---------- */
+        .product-page { display: none; }
+        .product-page.open { display: block; }
+        .back-link { border: 0; background: transparent; padding: 8px 0; font-weight: 700; color: var(--primary); }
+
+        .pp-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 26px; margin-top: 6px; }
+        .pp-image { border-radius: 18px; overflow: hidden; background: var(--soft); aspect-ratio: 1; }
+        .pp-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .pp-info h2 { margin: 4px 0 8px; font-size: 24px; line-height: 1.25; }
+        .pp-price { font-size: 30px; font-weight: 800; margin: 8px 0; }
+        .pp-desc { color: var(--muted); line-height: 1.6; white-space: pre-wrap; }
+
+        .buy-box { margin-top: 16px; border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
+        .qty { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; width: max-content; }
+        .qty button { width: 38px; height: 38px; border: 0; background: transparent; font-size: 18px; }
+        .qty span { min-width: 30px; text-align: center; font-weight: 700; }
+
+        .seller-card { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); margin-top: 8px; }
+        .seller-card .store-avatar { width: 44px; height: 44px; border-radius: 50%; }
+        .seller-card img.store-avatar { object-fit: cover; }
+        .trust { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+        /* ---------- cart ---------- */
+        .cart-panel { display: none; border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin: 12px 0 18px; background: var(--surface); }
+        .cart-panel.open { display: block; }
+        .cart-panel h2 { margin: 0 0 10px; }
+        .cart-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .cart-row .qty button { width: 32px; height: 32px; }
+        .cart-row button.remove { border: 0; background: transparent; color: #ef4444; font-weight: 600; }
+        .cart-total { margin: 14px 0; font-size: 18px; font-weight: 800; }
+
+        #marketplaceCheckoutForm { display: grid; gap: 8px; }
+        #marketplaceCheckoutForm label { font-size: 13px; color: var(--muted); }
+        #marketplaceCheckoutForm input {
+            padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface);
         }
+        #marketplaceCheckoutForm button { margin-top: 8px; }
 
-        @media (max-width: 700px) {
-            .products-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 12px;
-            }
+        footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 5% 36px; }
 
-            .search-area {
-                grid-template-columns: 1fr;
-            }
-
-            .hero {
-                padding: 30px 22px;
-            }
-
-            .product-image,
-            .image-placeholder {
-                height: 155px;
-            }
-
-            .product-details {
-                padding: 12px;
-            }
-
-            .product-name {
-                font-size: 15px;
-            }
-
-            .product-price {
-                font-size: 18px;
-            }
+        @media (max-width: 760px) {
+            .pp-grid { grid-template-columns: 1fr; }
+            .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .search-area { flex-wrap: wrap; }
+            .store-banner { flex-wrap: wrap; }
+            .store-banner .store-actions { margin-left: 0; }
         }
-
-        @media (max-width: 380px) {
-            .products-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-        /* =========================================================
-   PATRIODX — EMBEDDED MARKETPLACE MODE
-========================================================= */
-
-body.embedded .topbar,
-body.embedded .footer {
-    display: none;
-}
-
-body.embedded {
-    background: var(--paper);
-}
-
-body.embedded .hero-inner {
-    padding-top: 42px;
-    padding-bottom: 44px;
-}
-
-body.embedded .page {
-    padding-top: 28px;
-    padding-bottom: 40px;
-}
-
-@media (max-width: 720px) {
-    body.embedded .hero-inner {
-        padding: 30px 16px;
-    }
-
-    body.embedded .page {
-        padding: 22px 12px 32px;
-    }
-}
     </style>
 </head>
 
@@ -443,11 +292,7 @@ body.embedded .page {
     <div class="topbar-actions">
         <a href="auth.html">Seller / Account</a>
 
-        <button
-            type="button"
-            class="cart-button"
-            id="cartToggle"
-        >
+        <button type="button" class="cart-button" id="cartToggle">
             Cart (<span id="cartCount">0</span>)
         </button>
     </div>
@@ -456,12 +301,8 @@ body.embedded .page {
 <main class="page">
 
     <section class="hero">
-        <h1>Discover your next favourite.</h1>
-
-        <p>
-            Explore products from businesses on PATRIODX.
-            Search products, browse categories, and build your shopping cart.
-        </p>
+        <h1>Shop verified sellers.</h1>
+        <p>Products from businesses on PATRIODX. Sellers with a check are verified members.</p>
     </section>
 
     <div id="notice" class="notice" hidden></div>
@@ -470,20 +311,33 @@ body.embedded .page {
         <input
             id="productSearch"
             type="search"
-            placeholder="Search products..."
+            placeholder="Search products, brands and categories"
             aria-label="Search products"
         >
 
-        <select id="categoryFilter" aria-label="Filter by category">
-            <option value="">All categories</option>
-        </select>
-
         <select id="sortProducts" aria-label="Sort products">
+            <option value="recommended">Recommended</option>
             <option value="newest">Newest first</option>
             <option value="low">Price: low to high</option>
             <option value="high">Price: high to low</option>
         </select>
+
+        <button type="button" class="cart-button" id="cartToggleEmbedded">
+            Cart (<span id="cartCountEmbedded">0</span>)
+        </button>
     </section>
+
+    <div id="categoryChips" class="chips" aria-label="Categories"></div>
+
+    <div class="filter-row">
+        <input id="minPrice" type="number" min="0" inputmode="decimal" placeholder="Min price" aria-label="Minimum price">
+        <span class="sep">to</span>
+        <input id="maxPrice" type="number" min="0" inputmode="decimal" placeholder="Max price" aria-label="Maximum price">
+
+        <button type="button" class="toggle" id="toggleVerified" aria-pressed="false">Verified sellers only</button>
+        <button type="button" class="toggle" id="toggleStock" aria-pressed="false">In stock</button>
+        <button type="button" class="toggle" id="toggleSaved" aria-pressed="false">Saved</button>
+    </div>
 
     <section id="cartPanel" class="cart-panel">
         <h2>Your shopping cart</h2>
@@ -495,65 +349,53 @@ body.embedded .page {
         </div>
 
         <form id="marketplaceCheckoutForm">
-    <h3>Checkout details</h3>
+            <h3>Checkout details</h3>
 
-    <label for="checkoutName">Full name</label>
-    <input
-        type="text"
-        id="checkoutName"
-        autocomplete="name"
-        required
-    >
+            <label for="checkoutName">Full name</label>
+            <input type="text" id="checkoutName" autocomplete="name" required>
 
-    <label for="checkoutAddress">Shipping address</label>
-    <input
-        type="text"
-        id="checkoutAddress"
-        autocomplete="street-address"
-        required
-    >
+            <label for="checkoutAddress">Shipping address</label>
+            <input type="text" id="checkoutAddress" autocomplete="street-address" required>
 
-    <label for="checkoutCity">City</label>
-    <input
-        type="text"
-        id="checkoutCity"
-        autocomplete="address-level2"
-        required
-    >
+            <label for="checkoutCity">City</label>
+            <input type="text" id="checkoutCity" autocomplete="address-level2" required>
 
-    <label for="checkoutCountry">Country</label>
-    <input
-        type="text"
-        id="checkoutCountry"
-        autocomplete="country-name"
-        required
-    >
+            <label for="checkoutCountry">Country</label>
+            <input type="text" id="checkoutCountry" autocomplete="country-name" required>
 
-    <button type="submit" class="cart-button">
-        Continue to checkout — USD
-    </button>
+            <button type="submit" class="cart-button">
+                Continue to checkout — USD
+            </button>
 
-    <p class="status">
-        Orders are recorded in USD. Payment will be completed
-        through the secure payment provider once connected.
-    </p>
-</form>
+            <p class="status">
+                Orders are recorded in USD. Payment will be completed
+                through the secure payment provider once connected.
+            </p>
+        </form>
 
-<div id="checkoutMessage" class="notice" hidden></div>
+        <div id="checkoutMessage" class="notice" hidden></div>
     </section>
 
-    <section>
+    <!-- LIST VIEW -->
+    <section id="listView">
+        <div id="storeBanner"></div>
+
         <div class="section-heading">
-            <h2>Explore products</h2>
+            <h2 id="listTitle">Explore products</h2>
             <span id="productCount" class="status">Loading products...</span>
         </div>
 
         <div id="productsGrid" class="products-grid">
-            <div class="empty-state">
-                Loading the marketplace...
-            </div>
+            <div class="empty-state">Loading the marketplace...</div>
         </div>
+
+        <div class="more-wrap"><button type="button" class="btn" id="moreButton" hidden>Show more</button></div>
+
+        <p class="status">Sponsored products are paid placements from verified sellers.</p>
     </section>
+
+    <!-- PRODUCT PAGE -->
+    <section id="productPage" class="product-page" aria-live="polite"></section>
 
 </main>
 
@@ -562,10 +404,6 @@ body.embedded .page {
 </footer>
 
 <script>
-    /*
-      Use the existing PATRIODX public Supabase credentials.
-      Never put a Supabase service-role key in browser code.
-    */
 const embeddedMode =
     new URLSearchParams(window.location.search).get("embedded") === "1";
 
@@ -573,548 +411,726 @@ if (embeddedMode) {
     document.body.classList.add("embedded");
 }
 
+/* ---------------------------------------------------------
+   Tell the PATRIODX app how tall this page is (iframe).
+--------------------------------------------------------- */
 function notifyMarketplaceHeight() {
-    if (!embeddedMode || window.parent === window) {
-        return;
-    }
+    if (!embeddedMode || window.parent === window) return;
 
     const height = Math.ceil(
-        Math.max(
-            document.body.scrollHeight,
-            document.documentElement.scrollHeight
-        )
+        Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)
     );
 
     window.parent.postMessage(
-        {
-            type: "patriodx-marketplace-height",
-            height
-        },
+        { type: "patriodx-marketplace-height", height },
         window.location.origin
     );
 }
-    const SUPABASE_URL =
-        "https://saerujjsfzyxkyacbvgr.supabase.co";
 
-    const SUPABASE_PUBLISHABLE_KEY =
-        "sb_publishable_l50YIYtYLXkjWE1iQSTyoA_GkrIKWn7";
+function tellApp(type, payload) {
+    if (!embeddedMode || window.parent === window) return false;
+    window.parent.postMessage(Object.assign({ type }, payload || {}), window.location.origin);
+    return true;
+}
 
-    const marketplaceDB = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_PUBLISHABLE_KEY
-    );
+/* Follow the app's dark / light setting. */
+function applyThemeFromStorage() {
+    let dark = false;
+    try { dark = localStorage.getItem("patriodxTheme") === "dark"; } catch (error) {}
+    document.documentElement.classList.toggle("dark", dark);
+}
 
-    const productsGrid = document.getElementById("productsGrid");
-    const productSearch = document.getElementById("productSearch");
-    const categoryFilter = document.getElementById("categoryFilter");
-    const sortProducts = document.getElementById("sortProducts");
-    const productCount = document.getElementById("productCount");
-    const notice = document.getElementById("notice");
+window.addEventListener("storage", event => {
+    if (event.key === "patriodxTheme") applyThemeFromStorage();
+});
 
-    let marketplaceProducts = [];
-let marketplaceSellerProfiles = {};
-    let cart = [];
+/*
+  Use the existing PATRIODX public Supabase credentials.
+  Never put a Supabase service-role key in browser code.
+*/
+const SUPABASE_URL = "https://saerujjsfzyxkyacbvgr.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_l50YIYtYLXkjWE1iQSTyoA_GkrIKWn7";
 
-    try {
-        const storedCart = JSON.parse(
-            localStorage.getItem("patriodxMarketplaceCart") || "[]"
-        );
+const marketplaceDB = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-        if (Array.isArray(storedCart)) {
-            cart = storedCart;
-        }
-    } catch (error) {
-        cart = [];
-    }
+const $ = id => document.getElementById(id);
 
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        })[character]);
-    }
-function getPATRIODXBadge(profile) {
-    if (!profile) return "";
+const productsGrid = $("productsGrid");
+const productSearch = $("productSearch");
+const sortProducts = $("sortProducts");
+const productCount = $("productCount");
+const notice = $("notice");
 
-    if (profile.is_owner) {
-        return `
-            <span title="PATRIODX Owner"
-                style="color:#f59e0b;font-weight:700;"
-                aria-label="PATRIODX Owner">★</span>
-        `;
-    }
+let marketplaceProducts = [];
+let sellerByBusiness = {};      // business_id -> seller profile (with tier fields)
+let promotedIds = new Set();
+let cart = [];
+let saved = new Set();
+let ppQuantity = 1;
 
-    if (!profile.is_verified) return "";
+const PAGE_SIZE = 24;
+
+const filters = {
+    category: "",
+    min: "",
+    max: "",
+    verified: false,
+    inStock: false,
+    savedOnly: false,
+    seller: null,
+    shown: PAGE_SIZE
+};
+
+try {
+    const storedCart = JSON.parse(localStorage.getItem("patriodxMarketplaceCart") || "[]");
+    if (Array.isArray(storedCart)) cart = storedCart;
+} catch (error) { cart = []; }
+
+try {
+    const storedSaved = JSON.parse(localStorage.getItem("patriodxMarketplaceSaved") || "[]");
+    if (Array.isArray(storedSaved)) saved = new Set(storedSaved.map(String));
+} catch (error) { saved = new Set(); }
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+}
+
+function showNotice(message, isError = false) {
+    notice.textContent = message;
+    notice.classList.toggle("error", isError);
+    notice.hidden = false;
+    clearTimeout(showNotice.timer);
+    showNotice.timer = setTimeout(() => { notice.hidden = true; notifyMarketplaceHeight(); }, 3500);
+    notifyMarketplaceHeight();
+}
+
+function formatPrice(price) {
+    const value = Number(price);
+    if (!Number.isFinite(value)) return "Price unavailable";
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+}
+
+/* ---------------------------------------------------------
+   VERIFIED SELLER CHECKS (same look as the PATRIODX app)
+--------------------------------------------------------- */
+const SEAL_PATH = "M12 0.45 L12.75 0.50 L13.49 0.67 L14.20 0.94 L14.86 1.31 L15.47 1.79 L15.94 2.48 L16.77 2.33 L17.53 2.41 L18.27 2.62 L18.96 2.93 L19.60 3.34 L20.17 3.83 L20.66 4.40 L21.07 5.04 L21.38 5.73 L21.59 6.47 L21.67 7.23 L21.52 8.06 L22.21 8.53 L22.69 9.14 L23.06 9.80 L23.33 10.51 L23.50 11.25 L23.55 12 L23.50 12.75 L23.33 13.49 L23.06 14.20 L22.69 14.86 L22.21 15.47 L21.52 15.94 L21.67 16.77 L21.59 17.53 L21.38 18.27 L21.07 18.96 L20.66 19.60 L20.17 20.17 L19.60 20.66 L18.96 21.07 L18.27 21.38 L17.53 21.59 L16.77 21.67 L15.94 21.52 L15.47 22.21 L14.86 22.69 L14.20 23.06 L13.49 23.33 L12.75 23.50 L12 23.55 L11.25 23.50 L10.51 23.33 L9.80 23.06 L9.14 22.69 L8.53 22.21 L8.06 21.52 L7.23 21.67 L6.47 21.59 L5.73 21.38 L5.04 21.07 L4.40 20.66 L3.83 20.17 L3.34 19.60 L2.93 18.96 L2.62 18.27 L2.41 17.53 L2.33 16.77 L2.48 15.94 L1.79 15.47 L1.31 14.86 L0.94 14.20 L0.67 13.49 L0.50 12.75 L0.45 12 L0.50 11.25 L0.67 10.51 L0.94 9.80 L1.31 9.14 L1.79 8.53 L2.48 8.06 L2.33 7.23 L2.41 6.47 L2.62 5.73 L2.93 5.04 L3.34 4.40 L3.83 3.83 L4.40 3.34 L5.04 2.93 L5.73 2.62 L6.47 2.41 L7.23 2.33 L8.06 2.48 L8.53 1.79 L9.14 1.31 L9.80 0.94 L10.51 0.67 L11.25 0.50Z";
+const BADGE_COLORS = { blue: "#1D9BF0", pro: "#829AAB", business: "#E2B719" };
+const TIER_LABEL = { blue: "Verified seller", pro: "Verified Pro seller", business: "Verified Business" };
+const TIER_RANK = { none: 0, blue: 1, pro: 2, business: 3 };
+
+function sellerTier(profile) {
+    if (!profile) return "none";
+    if (profile.is_owner) return "business";
 
     if (profile.verification_expires_at) {
         const expiry = new Date(profile.verification_expires_at);
-
-        if (
-            !Number.isNaN(expiry.getTime()) &&
-            expiry <= new Date()
-        ) {
-            return "";
-        }
+        if (!Number.isNaN(expiry.getTime()) && expiry <= new Date()) return "none";
     }
+
+    const tier = String(profile.verification_tier || "none").toLowerCase();
+    if (tier === "blue" || tier === "pro" || tier === "business") return tier;
+    if (profile.is_verified) return "blue";
+    return "none";
+}
+
+function badgeHTML(profile) {
+    const tier = sellerTier(profile);
+    if (tier === "none") return "";
+    if (profile.show_badge === false) return "";
+
+    if (profile.identity_changed_at) {
+        const changed = new Date(profile.identity_changed_at).getTime();
+        if (!Number.isNaN(changed) && Date.now() - changed < 7 * 86400000) return "";
+    }
+
+    const color = BADGE_COLORS[tier] || BADGE_COLORS.blue;
+
+    return `<span class="vbadge" title="${escapeHTML(TIER_LABEL[tier])}" aria-label="${escapeHTML(TIER_LABEL[tier])}">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="shield" d="${SEAL_PATH}" fill="${color}"></path>
+            <path class="tick" d="m7.2 12.3 3.3 3.3 6.4-6.6"></path>
+        </svg>
+    </span>`;
+}
+
+function sellerName(seller) {
+    if (!seller) return "Seller";
+    return seller.display_name || (seller.username ? "@" + seller.username : "Seller");
+}
+
+/* ---------------------------------------------------------
+   CART
+--------------------------------------------------------- */
+function saveCart() {
+    localStorage.setItem("patriodxMarketplaceCart", JSON.stringify(cart));
+    renderCart();
+}
+
+function renderCart() {
+    const count = cart.reduce((total, item) => total + item.quantity, 0);
+
+    $("cartCount").textContent = count;
+    $("cartCountEmbedded").textContent = count;
+
+    const cartItems = $("cartItems");
+    const cartTotal = $("cartTotal");
+
+    if (!cart.length) {
+        cartItems.innerHTML = '<p class="status">Your cart is empty.</p>';
+        cartTotal.textContent = formatPrice(0);
+        return;
+    }
+
+    cartItems.innerHTML = cart.map(item => `
+        <div class="cart-row">
+            <div>
+                <strong>${escapeHTML(item.name)}</strong>
+                <div class="status">${formatPrice(item.price)} each</div>
+            </div>
+
+            <div class="qty" role="group" aria-label="Quantity">
+                <button type="button" data-cart-minus="${escapeHTML(item.id)}" aria-label="Fewer">−</button>
+                <span>${item.quantity}</span>
+                <button type="button" data-cart-plus="${escapeHTML(item.id)}" aria-label="More">+</button>
+            </div>
+
+            <button type="button" class="remove" data-remove-cart="${escapeHTML(item.id)}">Remove</button>
+        </div>
+    `).join("");
+
+    cartTotal.textContent = formatPrice(
+        cart.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
+    );
+}
+
+function addToCart(productId, quantity = 1) {
+    const product = marketplaceProducts.find(item => String(item.id) === String(productId));
+    if (!product || product.in_stock === false) return;
+
+    const existing = cart.find(item => String(item.id) === String(productId));
+
+    if (existing) {
+        existing.quantity += quantity;
+    } else {
+        cart.push({ id: product.id, name: product.name, price: Number(product.price), quantity });
+    }
+
+    saveCart();
+    showNotice(`${product.name} added to your cart.`);
+}
+
+function toggleCartPanel(forceOpen) {
+    const panel = $("cartPanel");
+    const open = forceOpen === true ? true : !panel.classList.contains("open");
+    panel.classList.toggle("open", open);
+    if (open) tellApp("patriodx-marketplace-scroll");
+    notifyMarketplaceHeight();
+}
+
+/* ---------------------------------------------------------
+   SAVED PRODUCTS
+--------------------------------------------------------- */
+function toggleSaved(productId) {
+    const id = String(productId);
+
+    if (saved.has(id)) saved.delete(id); else saved.add(id);
+
+    try { localStorage.setItem("patriodxMarketplaceSaved", JSON.stringify([...saved])); } catch (error) {}
+}
+
+/* ---------------------------------------------------------
+   FILTER, RANK, DRAW
+--------------------------------------------------------- */
+function productScore(product) {
+    const tier = sellerTier(sellerByBusiness[product.business_id]);
+    let score = TIER_RANK[tier] * 10;
+    if (product.in_stock !== false) score += 5;
+    if (promotedIds.has(String(product.id))) score += 1000;
+    return score;
+}
+
+function visibleProducts() {
+    const term = productSearch.value.trim().toLowerCase();
+    const min = filters.min === "" ? null : Number(filters.min);
+    const max = filters.max === "" ? null : Number(filters.max);
+
+    let list = marketplaceProducts.filter(product => {
+        const seller = sellerByBusiness[product.business_id];
+        const text = [product.name, product.description, product.category, sellerName(seller)].join(" ").toLowerCase();
+        const price = Number(product.price);
+
+        return text.includes(term)
+            && (!filters.category || product.category === filters.category)
+            && (min === null || price >= min)
+            && (max === null || price <= max)
+            && (!filters.verified || sellerTier(seller) !== "none")
+            && (!filters.inStock || product.in_stock !== false)
+            && (!filters.savedOnly || saved.has(String(product.id)))
+            && (!filters.seller || String(product.business_id) === String(filters.seller));
+    });
+
+    const byNewest = (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0);
+
+    switch (sortProducts.value) {
+        case "low":  list.sort((a, b) => Number(a.price) - Number(b.price)); break;
+        case "high": list.sort((a, b) => Number(b.price) - Number(a.price)); break;
+        case "newest": list.sort(byNewest); break;
+        default:     list.sort((a, b) => productScore(b) - productScore(a) || byNewest(a, b));
+    }
+
+    return list;
+}
+
+function renderCategories() {
+    const categories = [...new Set(marketplaceProducts.map(p => p.category).filter(Boolean))].sort();
+
+    $("categoryChips").innerHTML =
+        `<button type="button" class="chip ${filters.category ? "" : "is-on"}" data-category="">All</button>` +
+        categories.map(category => `
+            <button type="button" class="chip ${filters.category === category ? "is-on" : ""}"
+                data-category="${escapeHTML(category)}">${escapeHTML(category)}</button>`).join("");
+}
+
+function renderStoreBanner() {
+    const box = $("storeBanner");
+
+    if (!filters.seller) { box.innerHTML = ""; return; }
+
+    const seller = sellerByBusiness[filters.seller];
+    const tier = sellerTier(seller);
+
+    box.innerHTML = `
+        <div class="store-banner">
+            ${seller && seller.avatar_url
+                ? `<img src="${escapeHTML(seller.avatar_url)}" alt="">`
+                : `<div class="store-avatar">${escapeHTML(sellerName(seller).charAt(0).toUpperCase())}</div>`}
+            <div>
+                <h3>${escapeHTML(sellerName(seller))} ${badgeHTML(seller)}</h3>
+                <div class="status">${tier === "none" ? "Seller on PATRIODX" : escapeHTML(TIER_LABEL[tier])}</div>
+            </div>
+            <div class="store-actions">
+                <button type="button" class="btn" data-open-profile="${escapeHTML(seller?.id || "")}">View profile</button>
+                <button type="button" class="btn primary" data-message-seller="${escapeHTML(seller?.id || "")}">Message</button>
+                <button type="button" class="btn" data-clear-store="1">All products</button>
+            </div>
+        </div>`;
+}
+
+function productCardHTML(product) {
+    const seller = sellerByBusiness[product.business_id];
+    const tier = sellerTier(seller);
+    const sponsored = promotedIds.has(String(product.id));
+    const outOfStock = product.in_stock === false;
+    const isSaved = saved.has(String(product.id));
+
+    const image = product.image_url
+        ? `<img class="product-image" src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy">`
+        : '<div class="image-placeholder">🛍️</div>';
 
     return `
-        <span title="Verified on PATRIODX"
-            style="display:inline-flex;align-items:center;
-                   justify-content:center;width:16px;height:16px;
-                   border-radius:50%;background:#1877f2;color:#fff;
-                   font-size:11px;font-weight:700;vertical-align:middle;"
-            aria-label="Verified">✓</span>
-    `;
-}
-    function showNotice(message, isError = false) {
-        notice.textContent = message;
-        notice.classList.toggle("error", isError);
-        notice.hidden = false;
-    }
+        <article class="product-card" data-open-product="${escapeHTML(product.id)}">
+            <div class="product-media">
+                ${image}
+                ${sponsored ? '<span class="pill">Sponsored</span>' : ""}
+                <button type="button" class="save-button ${isSaved ? "is-on" : ""}"
+                    data-save-product="${escapeHTML(product.id)}"
+                    aria-label="${isSaved ? "Remove from saved" : "Save product"}">${isSaved ? "♥" : "♡"}</button>
+            </div>
 
-    function formatPrice(price) {
-        const value = Number(price);
+            <div class="product-details">
+                ${product.category ? `<div class="category">${escapeHTML(product.category)}</div>` : ""}
+                <h3 class="product-name">${escapeHTML(product.name || "Unnamed product")}</h3>
 
-        if (!Number.isFinite(value)) {
-            return "Price unavailable";
-        }
+                ${seller ? `
+                    <div class="marketplace-seller">
+                        <button type="button" data-open-store="${escapeHTML(product.business_id)}">${escapeHTML(sellerName(seller))}</button>
+                        ${badgeHTML(seller)}
+                    </div>` : ""}
 
-        return new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD"
-        }).format(value);
-    }
+                <div class="product-price">${formatPrice(product.price)}</div>
 
-    function saveCart() {
-        localStorage.setItem(
-            "patriodxMarketplaceCart",
-            JSON.stringify(cart)
-        );
-
-        renderCart();
-    }
-
-    function renderCart() {
-        const cartCount = document.getElementById("cartCount");
-        const cartItems = document.getElementById("cartItems");
-        const cartTotal = document.getElementById("cartTotal");
-
-        const count = cart.reduce(
-            (total, item) => total + item.quantity,
-            0
-        );
-
-        cartCount.textContent = count;
-
-        if (!cart.length) {
-            cartItems.innerHTML =
-                '<p class="status">Your cart is empty.</p>';
-
-            cartTotal.textContent = formatPrice(0);
-            return;
-        }
-
-        cartItems.innerHTML = cart.map(item => `
-            <div class="cart-row">
-                <div>
-                    <strong>${escapeHTML(item.name)}</strong>
-                    <div class="status">
-                        ${formatPrice(item.price)} × ${item.quantity}
-                    </div>
+                <div class="stock-label ${outOfStock ? "out" : ""}">
+                    ${outOfStock ? "Out of stock" : (tier !== "none" ? "Verified seller · Available" : "Available")}
                 </div>
 
-                <button
-                    type="button"
-                    data-remove-cart="${escapeHTML(item.id)}"
-                >
-                    Remove
+                <button type="button" class="add-button"
+                    data-add-product="${escapeHTML(product.id)}" ${outOfStock ? "disabled" : ""}>
+                    ${outOfStock ? "Unavailable" : "Add to cart"}
                 </button>
             </div>
-        `).join("");
-
-        const total = cart.reduce(
-            (sum, item) =>
-                sum + Number(item.price) * item.quantity,
-            0
-        );
-
-        cartTotal.textContent = formatPrice(total);
-    }
-
-    function renderCategories() {
-        const categories = [
-            ...new Set(
-                marketplaceProducts
-                    .map(product => product.category)
-                    .filter(Boolean)
-            )
-        ].sort();
-
-        categoryFilter.innerHTML =
-            '<option value="">All categories</option>' +
-            categories.map(category => `
-                <option value="${escapeHTML(category)}">
-                    ${escapeHTML(category)}
-                </option>
-            `).join("");
-    }
-
-    function renderProducts() {
-        const searchTerm =
-            productSearch.value.trim().toLowerCase();
-
-        const selectedCategory = categoryFilter.value;
-
-        let filteredProducts = marketplaceProducts.filter(product => {
-            const searchableText = [
-                product.name,
-                product.description,
-                product.category
-            ].join(" ").toLowerCase();
-
-            return searchableText.includes(searchTerm) &&
-                (
-                    !selectedCategory ||
-                    product.category === selectedCategory
-                );
-        });
-
-        if (sortProducts.value === "low") {
-            filteredProducts.sort(
-                (a, b) => Number(a.price) - Number(b.price)
-            );
-        }
-
-        if (sortProducts.value === "high") {
-            filteredProducts.sort(
-                (a, b) => Number(b.price) - Number(a.price)
-            );
-        }
-
-        if (sortProducts.value === "newest") {
-            filteredProducts.sort(
-                (a, b) =>
-                    new Date(b.created_at || 0) -
-                    new Date(a.created_at || 0)
-            );
-        }
-
-        productCount.textContent =
-            `${filteredProducts.length} product(s)`;
-
-        if (!filteredProducts.length) {
-            productsGrid.innerHTML = `
-                <div class="empty-state">
-                    <h3>No products found</h3>
-                    <p>
-                        Try another search or check back when
-                        sellers publish products.
-                    </p>
-                </div>
-            `;
-
-            return;
-        }
-
-        productsGrid.innerHTML = filteredProducts.map(product => {
-            const imageHTML = product.image_url
-                ? `
-                    <img
-                        class="product-image"
-                        src="${escapeHTML(product.image_url)}"
-                        alt="${escapeHTML(product.name)}"
-                        loading="lazy"
-                    >
-                `
-                : '<div class="image-placeholder">🛍️</div>';
-
-            const outOfStock = product.in_stock === false;
-
-            return `
-                <article class="product-card">
-                    ${imageHTML}
-
-                    <div class="product-details">
-                        ${
-                            product.category
-                                ? `<div class="category">
-                                    ${escapeHTML(product.category)}
-                                   </div>`
-                                : ""
-                        }
-
-                       <h3 class="product-name">
-    ${escapeHTML(product.name || "Unnamed product")}
-</h3>
-${
-    marketplaceSellerProfiles[product.business_id]
-        ? `
-            <div class="marketplace-seller">
-                <span>
-                    ${escapeHTML(
-                        marketplaceSellerProfiles[product.business_id].display_name ||
-                        (marketplaceSellerProfiles[product.business_id].username
-                            ? "@" + marketplaceSellerProfiles[product.business_id].username
-                            : "Seller")
-                    )}
-                </span>
-                ${getPATRIODXBadge(
-                    marketplaceSellerProfiles[product.business_id]
-                )}
-            </div>
-        `
-        : ""
+        </article>`;
 }
 
-                        <p class="product-description">
-                            ${escapeHTML(
-                                product.description ||
-                                "Contact the seller for more information."
-                            )}
-                        </p>
+function renderProducts() {
+    renderStoreBanner();
 
-                        <div class="product-price">
-                            ${formatPrice(product.price)}
-                        </div>
+    const list = visibleProducts();
+    const shown = list.slice(0, filters.shown);
 
-                        <div class="stock-label ${outOfStock ? "out" : ""}">
-                            ${outOfStock ? "Out of stock" : "Available"}
-                        </div>
+    productCount.textContent = `${list.length} product(s)`;
+    $("listTitle").textContent = filters.seller ? "Store products" : "Explore products";
+    $("moreButton").hidden = list.length <= shown.length;
 
-                        <button
-                            type="button"
-                            class="add-button"
-                            data-add-product="${escapeHTML(product.id)}"
-                            ${outOfStock ? "disabled" : ""}
-                        >
-                            ${outOfStock ? "Unavailable" : "Add to cart"}
-                        </button>
-                    </div>
-                </article>
-            `;
-        }).join("");
-
-        /*
-          If an image fails, replace it with a simple placeholder.
-        */
-        productsGrid.querySelectorAll(".product-image").forEach(image => {
-            image.addEventListener("error", () => {
-                const placeholder = document.createElement("div");
-
-                placeholder.className = "image-placeholder";
-                placeholder.textContent = "🛍️";
-
-                image.replaceWith(placeholder);
-            }, { once: true });
-        });
+    if (!list.length) {
+        productsGrid.innerHTML = `
+            <div class="empty-state">
+                <h3>No products found</h3>
+                <p>Try another search or clear a filter.</p>
+            </div>`;
+        notifyMarketplaceHeight();
+        return;
     }
 
-    function addToCart(productId) {
-        const product = marketplaceProducts.find(
-            item => String(item.id) === String(productId)
-        );
+    productsGrid.innerHTML = shown.map(productCardHTML).join("");
 
-        if (!product || product.in_stock === false) {
-            return;
-        }
+    productsGrid.querySelectorAll(".product-image").forEach(image => {
+        image.addEventListener("error", () => {
+            const placeholder = document.createElement("div");
+            placeholder.className = "image-placeholder";
+            placeholder.textContent = "🛍️";
+            image.replaceWith(placeholder);
+        }, { once: true });
+    });
 
-        const existingItem = cart.find(
-            item => String(item.id) === String(productId)
-        );
+    notifyMarketplaceHeight();
+}
 
-        if (existingItem) {
-            existingItem.quantity += 1;
+function resetPaging() { filters.shown = PAGE_SIZE; }
+
+/* ---------------------------------------------------------
+   PRODUCT PAGE
+--------------------------------------------------------- */
+function openProduct(productId) {
+    const product = marketplaceProducts.find(item => String(item.id) === String(productId));
+    if (!product) return;
+
+    const seller = sellerByBusiness[product.business_id];
+    const tier = sellerTier(seller);
+    const outOfStock = product.in_stock === false;
+    const sponsored = promotedIds.has(String(product.id));
+    const isSaved = saved.has(String(product.id));
+
+    const page = $("productPage");
+
+    page.innerHTML = `
+        <button type="button" class="back-link" data-back="1">← Back to products</button>
+
+        <div class="pp-grid">
+            <div class="pp-image">
+                ${product.image_url ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}">` : '<div class="image-placeholder">🛍️</div>'}
+            </div>
+
+            <div class="pp-info">
+                ${product.category ? `<div class="category">${escapeHTML(product.category)}</div>` : ""}
+                <h2>${escapeHTML(product.name || "Unnamed product")}</h2>
+                ${sponsored ? '<span class="status">Sponsored</span>' : ""}
+                <div class="pp-price">${formatPrice(product.price)}</div>
+                <div class="stock-label ${outOfStock ? "out" : ""}">${outOfStock ? "Out of stock" : "In stock"}</div>
+
+                <div class="buy-box">
+                    <div class="qty" role="group" aria-label="Quantity">
+                        <button type="button" data-qty="-1" aria-label="Fewer">−</button>
+                        <span id="ppQty">1</span>
+                        <button type="button" data-qty="1" aria-label="More">+</button>
+                    </div>
+                    <button type="button" class="cart-button" data-pp-add="${escapeHTML(product.id)}" ${outOfStock ? "disabled" : ""}>
+                        ${outOfStock ? "Unavailable" : "Add to cart"}
+                    </button>
+                    <button type="button" class="btn" data-save-product="${escapeHTML(product.id)}" id="ppSave">
+                        ${isSaved ? "♥ Saved" : "♡ Save for later"}
+                    </button>
+                </div>
+
+                <div class="seller-card">
+                    ${seller && seller.avatar_url
+                        ? `<img class="store-avatar" src="${escapeHTML(seller.avatar_url)}" alt="">`
+                        : `<div class="store-avatar">${escapeHTML(sellerName(seller).charAt(0).toUpperCase())}</div>`}
+                    <div>
+                        <strong>${escapeHTML(sellerName(seller))}</strong> ${badgeHTML(seller)}
+                        <div class="status">${tier === "none" ? "Seller on PATRIODX" : escapeHTML(TIER_LABEL[tier])}</div>
+                    </div>
+                    <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+                        <button type="button" class="btn" data-open-store="${escapeHTML(product.business_id)}">Visit store</button>
+                        <button type="button" class="btn primary" data-message-seller="${escapeHTML(seller?.id || "")}">Message seller</button>
+                    </div>
+                </div>
+
+                <h3>About this product</h3>
+                <p class="pp-desc">${escapeHTML(product.description || "Contact the seller for more information.")}</p>
+
+                <p class="trust">
+                    ${tier === "none"
+                        ? "This seller is not verified. Check details with the seller before you buy."
+                        : "This seller is a verified PATRIODX member."}
+                    Payment is completed through the secure payment provider once connected.
+                </p>
+            </div>
+        </div>`;
+
+    ppQuantity = 1;
+
+    $("listView").style.display = "none";
+    page.classList.add("open");
+
+    tellApp("patriodx-marketplace-scroll");
+    window.scrollTo({ top: 0 });
+    notifyMarketplaceHeight();
+}
+
+function closeProduct() {
+    $("productPage").classList.remove("open");
+    $("productPage").innerHTML = "";
+    $("listView").style.display = "";
+    renderProducts();
+}
+
+/* ---------------------------------------------------------
+   EVENTS
+--------------------------------------------------------- */
+document.addEventListener("click", event => {
+    const target = event.target;
+
+    const save = target.closest("[data-save-product]");
+    if (save) {
+        event.stopPropagation();
+        toggleSaved(save.dataset.saveProduct);
+
+        const on = saved.has(String(save.dataset.saveProduct));
+
+        if (save.id === "ppSave") {
+            save.textContent = on ? "♥ Saved" : "♡ Save for later";
         } else {
-            cart.push({
-                id: product.id,
-                name: product.name,
-                price: Number(product.price),
-                quantity: 1
+            save.classList.toggle("is-on", on);
+            save.textContent = on ? "♥" : "♡";
+            if (filters.savedOnly) renderProducts();
+        }
+        return;
+    }
+
+    const qtyButton = target.closest("[data-qty]");
+    if (qtyButton) {
+        ppQuantity = Math.max(1, Math.min(20, ppQuantity + Number(qtyButton.dataset.qty)));
+        $("ppQty").textContent = ppQuantity;
+        return;
+    }
+
+    const ppAdd = target.closest("[data-pp-add]");
+    if (ppAdd) { addToCart(ppAdd.dataset.ppAdd, ppQuantity); return; }
+
+    const add = target.closest("[data-add-product]");
+    if (add) { event.stopPropagation(); addToCart(add.dataset.addProduct); return; }
+
+    const store = target.closest("[data-open-store]");
+    if (store) {
+        event.stopPropagation();
+        filters.seller = store.dataset.openStore;
+        resetPaging();
+        if ($("productPage").classList.contains("open")) closeProduct(); else renderProducts();
+        tellApp("patriodx-marketplace-scroll");
+        window.scrollTo({ top: 0 });
+        return;
+    }
+
+    if (target.closest("[data-clear-store]")) {
+        filters.seller = null;
+        resetPaging();
+        renderProducts();
+        return;
+    }
+
+    const profileButton = target.closest("[data-open-profile]");
+    if (profileButton) {
+        if (!tellApp("patriodx-open-profile", { userId: profileButton.dataset.openProfile })) {
+            showNotice("Open PATRIODX to see this profile.");
+        }
+        return;
+    }
+
+    const message = target.closest("[data-message-seller]");
+    if (message) {
+        if (!message.dataset.messageSeller) { showNotice("This seller cannot be messaged right now.", true); return; }
+        if (!tellApp("patriodx-message-seller", { userId: message.dataset.messageSeller })) {
+            showNotice("Open PATRIODX to message this seller.");
+        }
+        return;
+    }
+
+    const chip = target.closest("[data-category]");
+    if (chip) {
+        filters.category = chip.dataset.category;
+        resetPaging();
+        renderCategories();
+        renderProducts();
+        return;
+    }
+
+    if (target.closest("[data-back]")) { closeProduct(); return; }
+
+    const card = target.closest("[data-open-product]");
+    if (card) { openProduct(card.dataset.openProduct); return; }
+
+    const plus = target.closest("[data-cart-plus]");
+    const minus = target.closest("[data-cart-minus]");
+    if (plus || minus) {
+        const id = (plus || minus).dataset.cartPlus || (plus || minus).dataset.cartMinus;
+        const item = cart.find(entry => String(entry.id) === String(id));
+
+        if (item) {
+            item.quantity += plus ? 1 : -1;
+            if (item.quantity <= 0) cart = cart.filter(entry => entry !== item);
+            saveCart();
+        }
+        return;
+    }
+
+    const remove = target.closest("[data-remove-cart]");
+    if (remove) {
+        cart = cart.filter(item => String(item.id) !== String(remove.dataset.removeCart));
+        saveCart();
+    }
+});
+
+$("cartToggle").addEventListener("click", () => toggleCartPanel());
+$("cartToggleEmbedded").addEventListener("click", () => toggleCartPanel());
+
+productSearch.addEventListener("input", () => { resetPaging(); renderProducts(); });
+sortProducts.addEventListener("change", () => { resetPaging(); renderProducts(); });
+$("minPrice").addEventListener("input", event => { filters.min = event.target.value; resetPaging(); renderProducts(); });
+$("maxPrice").addEventListener("input", event => { filters.max = event.target.value; resetPaging(); renderProducts(); });
+
+[["toggleVerified", "verified"], ["toggleStock", "inStock"], ["toggleSaved", "savedOnly"]].forEach(([id, key]) => {
+    $(id).addEventListener("click", () => {
+        filters[key] = !filters[key];
+        $(id).classList.toggle("is-on", filters[key]);
+        $(id).setAttribute("aria-pressed", String(filters[key]));
+        resetPaging();
+        renderProducts();
+    });
+});
+
+$("moreButton").addEventListener("click", () => { filters.shown += PAGE_SIZE; renderProducts(); });
+
+/* ---------------------------------------------------------
+   LOAD DATA
+--------------------------------------------------------- */
+async function loadMarketplaceProducts() {
+    productsGrid.innerHTML = '<div class="empty-state">Loading marketplace products...</div>';
+
+    /*
+      Read only products exposed by the marketplace view.
+      The underlying database permissions still need to be
+      configured correctly in Supabase.
+    */
+    const { data, error } = await marketplaceDB
+        .from("marketplace_products")
+        .select("id,business_id,name,description,category,price,image_url,in_stock,created_at")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("PATRIODX marketplace loading error:", error);
+        productCount.textContent = "Products unavailable";
+        productsGrid.innerHTML = `
+            <div class="empty-state">
+                <h3>We couldn't load products.</h3>
+                <p>The storefront is ready, but we need to check the Supabase view and its access permissions.</p>
+            </div>`;
+        showNotice("Marketplace data could not be loaded. Check the browser console and Supabase permissions.", true);
+        return;
+    }
+
+    marketplaceProducts = data || [];
+    sellerByBusiness = {};
+
+    const businessIds = [...new Set(marketplaceProducts.map(p => p.business_id).filter(Boolean))];
+
+    if (businessIds.length > 0) {
+        const { data: sellers, error: sellersError } = await marketplaceDB
+            .from("marketplace_seller_profiles")
+            .select("business_id, seller_id, username, display_name, avatar_url, is_verified, is_owner, verification_expires_at")
+            .in("business_id", businessIds);
+
+        if (sellersError) {
+            console.error("Error loading marketplace sellers:", sellersError);
+        } else {
+            (sellers || []).forEach(seller => {
+                sellerByBusiness[seller.business_id] = {
+                    id: seller.seller_id,
+                    username: seller.username,
+                    display_name: seller.display_name,
+                    avatar_url: seller.avatar_url,
+                    is_verified: seller.is_verified,
+                    is_owner: seller.is_owner,
+                    verification_expires_at: seller.verification_expires_at
+                };
             });
         }
 
-        saveCart();
+        // Add the plan details (gold Business check, Pro grey check).
+        const sellerIds = Object.values(sellerByBusiness).map(s => s.id).filter(Boolean);
 
-        showNotice(`${product.name} added to your cart.`);
+        if (sellerIds.length) {
+            const { data: tiers } = await marketplaceDB
+                .from("profiles")
+                .select("id, is_owner, is_verified, verification_tier, verification_expires_at, show_badge, identity_changed_at")
+                .in("id", sellerIds);
+
+            const byId = new Map((tiers || []).map(row => [String(row.id), row]));
+
+            Object.keys(sellerByBusiness).forEach(key => {
+                const extra = byId.get(String(sellerByBusiness[key].id));
+                if (extra) sellerByBusiness[key] = Object.assign({}, sellerByBusiness[key], extra);
+            });
+        }
     }
 
-    productsGrid.addEventListener("click", event => {
-        const button = event.target.closest("[data-add-product]");
+    // Sponsored products
+    try {
+        const { data: promos } = await marketplaceDB
+            .from("product_promotions")
+            .select("product_id")
+            .eq("status", "active")
+            .gt("ends_at", new Date().toISOString());
 
-        if (button) {
-            addToCart(button.dataset.addProduct);
-        }
-    });
-
-    document.getElementById("cartItems").addEventListener(
-        "click",
-        event => {
-            const button = event.target.closest("[data-remove-cart]");
-
-            if (!button) {
-                return;
-            }
-
-            cart = cart.filter(
-                item => String(item.id) !==
-                    String(button.dataset.removeCart)
-            );
-
-            saveCart();
-        }
-    );
-
-    document.getElementById("cartToggle").addEventListener(
-        "click",
-        () => {
-            document.getElementById("cartPanel")
-                .classList.toggle("open");
-        }
-    );
-
-    productSearch.addEventListener("input", renderProducts);
-    categoryFilter.addEventListener("change", renderProducts);
-    sortProducts.addEventListener("change", renderProducts);
-
-    async function loadMarketplaceProducts() {
-        productsGrid.innerHTML = `
-            <div class="empty-state">
-                Loading marketplace products...
-            </div>
-        `;
-
-        /*
-          Read only products exposed by the marketplace view.
-          The underlying database permissions still need to be
-          configured correctly in Supabase.
-        */
-        const { data, error } = await marketplaceDB
-            .from("marketplace_products")
-            .select(
-                "id,business_id,name,description,category,price,image_url,in_stock,created_at"
-            )
-            .order("created_at", { ascending: false });
-
-        if (error) {
-            console.error(
-                "PATRIODX marketplace loading error:",
-                error
-            );
-
-            productCount.textContent = "Products unavailable";
-
-            productsGrid.innerHTML = `
-                <div class="empty-state">
-                    <h3>We couldn't load products.</h3>
-                    <p>
-                        The storefront is ready, but we need to check
-                        the Supabase view and its access permissions.
-                    </p>
-                </div>
-            `;
-
-            showNotice(
-                "Marketplace data could not be loaded. Check the browser console and Supabase permissions.",
-                true
-            );
-
-            return;
-        }
-
-       marketplaceProducts = data || [];
-marketplaceSellerProfiles = {};
-
-const businessIds = [
-    ...new Set(
-        marketplaceProducts
-            .map(product => product.business_id)
-            .filter(Boolean)
-    )
-];
-
-if (businessIds.length > 0) {
-    const { data: sellers, error: sellersError } =
-        await marketplaceDB
-            .from("marketplace_seller_profiles")
-            .select(`
-                business_id,
-                seller_id,
-                username,
-                display_name,
-                avatar_url,
-                is_verified,
-                is_owner,
-                verification_expires_at
-            `)
-            .in("business_id", businessIds);
-
-    if (sellersError) {
-        console.error(
-            "Error loading marketplace sellers:",
-            sellersError
-        );
-    } else {
-        (sellers || []).forEach(seller => {
-            marketplaceSellerProfiles[seller.business_id] = {
-                id: seller.seller_id,
-                username: seller.username,
-                display_name: seller.display_name,
-                avatar_url: seller.avatar_url,
-                is_verified: seller.is_verified,
-                is_owner: seller.is_owner,
-                verification_expires_at:
-                    seller.verification_expires_at
-            };
-        });
+        promotedIds = new Set((promos || []).map(row => String(row.product_id)));
+    } catch (error) {
+        promotedIds = new Set();
     }
+
+    renderCategories();
+    renderProducts();
 }
-renderCategories();
-renderProducts();
-    }
-const checkoutForm = document.getElementById(
-    "marketplaceCheckoutForm"
-);
 
-const checkoutMessage = document.getElementById(
-    "checkoutMessage"
-);
+/* ---------------------------------------------------------
+   CHECKOUT  (unchanged: the server reads real prices itself)
+--------------------------------------------------------- */
+const checkoutForm = $("marketplaceCheckoutForm");
+const checkoutMessage = $("checkoutMessage");
 
 if (checkoutForm && checkoutMessage) {
     checkoutForm.addEventListener("submit", async event => {
         event.preventDefault();
 
         if (!cart.length) {
-            checkoutMessage.textContent =
-                "Your shopping cart is empty.";
-
+            checkoutMessage.textContent = "Your shopping cart is empty.";
             checkoutMessage.classList.add("error");
             checkoutMessage.hidden = false;
             return;
         }
 
-        const submitButton = checkoutForm.querySelector(
-            'button[type="submit"]'
-        );
+        const submitButton = checkoutForm.querySelector('button[type="submit"]');
 
         submitButton.disabled = true;
         submitButton.textContent = "Creating your order...";
-
         checkoutMessage.hidden = true;
 
         try {
             // Require a valid signed-in Supabase session.
-            const {
-                data: { session },
-                error: sessionError
-            } = await marketplaceDB.auth.getSession();
+            const { data: { session }, error: sessionError } = await marketplaceDB.auth.getSession();
 
             if (sessionError || !session) {
-                checkoutMessage.textContent =
-                    "Please sign in to your PATRIODX account before checkout.";
-
+                checkoutMessage.textContent = "Please sign in to your PATRIODX account before checkout.";
                 checkoutMessage.classList.add("error");
                 checkoutMessage.hidden = false;
                 return;
@@ -1131,26 +1147,11 @@ if (checkoutForm && checkoutMessage) {
                         "Authorization": `Bearer ${session.access_token}`
                     },
                     body: JSON.stringify({
-                        items: cart.map(item => ({
-                            id: item.id,
-                            quantity: item.quantity
-                        })),
-                        customer_name:
-                            document.getElementById(
-                                "checkoutName"
-                            ).value.trim(),
-                        shipping_address:
-                            document.getElementById(
-                                "checkoutAddress"
-                            ).value.trim(),
-                        shipping_city:
-                            document.getElementById(
-                                "checkoutCity"
-                            ).value.trim(),
-                        shipping_country:
-                            document.getElementById(
-                                "checkoutCountry"
-                            ).value.trim()
+                        items: cart.map(item => ({ id: item.id, quantity: item.quantity })),
+                        customer_name: $("checkoutName").value.trim(),
+                        shipping_address: $("checkoutAddress").value.trim(),
+                        shipping_city: $("checkoutCity").value.trim(),
+                        shipping_country: $("checkoutCountry").value.trim()
                     })
                 }
             );
@@ -1158,42 +1159,32 @@ if (checkoutForm && checkoutMessage) {
             const result = await response.json();
 
             if (!response.ok || !result.success) {
-                throw new Error(
-                    result.error || "Unable to create your order."
-                );
+                throw new Error(result.error || "Unable to create your order.");
             }
 
             checkoutMessage.classList.remove("error");
-
             checkoutMessage.textContent =
                 `Order created successfully! Order ID: ${result.order.id}. ` +
                 `Total: ${formatPrice(result.order.total)}. ` +
                 "Your order is awaiting payment.";
-
             checkoutMessage.hidden = false;
 
             // Keep the cart intact until payment is implemented.
         } catch (error) {
-            console.error(
-                "PATRIODX checkout error:",
-                error
-            );
-
-            checkoutMessage.textContent =
-                error.message ||
-                "Checkout failed. Please try again.";
-
+            console.error("PATRIODX checkout error:", error);
+            checkoutMessage.textContent = error.message || "Checkout failed. Please try again.";
             checkoutMessage.classList.add("error");
             checkoutMessage.hidden = false;
         } finally {
             submitButton.disabled = false;
-            submitButton.textContent =
-                "Continue to checkout — USD";
+            submitButton.textContent = "Continue to checkout — USD";
+            notifyMarketplaceHeight();
         }
     });
 }
-   loadMarketplaceProducts().finally(notifyMarketplaceHeight);
 
+applyThemeFromStorage();
+loadMarketplaceProducts().finally(notifyMarketplaceHeight);
 renderCart();
 
 window.addEventListener("load", notifyMarketplaceHeight);
