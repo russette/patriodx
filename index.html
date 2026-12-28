@@ -36,7 +36,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://saerujjsfzyxkyacbvgr.supabase.co" crossorigin>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="exclusive.css?v=1">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="assets/patriodx-favicon.png">
 <link rel="apple-touch-icon" href="assets/patriodx-apple-icon.png">
@@ -497,6 +498,11 @@ body.patriodx-splash-active #mobileBottomNav {
     <a href="#premium" class="sidebar-link sidebar-premium-link" data-page="premium">
         <span><i data-lucide="badge-check"></i></span>
         <span>Premium</span>
+    </a>
+
+    <a href="#exclusive" class="sidebar-link" data-page="exclusive">
+        <span><i data-lucide="gem"></i></span>
+        <span>Exclusive</span>
     </a>
 
     <a href="#jobs" class="sidebar-link" data-page="jobs">
@@ -1518,6 +1524,11 @@ body.patriodx-splash-active #mobileBottomNav {
         <button type="button" data-own-profile-action="copy">
             <i data-lucide="link"></i>
             <span>Copy Profile Link</span>
+        </button>
+
+        <button type="button" id="ownProfileExclusiveButton">
+            <i data-lucide="gem"></i>
+            <span>Exclusive</span>
         </button>
 
         <button type="button" data-own-profile-action="edit">
@@ -3809,6 +3820,27 @@ body.patriodx-splash-active #mobileBottomNav {
 
 </section>
 
+<section id="exclusive" class="section" style="display:none;">
+
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">
+                <i data-lucide="gem"></i>
+                PATRIODX EXCLUSIVE
+            </p>
+
+            <h2>Creator Studio</h2>
+
+            <p>
+                Create. Share. Monetize. Grow.
+            </p>
+        </div>
+    </div>
+
+    <div id="exclusiveRoot" class="px-ex"></div>
+
+</section>
+
 <section id="jobs" class="section">
 
     <div class="section-heading">
@@ -5568,6 +5600,7 @@ body.patriodx-splash-active #mobileBottomNav {
 
 <!-- PATRIODX JAVASCRIPT -->
 <script defer src="script.js?v=4"></script>
+<script defer src="exclusive.js?v=1"></script>
 <script>
 (function () {
     function createOfflineIndicator() {
