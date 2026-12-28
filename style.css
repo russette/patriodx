@@ -38382,3 +38382,21 @@ body.dark-mode .px-adv-sheet { background: #000000; color: #f3f4f6; border-top: 
     border: 1px solid rgba(128, 128, 128, 0.4); background: transparent;
 }
 .px-adv-go { flex: 1; padding: 13px; border: 0; border-radius: 999px; cursor: pointer; font-weight: 800; font-size: 1rem; color: #fff; background: #7c3aed; }
+/* Advanced search: sit above the bottom nav, keep the Search button reachable */
+.px-adv-overlay {
+    z-index: 2147483647 !important;
+    height: 100dvh;
+}
+
+.px-adv-sheet {
+    max-height: 92dvh;
+}
+
+.px-adv-foot {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    background: inherit;
+}
+
+body:has(.px-adv-overlay) #mobileBottomNav {
+    visibility: hidden;
+}
