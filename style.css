@@ -38400,3 +38400,13 @@ body.dark-mode .px-adv-sheet { background: #000000; color: #f3f4f6; border-top: 
 body:has(.px-adv-overlay) #mobileBottomNav {
     visibility: hidden;
 }
+/* Premium check: a little smaller (was 1.4em) */
+.patriodx-verification-badge.tier-badge,
+.patriodx-verification-badge.owner-badge {
+    width: clamp(17px, 1.15em, 28px) !important;
+    height: clamp(17px, 1.15em, 28px) !important;
+    min-width: clamp(17px, 1.15em, 28px) !important;
+    min-height: clamp(17px, 1.15em, 28px) !important;
+    flex: 0 0 clamp(17px, 1.15em, 28px) !important;
+    vertical-align: -0.22em !important;
+}
