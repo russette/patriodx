@@ -24073,14 +24073,6 @@ async function loadMyProfile() {
 
     await processPendingSignupProfile();
 
-    // Restore saved Premium appearance after profile loading.
-    if (typeof window.patriodxApplyAppearance === "function") {
-        window.patriodxApplyAppearance(
-            currentProfile,
-            getPATRIODXTier(currentProfile)
-        );
-    }
-
     renderMyProfile();
     await loadMyFollowCounts();
     await loadMyProfilePosts();
@@ -25156,7 +25148,7 @@ const postsWithCounts = posts.map(post => {
     class="social-post-card"
     data-post-view-id="${post.id}"
     data-profile-post-media="${post.image_url || post.video_url ? "true" : "false"}"
- data-profile-user-id="${currentProfile.id}">
+>
                         <div
                             class="social-post-header"
                         >
@@ -27272,7 +27264,7 @@ let liked = false;
     class="social-post-card"
     data-post-view-id="${post.id}"
     data-profile-post-media="${post.image_url || post.video_url ? "true" : "false"}"
- data-profile-user-id="${profile.id}">
+>
                     <div class="social-post-header">
                         <div class="social-post-avatar">
                             ${
@@ -28281,7 +28273,7 @@ const PATRIODX_PAGES = [
     "premium-settings",
     "premium-analytics",
     "premium-id-review",
-       "premium-jobs",
+    "premium-jobs",
     "jobs",
     "seller-hub",
     "account"
@@ -34005,8 +33997,6 @@ if (
 
     window.profileViewerHistoryEntryActive = true;
 }
-// Apply privacy until the post author preference is loaded.
-viewer.classList.add('patriodx-counts-hidden');
 // Display the viewer immediately.
 viewer.style.display = "flex";
 viewer.setAttribute("aria-hidden", "false");
@@ -34090,14 +34080,6 @@ try {
         ) {
             return;
         }
-
-        const viewerIsOwnPost =
-            String(currentUser?.id || "") === String(profile.id || "");
-
-        viewer.classList.toggle(
-            "patriodx-counts-hidden",
-            !viewerIsOwnPost && patriodxProfileHidesCounts(profile)
-        );
 
         const authorHeader = document.createElement("div");
         authorHeader.className = "profile-post-viewer-author-header";
@@ -43218,18 +43200,14 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
     let countScanTimer = null;
 
     function cardAuthorId(card) {
-    if (card?.dataset?.profileUserId) {
-        return String(card.dataset.profileUserId);
+        const element = card.querySelector(
+            ".social-post-author[data-profile-user-id], " +
+            ".social-post-avatar[data-profile-user-id], " +
+            ".patriodx-reel-creator[data-profile-user-id]"
+        );
+
+        return element ? String(element.dataset.profileUserId || "") : "";
     }
-
-    const element = card?.querySelector(
-        ".social-post-author[data-profile-user-id], " +
-        ".social-post-avatar[data-profile-user-id], " +
-        ".patriodx-reel-creator[data-profile-user-id]"
-    );
-
-    return element ? String(element.dataset.profileUserId || "") : "";
-}
 
     function applyCountPrivacy(card, authorId) {
         const isMine =
@@ -44771,7 +44749,13 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
             .limit(50);
 
         if (error) {
-            root.innerHTML = `<div class="chart-card px-prem-card-block"><p>Could not load jobs.</p></div>`;
+            console.error("Jobs failed to load:", error);
+            root.innerHTML = `<div class="chart-card px-prem-card-block">
+                <p>Jobs could not be loaded.</p>
+                <p class="px-prem-muted px-prem-small">${/does not exist|schema cache|permission denied/i.test(error.message || "")
+                    ? "The Jobs part of the database has not been installed yet. Run the database update (see the setup guide)."
+                    : safe(error.message || "Please try again later.")}</p>
+            </div>`;
             return;
         }
 
@@ -44956,6 +44940,8 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         startBusinessObserver();
     }
 })();
+
+
 /* =========================================================
    PATRIODX SELLER HUB
    - Business tools are for Premium members (and sellers who
@@ -45041,6 +45027,16 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
     /* ---------------------------------------------------------
        SELLER HUB PAGE
     --------------------------------------------------------- */
+    function friendlyError(error, fallback) {
+        const message = String((error && error.message) || "");
+
+        if (/permission denied|row-level security|does not exist|schema cache/i.test(message)) {
+            return "This feature is not switched on in the database yet. Run the database update, including the permissions step.";
+        }
+
+        return message || fallback;
+    }
+
     function money(value) {
         const n = Number(value);
         return Number.isFinite(n) ? "$" + n.toFixed(2) : "-";
@@ -45207,7 +45203,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                     .eq("business_id", currentBusiness.id);
 
                 if (error) {
-                    showPATRIODXToast(error.message || "Could not update the product.", "error");
+                    showPATRIODXToast(friendlyError(error, "Could not update the product."), "error");
                     button.disabled = false;
                     return;
                 }
@@ -45230,7 +45226,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                 });
 
                 if (error) {
-                    showPATRIODXToast(error.message || "Could not start the ad.", "error");
+                    showPATRIODXToast(friendlyError(error, "Could not start the ad."), "error");
                     button.disabled = false;
                     return;
                 }
@@ -45405,6 +45401,9 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         start();
     }
 })();
+
+
+
 /* =========================================================
    PATRIODX SEARCH PLUS  (X-style search)
    Tabs: Top, Latest, People, Media, Products
@@ -45730,22 +45729,15 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
         return `
             <div class="px-sr-chips">
-                <button type="button" class="${has("filter:following") ? "is-on" : ""}" data-px-chip="filter:following">People you follow</button>
-                <button type="button" class="${has("has:media") ? "is-on" : ""}" data-px-chip="has:media">Has media</button>
-                <button type="button" class="${has("filter:verified") ? "is-on" : ""}${lock}" data-px-chip="filter:verified" data-px-premium="1">${lockIcon}Verified only</button>
-                <button type="button" class="${lock}" data-px-adv="1" data-px-premium="1">${lockIcon}Advanced</button>
+                <button type="button" class="${has("filter:following") ? "is-on" : ""}" data-px-chip="filter:following">People I follow</button>
+                <button type="button" class="${has("has:media") ? "is-on" : ""}" data-px-chip="has:media">Photos &amp; videos</button>
+                <button type="button" class="${has("filter:verified") ? "is-on" : ""}${lock}" data-px-chip="filter:verified" data-px-premium="1">${lockIcon}Verified accounts</button>
+                <button type="button" data-px-open-adv="1"><i data-lucide="sliders-horizontal"></i>Advanced</button>
                 ${isPaid()
-                    ? `<button type="button" class="px-sr-save" data-px-save="1">Save search</button>`
+                    ? `<button type="button" class="px-sr-save" data-px-save="1"><i data-lucide="bookmark-plus"></i>Save search</button>`
                     : `<button type="button" class="px-sr-save is-locked" data-px-premium="1"><i data-lucide="lock"></i>Save search</button>`}
             </div>
-            ${filters.locked.length ? `<p class="px-sr-note">These filters are part of Premium and were ignored: ${safe(filters.locked.join(", "))}. <a href="#premium" data-px-upgrade="1">See plans</a></p>` : ""}
-            <div class="px-sr-advanced" id="pxAdvanced" style="display:none">
-                <label>Minimum likes <input type="number" min="0" id="pxAdvLikes" value="${filters.minLikes || ""}"></label>
-                <label>Minimum reposts <input type="number" min="0" id="pxAdvReposts" value="${filters.minReposts || ""}"></label>
-                <label>From date <input type="date" id="pxAdvSince" value="${safe(filters.since || "")}"></label>
-                <label>To date <input type="date" id="pxAdvUntil" value="${safe(filters.until || "")}"></label>
-                <button type="button" class="px-prem-save" data-px-apply-adv="1">Apply</button>
-            </div>`;
+            ${filters.locked.length ? `<p class="px-sr-note">Some filters need Premium and were skipped. <a href="#premium" data-px-upgrade="1">See Premium</a></p>` : ""}`;
     }
 
     function drawResults() {
@@ -45914,6 +45906,9 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         const home = ensureHome();
         if (!home || !currentUser) return;
 
+        // Make sure we know the plan before deciding what to lock.
+        try { await getPATRIODXPremiumContext(); } catch (error) { /* keep going */ }
+
         home.style.display = "block";
         state = null;
 
@@ -45922,42 +45917,161 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         const saved = await getSaved().catch(() => []);
 
         home.innerHTML = `
+            <button type="button" class="px-sh-adv" data-px-open-adv="1">
+                <i data-lucide="sliders-horizontal"></i>
+                <span><strong>Advanced search</strong><small>Find posts by person, photos, videos, dates and more</small></span>
+                <i data-lucide="chevron-right"></i>
+            </button>
+
             ${trending.length ? `
             <section class="px-sh-section">
                 <h4>Trending now</h4>
+                <div class="px-sh-list">
                 ${trending.map((t, i) => `
                     <button type="button" class="px-sh-trend" data-px-run="${safe(t[0])}">
-                        <small>${i + 1} · Trending</small><strong>${safe(t[0])}</strong><small>${t[1]} post${t[1] === 1 ? "" : "s"}</small>
+                        <span class="px-sh-rank">${i + 1}</span>
+                        <span class="px-sh-trend-text"><strong>${safe(t[0])}</strong><small>${t[1]} post${t[1] === 1 ? "" : "s"} this week</small></span>
                     </button>`).join("")}
+                </div>
             </section>` : ""}
 
             ${recent.length ? `
             <section class="px-sh-section">
-                <h4>Recent <button type="button" class="px-sh-clear" data-px-clear-recent="1">Clear</button></h4>
-                ${recent.map(q => `<button type="button" class="px-sh-row" data-px-run="${safe(q)}"><i data-lucide="clock"></i><span>${safe(q)}</span></button>`).join("")}
+                <h4>Recent <button type="button" class="px-sh-clear" data-px-clear-recent="1">Clear all</button></h4>
+                <div class="px-sh-list">
+                ${recent.map(q => `
+                    <div class="px-sh-row">
+                        <button type="button" data-px-run="${safe(q)}"><i data-lucide="clock"></i><span>${safe(q)}</span></button>
+                        <button type="button" class="px-sh-x" aria-label="Remove" data-px-del-recent="${safe(q)}"><i data-lucide="x"></i></button>
+                    </div>`).join("")}
+                </div>
             </section>` : ""}
 
             <section class="px-sh-section">
                 <h4>Saved searches</h4>
                 ${isPaid()
                     ? (saved.length
-                        ? saved.map(item => `
-                            <div class="px-sh-row px-sh-saved">
+                        ? `<div class="px-sh-list">${saved.map(item => `
+                            <div class="px-sh-row">
                                 <button type="button" data-px-run="${safe(item.query)}" data-px-seen="${safe(item.id)}"><i data-lucide="bookmark"></i><span>${safe(item.query)}</span>
                                     ${item.fresh ? `<em class="px-sh-new">${item.fresh} new</em>` : ""}</button>
-                                <button type="button" aria-label="Delete" data-px-del-saved="${safe(item.id)}"><i data-lucide="x"></i></button>
-                            </div>`).join("")
-                        : `<p class="px-prem-muted">Search for something and tap "Save search". We show how many new posts matched since you last looked.</p>`)
-                    : `<p class="px-prem-muted"><i data-lucide="lock"></i> Save up to 25 searches and see new matches with <a href="#premium" data-px-upgrade="1">Premium</a>.</p>`}
-            </section>
-
-            <section class="px-sh-section px-sh-tips">
-                <h4>Search tips</h4>
-                <p><code>from:username</code> <code>has:media</code> <code>filter:following</code> <code>"exact phrase"</code> <code>-word</code></p>
-                <p class="px-prem-muted">Premium: <code>min_likes:50</code> <code>min_reposts:10</code> <code>since:2026-01-01</code> <code>filter:verified</code></p>
+                                <button type="button" class="px-sh-x" aria-label="Delete saved search" data-px-del-saved="${safe(item.id)}"><i data-lucide="x"></i></button>
+                            </div>`).join("")}</div>`
+                        : `<p class="px-sh-empty">Nothing saved yet. Search for something, then tap <strong>Save search</strong>. We will tell you when new posts match.</p>`)
+                    : `<div class="px-sh-lock">
+                           <i data-lucide="lock"></i>
+                           <div><strong>Premium feature</strong><p>Save up to 25 searches and see how many new posts match each one.</p></div>
+                           <button type="button" class="px-sh-cta" data-px-upgrade="1">See Premium</button>
+                       </div>`}
             </section>`;
 
         if (window.lucide) window.lucide.createIcons();
+    }
+
+    /* ---------- the Advanced search form (no codes to remember) ---------- */
+    function openAdvanced() {
+        const input = $("globalSearchInput");
+        const f = parseQuery(input ? input.value : "");
+        const paid = isPaid();
+        const lockAttr = paid ? "" : "disabled";
+        const lockTag = paid ? "" : `<span class="px-adv-lock"><i data-lucide="lock"></i> Premium</span>`;
+
+        const mediaNow = f.media === "image" ? "photos" : f.media === "video" ? "videos" : f.media === "any" ? "any" : "";
+
+        const overlay = document.createElement("div");
+        overlay.className = "px-adv-overlay";
+        overlay.innerHTML = `
+            <form class="px-adv-sheet" id="pxAdvForm">
+                <div class="px-adv-head">
+                    <h3>Advanced search</h3>
+                    <button type="button" class="px-adv-close" data-adv-close="1" aria-label="Close"><i data-lucide="x"></i></button>
+                </div>
+
+                <div class="px-adv-body">
+                    <h4>Words</h4>
+                    <label>All of these words<input id="advAll" placeholder="e.g. summer shoes" value="${safe(f.terms.join(" "))}"></label>
+                    <label>This exact phrase<input id="advPhrase" placeholder="e.g. new arrivals" value="${safe(f.phrases.join(" "))}"></label>
+                    <label>None of these words<input id="advNone" placeholder="words to leave out" value="${safe(f.exclude.join(" "))}"></label>
+
+                    <h4>People</h4>
+                    <label>From this account<input id="advFrom" placeholder="username, without @" value="${safe(f.from || "")}"></label>
+                    <label class="px-adv-check"><input type="checkbox" id="advFollowing" ${f.following ? "checked" : ""}> Only people I follow</label>
+                    <label class="px-adv-check ${paid ? "" : "is-locked"}"><input type="checkbox" id="advVerified" ${f.verified ? "checked" : ""} ${lockAttr}> Only verified accounts ${lockTag}</label>
+
+                    <h4>Posts</h4>
+                    <label>Must have
+                        <select id="advMedia">
+                            <option value="">Anything</option>
+                            <option value="any" ${mediaNow === "any" ? "selected" : ""}>Photos or videos</option>
+                            <option value="photos" ${mediaNow === "photos" ? "selected" : ""}>Photos</option>
+                            <option value="videos" ${mediaNow === "videos" ? "selected" : ""}>Videos</option>
+                        </select>
+                    </label>
+                    <div class="px-adv-two">
+                        <label>At least this many likes ${lockTag}<input type="number" min="0" id="advLikes" value="${f.minLikes || ""}" ${lockAttr}></label>
+                        <label>At least this many reposts ${lockTag}<input type="number" min="0" id="advReposts" value="${f.minReposts || ""}" ${lockAttr}></label>
+                    </div>
+                    <div class="px-adv-two">
+                        <label>Posted after ${lockTag}<input type="date" id="advSince" value="${safe(f.since || "")}" ${lockAttr}></label>
+                        <label>Posted before ${lockTag}<input type="date" id="advUntil" value="${safe(f.until || "")}" ${lockAttr}></label>
+                    </div>
+                </div>
+
+                <div class="px-adv-foot">
+                    <button type="button" class="px-adv-reset" data-adv-reset="1">Clear</button>
+                    <button type="submit" class="px-adv-go">Search</button>
+                </div>
+            </form>`;
+
+        document.body.appendChild(overlay);
+        if (window.lucide) window.lucide.createIcons();
+
+        const close = () => overlay.remove();
+
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay || event.target.closest("[data-adv-close]")) { close(); return; }
+
+            if (event.target.closest("[data-adv-reset]")) {
+                overlay.querySelectorAll("input[type=text], input:not([type]), input[type=number], input[type=date]").forEach(el => { el.value = ""; });
+                overlay.querySelectorAll("input[type=checkbox]").forEach(el => { el.checked = false; });
+                overlay.querySelector("#advMedia").value = "";
+            }
+        });
+
+        overlay.querySelector("#pxAdvForm").addEventListener("submit", event => {
+            event.preventDefault();
+            const val = id => (overlay.querySelector("#" + id)?.value || "").trim();
+            const parts = [];
+
+            if (val("advAll")) parts.push(val("advAll"));
+            if (val("advPhrase")) parts.push('"' + val("advPhrase").replace(/"/g, "") + '"');
+            val("advNone").split(/\s+/).filter(Boolean).forEach(word => parts.push("-" + word));
+            if (val("advFrom")) parts.push("from:" + val("advFrom").replace(/^@/, "").replace(/\s+/g, ""));
+            if (overlay.querySelector("#advFollowing").checked) parts.push("filter:following");
+
+            const media = val("advMedia");
+            if (media === "photos") parts.push("has:images");
+            else if (media === "videos") parts.push("has:videos");
+            else if (media === "any") parts.push("has:media");
+
+            if (isPaid()) {
+                if (overlay.querySelector("#advVerified").checked) parts.push("filter:verified");
+                if (Number(val("advLikes")) > 0) parts.push("min_likes:" + Number(val("advLikes")));
+                if (Number(val("advReposts")) > 0) parts.push("min_reposts:" + Number(val("advReposts")));
+                if (val("advSince")) parts.push("since:" + val("advSince"));
+                if (val("advUntil")) parts.push("until:" + val("advUntil"));
+            }
+
+            const query = parts.join(" ").trim();
+
+            if (!query) {
+                showPATRIODXToast("Add a word or choose a filter first.", "warning");
+                return;
+            }
+
+            close();
+            runFromUi(query);
+        });
     }
 
     /* ---------- events ---------- */
@@ -46058,21 +46172,20 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                 return;
             }
 
-            if (el.closest("[data-px-adv]")) {
-                if (!isPaid()) { showPATRIODXToast("Advanced search is part of Premium.", "info"); return; }
-                const box = $("pxAdvanced");
-                if (box) box.style.display = box.style.display === "none" ? "grid" : "none";
+            if (el.closest("[data-px-open-adv]")) {
+                event.preventDefault();
+                openAdvanced();
                 return;
             }
 
-            if (el.closest("[data-px-apply-adv]")) {
-                let text = input.value.replace(/\b(min_likes|min_reposts|since|until):\S+/gi, "").replace(/\s+/g, " ").trim();
-                const add = (key, value) => { if (value) text += " " + key + ":" + value; };
-                add("min_likes", $("pxAdvLikes").value);
-                add("min_reposts", $("pxAdvReposts").value);
-                add("since", $("pxAdvSince").value);
-                add("until", $("pxAdvUntil").value);
-                runFromUi(text.trim());
+            const delRecent = el.closest("[data-px-del-recent]");
+            if (delRecent) {
+                try {
+                    const key = recentKey();
+                    const list = JSON.parse(localStorage.getItem(key) || "[]").filter(q => q !== delRecent.dataset.pxDelRecent);
+                    localStorage.setItem(key, JSON.stringify(list));
+                } catch (error) { /* ignore */ }
+                showHome();
                 return;
             }
 
@@ -46123,455 +46236,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         start();
     }
 })();
-/* =========================================================
-   PATRIODX SELLER HUB
-   - Business tools are for Premium members (and sellers who
-     already pay for a PATRIODX Business plan)
-   - Advertise verified products, Sponsored placement
-========================================================= */
-(function setupPATRIODXSellerHub() {
 
-    const $ = id => document.getElementById(id);
-
-    const BUSINESS_PAGES = [
-        "dashboard", "analytics", "products", "customers",
-        "sales", "invoices", "seller-hub"
-    ];
-
-    // Sponsored slots at the same time, by Premium plan.
-    const PROMO_SLOTS = { none: 1, blue: 1, pro: 3, business: 10 };
-    const PROMO_DAYS = [7, 14, 30];
-
-    let accessKnown = false;
-    let paidBusinessPlan = false;
-
-    function tier() {
-        return window.patriodxViewerTier || "none";
-    }
-
-    function hasBusinessAccess() {
-        if (tier() !== "none") return true;
-        if (currentProfile && currentProfile.is_owner) return true;
-        return paidBusinessPlan;
-    }
-
-    function applyAccess() {
-        document.body.classList.toggle("px-has-business", hasBusinessAccess());
-    }
-
-    async function loadAccess() {
-        if (!currentUser || !supabaseClient) return;
-
-        try {
-            const context = await getPATRIODXPremiumContext();
-            window.patriodxViewerTier = context.tier;
-
-            const { data } = await supabaseClient
-                .from("businesses")
-                .select("plan")
-                .eq("owner_id", currentUser.id)
-                .maybeSingle();
-
-            const plan = String(data?.plan || "free").toLowerCase();
-            paidBusinessPlan = plan === "pro" || plan === "business";
-        } catch (error) {
-            console.warn("Business access check failed:", error);
-        }
-
-        accessKnown = true;
-        applyAccess();
-
-        // Someone without access who is looking at a business page: send them to Premium.
-        const hash = String(window.location.hash || "").replace("#", "");
-
-        if (BUSINESS_PAGES.includes(hash) && !hasBusinessAccess()) {
-            navigatePATRIODX("premium");
-        }
-    }
-
-    // Block the business pages for people without access.
-    if (typeof navigatePATRIODX === "function") {
-        const baseNavigate = navigatePATRIODX;
-
-        navigatePATRIODX = function (page) {
-            const args = Array.prototype.slice.call(arguments);
-
-            if (accessKnown && BUSINESS_PAGES.includes(page) && !hasBusinessAccess()) {
-                showPATRIODXToast("Business tools are part of PATRIODX Premium.", "info");
-                args[0] = "premium";
-            }
-
-            return baseNavigate.apply(this, args);
-        };
-    }
-
-    /* ---------------------------------------------------------
-       SELLER HUB PAGE
-    --------------------------------------------------------- */
-    function money(value) {
-        const n = Number(value);
-        return Number.isFinite(n) ? "$" + n.toFixed(2) : "-";
-    }
-
-    function activePromo(promos, productId) {
-        const now = Date.now();
-        return (promos || []).find(p =>
-            String(p.product_id) === String(productId) &&
-            p.status === "active" &&
-            new Date(p.ends_at).getTime() > now
-        );
-    }
-
-    async function renderSellerHub() {
-        const root = $("sellerHubRoot");
-        if (!root) return;
-
-        if (!currentUser) {
-            root.innerHTML = `<div class="chart-card px-prem-card-block"><p>Please log in to open Seller Hub.</p></div>`;
-            return;
-        }
-
-        root.innerHTML = `<div class="chart-card px-prem-card-block"><p class="px-prem-muted">Getting your store...</p></div>`;
-
-        await loadAccess();
-
-        if (!hasBusinessAccess()) {
-            root.innerHTML = `
-                <div class="chart-card px-prem-card-block">
-                    <h3>Seller Hub is part of Premium</h3>
-                    <p class="px-prem-muted">Advertise verified products on the Marketplace, get Sponsored placement and manage your store.</p>
-                    <button type="button" class="px-prem-save" data-px-go="premium">See plans</button>
-                </div>`;
-            root.querySelector("[data-px-go]").addEventListener("click", () => navigatePATRIODX("premium"));
-            return;
-        }
-
-        if (!currentBusiness) {
-            root.innerHTML = `
-                <div class="chart-card px-prem-card-block">
-                    <h3>Set up your business first</h3>
-                    <p class="px-prem-muted">Open the Dashboard to create your business profile, then come back here to advertise your products.</p>
-                    <button type="button" class="px-prem-save" data-px-go="dashboard">Open Dashboard</button>
-                </div>`;
-            root.querySelector("[data-px-go]").addEventListener("click", () => navigatePATRIODX("dashboard"));
-            return;
-        }
-
-        const context = await getPATRIODXPremiumContext();
-        const slots = PROMO_SLOTS[context.tier] || 1;
-
-        const [productsResult, promosResult] = await Promise.all([
-            supabaseClient
-                .from("products")
-                .select("id, name, price, stock, image_url, is_published, category, created_at")
-                .eq("business_id", currentBusiness.id)
-                .order("created_at", { ascending: false })
-                .limit(200),
-            supabaseClient
-                .from("product_promotions")
-                .select("id, product_id, ends_at, status")
-                .eq("business_id", currentBusiness.id)
-                .order("created_at", { ascending: false })
-                .limit(200)
-        ]);
-
-        const products = productsResult.data || [];
-        const promos = promosResult.error ? [] : (promosResult.data || []);
-
-        const published = products.filter(p => p.is_published);
-        const lowStock = products.filter(p => Number(p.stock) > 0 && Number(p.stock) <= 5).length;
-        const soldOut = products.filter(p => Number(p.stock) <= 0).length;
-        const activeCount = promos.filter(p => activePromo(promos, p.product_id) && p.status === "active" && new Date(p.ends_at) > new Date()).length;
-
-        const badge = typeof getPATRIODXBadge === "function" ? getPATRIODXBadge(currentProfile) : "";
-
-        const card = (label, value) =>
-            `<div class="px-stat"><strong>${safe(String(value))}</strong><span>${safe(label)}</span></div>`;
-
-        root.innerHTML = `
-            <div class="chart-card px-prem-card-block px-hub-head">
-                <div>
-                    <h3>${safe(currentBusiness.name || "Your store")} ${badge}</h3>
-                    <p class="px-prem-muted">Verified seller. Your published products show your check and can be advertised.</p>
-                </div>
-                <button type="button" class="px-prem-save" data-px-go="products">Add a product</button>
-            </div>
-
-            <div class="px-stats">
-                ${card("Products", products.length)}
-                ${card("On the Marketplace", published.length)}
-                ${card("Low stock", lowStock)}
-                ${card("Sold out", soldOut)}
-                ${card("Sponsored now", activeCount + " / " + slots)}
-            </div>
-
-            <div class="px-hub-actions">
-                ${[
-                    ["package", "Products", "products"],
-                    ["shopping-cart", "Sales", "sales"],
-                    ["users", "Customers", "customers"],
-                    ["file-text", "Invoices", "invoices"],
-                    ["bar-chart-3", "Analytics", "analytics"],
-                    ["store", "Marketplace", "marketplace"]
-                ].map(a => `
-                    <button type="button" class="px-prem-action" data-px-go="${a[2]}">
-                        <i data-lucide="${a[0]}"></i>
-                        <span><strong>${a[1]}</strong></span>
-                    </button>`).join("")}
-            </div>
-
-            <div class="chart-card px-prem-card-block">
-                <h3>Advertise your products</h3>
-                <p class="px-prem-muted">Publish a product to show it to buyers with your verified check. Sponsored products appear first. Your plan allows ${slots} Sponsored product${slots === 1 ? "" : "s"} at a time.</p>
-                <div class="px-highlight-list">
-                    ${products.length ? products.map(product => {
-                        const promo = activePromo(promos, product.id);
-                        const stock = Number(product.stock) || 0;
-
-                        return `
-                        <div class="px-hub-product">
-                            ${product.image_url ? `<img src="${safe(product.image_url)}" alt="" loading="lazy">` : `<div class="px-hub-noimg">No image</div>`}
-                            <div class="px-hub-info">
-                                <strong>${safe(product.name || "Product")}</strong>
-                                <small>${money(product.price)} · ${stock > 0 ? stock + " in stock" : "Sold out"}</small>
-                                <small>
-                                    ${product.is_published ? `<span class="px-chip is-ok">Verified listing</span>` : `<span class="px-chip">Not published</span>`}
-                                    ${promo ? `<span class="px-chip is-sponsored">Sponsored until ${safe(new Date(promo.ends_at).toLocaleDateString())}</span>` : ""}
-                                </small>
-                            </div>
-                            <div class="px-hub-buttons">
-                                <button type="button" data-hub-publish="${safe(product.id)}" data-on="${product.is_published ? "1" : "0"}">
-                                    ${product.is_published ? "Unpublish" : "Publish"}
-                                </button>
-                                ${product.is_published ? (promo
-                                    ? `<button type="button" data-hub-stop="${safe(promo.id)}">Stop ad</button>`
-                                    : `<span class="px-hub-ad">
-                                           <select data-hub-days="${safe(product.id)}">${PROMO_DAYS.map(d => `<option value="${d}">${d} days</option>`).join("")}</select>
-                                           <button type="button" class="is-primary" data-hub-advertise="${safe(product.id)}">Advertise</button>
-                                       </span>`) : ""}
-                            </div>
-                        </div>`;
-                    }).join("") : `<p class="px-prem-muted">No products yet. Add your first product to start advertising.</p>`}
-                </div>
-            </div>
-
-            <p class="px-prem-muted px-prem-small">Next up: buyer orders, checkout, delivery tracking and payouts.</p>
-        `;
-
-        root.querySelectorAll("[data-px-go]").forEach(button => {
-            button.addEventListener("click", () => navigatePATRIODX(button.dataset.pxGo));
-        });
-
-        root.querySelectorAll("[data-hub-publish]").forEach(button => {
-            button.addEventListener("click", async () => {
-                const turnOn = button.dataset.on !== "1";
-                button.disabled = true;
-
-                const { error } = await supabaseClient
-                    .from("products")
-                    .update({ is_published: turnOn })
-                    .eq("id", button.dataset.hubPublish)
-                    .eq("business_id", currentBusiness.id);
-
-                if (error) {
-                    showPATRIODXToast(error.message || "Could not update the product.", "error");
-                    button.disabled = false;
-                    return;
-                }
-
-                showPATRIODXToast(turnOn ? "Published to the Marketplace." : "Removed from the Marketplace.", "success");
-                renderSellerHub();
-            });
-        });
-
-        root.querySelectorAll("[data-hub-advertise]").forEach(button => {
-            button.addEventListener("click", async () => {
-                const productId = button.dataset.hubAdvertise;
-                const days = Number(root.querySelector(`[data-hub-days="${productId}"]`)?.value || 7);
-                button.disabled = true;
-
-                const { error } = await supabaseClient.from("product_promotions").insert({
-                    business_id: currentBusiness.id,
-                    product_id: productId,
-                    ends_at: new Date(Date.now() + days * 86400000).toISOString()
-                });
-
-                if (error) {
-                    showPATRIODXToast(error.message || "Could not start the ad.", "error");
-                    button.disabled = false;
-                    return;
-                }
-
-                showPATRIODXToast("Your product is now Sponsored.", "success");
-                renderSellerHub();
-            });
-        });
-
-        root.querySelectorAll("[data-hub-stop]").forEach(button => {
-            button.addEventListener("click", async () => {
-                button.disabled = true;
-
-                await supabaseClient
-                    .from("product_promotions")
-                    .update({ status: "stopped" })
-                    .eq("id", button.dataset.hubStop)
-                    .eq("business_id", currentBusiness.id);
-
-                renderSellerHub();
-            });
-        });
-
-        if (window.lucide) window.lucide.createIcons();
-    }
-
-    window.patriodxPremiumRoutes = window.patriodxPremiumRoutes || {};
-    window.patriodxPremiumRoutes["seller-hub"] = renderSellerHub;
-
-    /* ---------------------------------------------------------
-       SPONSORED + VERIFIED PRODUCTS ON THE HOME MARKETPLACE ROW
-    --------------------------------------------------------- */
-    async function fetchActivePromotedIds() {
-        const { data, error } = await supabaseClient
-            .from("product_promotions")
-            .select("product_id")
-            .eq("status", "active")
-            .gt("ends_at", new Date().toISOString())
-            .limit(60);
-
-        if (error || !data) return [];
-        return Array.from(new Set(data.map(row => String(row.product_id))));
-    }
-
-    // Adds the tier fields (gold Business check etc.) to seller objects.
-    async function mergeSellerTiers(items) {
-        const ids = Array.from(new Set(items.map(p => p.seller && p.seller.id).filter(Boolean)));
-        if (!ids.length) return items;
-
-        const { data } = await supabaseClient
-            .from("profiles")
-            .select("id, is_owner, is_verified, verification_tier, verification_expires_at, show_badge, identity_changed_at")
-            .in("id", ids);
-
-        const byId = new Map((data || []).map(row => [String(row.id), row]));
-
-        items.forEach(product => {
-            const extra = product.seller && byId.get(String(product.seller.id));
-            if (extra) product.seller = Object.assign({}, product.seller, extra);
-        });
-
-        return items;
-    }
-
-    window.patriodxMergeSellerTiers = mergeSellerTiers;
-    window.patriodxFetchPromotedIds = fetchActivePromotedIds;
-
-    if (typeof loadHomeMarketplaceProducts === "function") {
-        const baseLoad = loadHomeMarketplaceProducts;
-
-        loadHomeMarketplaceProducts = async function () {
-            let items = await baseLoad.apply(this, arguments);
-
-            try {
-                items = Array.isArray(items) ? items : [];
-
-                const promotedIds = await fetchActivePromotedIds();
-
-                if (promotedIds.length) {
-                    const { data: promoted } = await supabaseClient
-                        .from("marketplace_products")
-                        .select("id,business_id,name,description,category,price,image_url,in_stock,created_at")
-                        .in("id", promotedIds.slice(0, 12));
-
-                    const have = new Set(items.map(p => String(p.id)));
-                    const businessIds = Array.from(new Set((promoted || []).map(p => p.business_id).filter(Boolean)));
-                    const sellerMap = {};
-
-                    if (businessIds.length) {
-                        const { data: sellers } = await supabaseClient
-                            .from("marketplace_seller_profiles")
-                            .select("business_id, seller_id, username, display_name, avatar_url, is_verified, is_owner, verification_expires_at")
-                            .in("business_id", businessIds);
-
-                        (sellers || []).forEach(seller => {
-                            sellerMap[seller.business_id] = {
-                                id: seller.seller_id,
-                                username: seller.username,
-                                display_name: seller.display_name,
-                                avatar_url: seller.avatar_url,
-                                is_verified: seller.is_verified,
-                                is_owner: seller.is_owner,
-                                verification_expires_at: seller.verification_expires_at
-                            };
-                        });
-                    }
-
-                    const sponsored = (promoted || [])
-                        .filter(p => p.in_stock !== false)
-                        .map(p => ({ ...p, seller: sellerMap[p.business_id] || null, sponsored: true }))
-                        .sort(() => Math.random() - 0.5);
-
-                    const rest = items.filter(p => !sponsored.some(s => String(s.id) === String(p.id)));
-                    items = sponsored.concat(rest).slice(0, 12);
-
-                    void have;
-                }
-
-                await mergeSellerTiers(items);
-            } catch (error) {
-                console.warn("Sponsored products could not be added:", error);
-            }
-
-            return items;
-        };
-    }
-
-    if (typeof renderHomeMarketplaceProducts === "function") {
-        const baseRender = renderHomeMarketplaceProducts;
-
-        renderHomeMarketplaceProducts = function (products) {
-            const html = baseRender.apply(this, arguments);
-            if (!html || !products) return html;
-
-            let index = -1;
-
-            return html.replace(/<article class="home-marketplace-product">/g, () => {
-                index += 1;
-                const product = products[index];
-
-                return product && product.sponsored
-                    ? '<article class="home-marketplace-product is-sponsored"><span class="px-sponsored-pill">Sponsored</span>'
-                    : '<article class="home-marketplace-product">';
-            });
-        };
-    }
-
-    /* ---------------------------------------------------------
-       START-UP
-    --------------------------------------------------------- */
-    function start() {
-        let tries = 0;
-
-        const timer = setInterval(() => {
-            tries += 1;
-
-            if (currentUser) {
-                clearInterval(timer);
-                loadAccess();
-            } else if (tries > 60) {
-                clearInterval(timer);
-            }
-        }, 500);
-    }
-
-    // Re-check when the business loads or the plan changes.
-    window.patriodxRefreshBusinessAccess = loadAccess;
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", start, { once: true });
-    } else {
-        start();
-    }
-})();
 /* =========================================================
    MARKETPLACE <-> APP BRIDGE
    Lets the Marketplace page open a seller's profile, start a
