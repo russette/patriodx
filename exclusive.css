@@ -24,3 +24,35 @@
 .px-ex-note { border: 1px solid #7c3aed; border-radius: 18px; padding: 16px; margin-bottom: 16px; }
 .px-ex-note h3 { margin: 0 0 6px; }
 .px-ex-note ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; }
+
+/* creator identity */
+.px-creator { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; min-width: 0; }
+.px-creator button { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.px-creator .px-creator-avatar { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; }
+.px-creator-avatar img, .px-creator-avatar span { width: 44px; height: 44px; object-fit: cover; display: grid; place-items: center; background: #BF00FF; color: #fff; font-weight: 800; }
+.px-creator-name { display: flex; align-items: center; gap: 4px; font-weight: 800; line-height: 1.6; }
+.px-creator .px-creator-handle { opacity: .65; font-size: .88rem; }
+
+/* report and price dialogs */
+.px-dialog { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0,0,0,.65); display: flex; align-items: flex-end; justify-content: center; }
+.px-dialog form { width: min(480px, 100%); max-height: 90dvh; overflow-y: auto; box-sizing: border-box; background: #fff; color: #0f1419; border-radius: 24px 24px 0 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 14px; }
+body.dark-mode .px-dialog form { background: #111113; color: #f3f4f6; }
+@media (min-width: 700px) { .px-dialog { align-items: center; } .px-dialog form { border-radius: 24px; } }
+.px-dialog header { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 0; background: none; border: 0; position: static; min-height: 0; box-shadow: none; }
+.px-dialog h3 { margin: 0; font-size: 1.2rem; }
+.px-dialog [data-close] { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(128,128,128,.18); color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.px-dialog fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.px-dialog legend { padding: 0; margin-bottom: 8px; opacity: .7; }
+.px-dialog fieldset label { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid rgba(128,128,128,.3); border-radius: 14px; cursor: pointer; margin: 0; }
+.px-dialog fieldset label:has(input:checked) { border-color: #BF00FF; background: rgba(191,0,255,.1); }
+.px-dialog input[type="radio"] { accent-color: #BF00FF; width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
+.px-dialog-field { display: grid; gap: 6px; font-weight: 600; }
+.px-dialog-field input, .px-dialog-field textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font: inherit; }
+.px-dialog-field input:focus, .px-dialog-field textarea:focus { outline: 2px solid #BF00FF; border-color: transparent; }
+.px-dialog-submit { border: 0; border-radius: 999px; padding: 14px; background: #BF00FF; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.px-dialog-submit:disabled { opacity: .45; cursor: not-allowed; }
+
+/* keep the app's global button and header styles from overriding these */
+.px-dialog header, body.dark-mode .px-dialog header { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.px-dialog .px-dialog-submit, body.dark-mode .px-dialog .px-dialog-submit { background: #BF00FF !important; color: #fff !important; }
+.px-creator button:not(.px-creator-avatar) { min-height: 0 !important; height: auto !important; line-height: 1.35 !important; background: transparent !important; color: inherit !important; box-shadow: none !important; }

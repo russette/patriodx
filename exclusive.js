@@ -30,6 +30,9 @@
     let tab = "overview";
     let renderId = 0;
     let account = null;
+    let verified = false;
+    let ready = false;          // true only when the current section has finished loading
+    const scrolls = {};         // last scroll position of each section
 
     const root = () => document.getElementById("exclusiveRoot");
     const esc = value => String(value ?? "").replace(/[&<>"']/g, c =>
@@ -56,6 +59,128 @@
         return message;
     }
 
+    /* ---------- creator identity, used everywhere Exclusive content shows ---------- */
+    function creatorHTML(profile) {
+        if (!profile) return '<p class="px-creator"><strong>PATRIODX creator</strong></p>';
+        const name = profile.display_name || profile.username || "PATRIODX creator";
+        const id = esc(profile.id);
+        const avatar = profile.avatar_url
+            ? `<img src="${esc(profile.avatar_url)}" alt="">`
+            : `<span>${esc(name.charAt(0).toUpperCase())}</span>`;
+        return `<div class="px-creator">
+            <button type="button" class="px-creator-avatar" data-px-profile="${id}" aria-label="Open ${esc(name)}'s profile">${avatar}</button>
+            <div>
+                <div class="px-creator-name"><button type="button" data-px-profile="${id}">${esc(name)}</button> ${getPATRIODXBadge(profile)}</div>
+                ${profile.username ? `<button type="button" class="px-creator-handle" data-px-profile="${id}">@${esc(profile.username)}</button>` : ""}
+            </div></div>`;
+    }
+    window.patriodxCreatorHTML = creatorHTML;
+
+    document.addEventListener("click", async event => {
+        const link = event.target.closest("[data-px-profile]");
+        if (!link || !currentUser) return;
+        const userId = link.dataset.pxProfile;
+        if (userId === currentUser.id) return navigatePATRIODX("profile");
+        // Back from the profile returns to this page and position.
+        mobileProfileReturnSection = window.location.hash.replace("#", "") || "social";
+        mobileProfileReturnScrollY = window.scrollY;
+        window.patriodxChatProfileReturnConversationId = null;
+        window.patriodxAuthorProfileReturnPostData = null;
+        try {
+            await loadPublicProfile(userId);
+        } catch (error) {
+            console.error("Could not open creator profile:", error);
+            toast("Could not open this profile.", "error");
+        }
+    });
+
+    /* ---------- PATRIODX dialog (phone Back closes it) ---------- */
+    function dialog(title, inner, submitLabel, onSubmit) {
+        const wrap = document.createElement("div");
+        wrap.className = "px-dialog";
+        wrap.innerHTML = `<form role="dialog" aria-modal="true" aria-label="${esc(title)}" novalidate>
+            <header><h3>${esc(title)}</h3><button type="button" data-close aria-label="Close">×</button></header>
+            ${inner}
+            <button type="submit" class="px-dialog-submit">${esc(submitLabel)}</button></form>`;
+        document.body.appendChild(wrap);
+        const at = window.scrollY;
+        history.pushState({ ...(history.state || {}), pxDialog: true }, "");
+
+        let open = true;
+        const onBack = event => {
+            event.stopImmediatePropagation();   // only the dialog closes; the page stays as it is
+            window.removeEventListener("popstate", onBack, true);
+            open = false;
+            wrap.remove();
+            // the browser may move the page when stepping back; put it where it was
+            requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: at, behavior: "instant" })));
+        };
+        window.addEventListener("popstate", onBack, true);
+        const close = () => { if (open) { open = false; history.back(); } };
+
+        wrap.addEventListener("click", event => {
+            if (event.target === wrap || event.target.closest("[data-close]")) close();
+        });
+        const form = wrap.querySelector("form");
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            const button = form.querySelector(".px-dialog-submit");
+            button.disabled = true;
+            if (await onSubmit(form)) close();
+            else button.disabled = false;
+        });
+        return form;
+    }
+
+    const REPORT_REASONS = ["Nudity or sexual content", "Harassment or bullying", "Violence or dangerous content",
+        "Scam or fraud", "Copyright violation", "Hate or abusive content", "Spam or misleading information", "Other"];
+
+    function openReport(postId) {
+        const form = dialog("Report Content", `
+            <fieldset><legend>Why are you reporting this?</legend>
+                ${REPORT_REASONS.map(reason =>
+                    `<label><input type="radio" name="reason" value="${reason}"> <span>${reason}</span></label>`).join("")}
+            </fieldset>
+            <label class="px-dialog-field">Explanation (optional)<textarea name="details" maxlength="400" rows="3"></textarea></label>`,
+            "Submit Report", async () => {
+                const reason = form.elements.reason.value;
+                const details = form.elements.details.value.trim();
+                const { error } = await supabaseClient.from("exclusive_reports").insert({
+                    post_id: postId, reporter_id: currentUser.id,
+                    reason: (details ? `${reason}: ${details}` : reason).slice(0, 500)
+                });
+                if (error?.code === "23505") { toast("You have already reported this post."); return true; }
+                if (error) { toast(friendly(error), "error"); return false; }
+                toast("Your report has been submitted.", "success");
+                return true;
+            });
+        const submit = form.querySelector(".px-dialog-submit");
+        submit.disabled = true;
+        form.addEventListener("change", () => { submit.disabled = !form.elements.reason.value; });
+    }
+
+    function openPriceChange(post) {
+        const form = dialog("Change price", `
+            <label class="px-dialog-field">New price in USD
+                <input name="price" inputmode="decimal" value="${(post.price_minor / 100).toFixed(2)}"></label>`,
+            "Save price", async () => {
+                const price = toMinor(form.elements.price.value);
+                if (price === null || price < 99 || price > 9999) { toast("Enter a price from $0.99 to $99.99.", "warning"); return false; }
+                const { error } = await supabaseClient.from("exclusive_posts").update({ price_minor: price }).eq("id", post.id);
+                if (error) { toast(friendly(error), "error"); return false; }
+                toast("Price updated.", "success");
+                setTimeout(render, 100);
+                return true;
+            });
+    }
+
+    const verifyCard = () => card(`
+        <h3>Verify your ID to start selling</h3>
+        <p class="px-ex-muted">PATRIODX checks your ID before you can sell in Exclusive or Marketplace.</p>
+        <button type="button" class="px-ex-btn" data-ex-verify>Verify my ID</button>`);
+    const wireVerify = body => body.querySelector("[data-ex-verify]")
+        ?.addEventListener("click", () => navigatePATRIODX("premium-settings"));
+
     /* ---------- note shown to free users on the Premium page ---------- */
     function premiumNote(show) {
         document.getElementById("pxExPremiumNote")?.remove();
@@ -81,6 +206,7 @@
         const box = root();
         if (!box || !onPage("exclusive")) return;
         const id = ++renderId;
+        ready = false;
 
         if (!currentUser) {
             box.innerHTML = card("<p>Loading Exclusive...</p>");
@@ -116,6 +242,11 @@
 
         if (id !== renderId) return;
         if (error) { box.innerHTML = card(`<p>${esc(friendly(error))}</p>`); return; }
+
+        const me = await supabaseClient.from("profiles")
+            .select("id_verified, is_owner").eq("id", currentUser.id).maybeSingle();
+        if (id !== renderId) return;
+        verified = Boolean(me.data?.id_verified || me.data?.is_owner);
 
         account = data;
         if (!account) { renderActivation(box); return; }
@@ -155,17 +286,36 @@
 
         box.querySelectorAll("[data-ex-tab]").forEach(button => {
             button.addEventListener("click", () => {
+                const from = window.scrollY;
                 tab = button.dataset.exTab;
+                ready = false;
+                // A section not opened yet starts where the tabs are, not at the top of the page.
+                if (scrolls[tab] === undefined) {
+                    const tabsTop = box.getBoundingClientRect().top + window.scrollY - 80;
+                    scrolls[tab] = Math.max(0, Math.min(from, tabsTop));
+                }
                 renderStudio(box, ++renderId);
             });
         });
+        box.querySelector(".px-ex-tabs .is-on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 
         const body = box.querySelector("#pxExBody");
+        await fillSection(body, id);
+        if (id !== renderId) return;
+        const y = scrolls[tab] || 0;
+        requestAnimationFrame(() => {
+            window.scrollTo({ top: y, behavior: "instant" });
+            requestAnimationFrame(() => { ready = true; });
+        });
+    }
+
+    async function fillSection(body, id) {
         const soon = (title, text) => card(`<h3>${title}</h3><p class="px-ex-muted">${text}</p>`);
         const stats = list => `<div class="px-ex-grid">${list.map(([label, value]) =>
             card(`<div class="px-ex-stat">${label}<strong>${value}</strong></div>`)).join("")}</div>`;
 
         if (tab === "posts" || tab === "videos") return renderPosts(body, id);
+        if (tab === "plans") return renderPlans(body, id);
         if (tab === "discover") return renderDiscover(body, id);
 
         if (tab === "overview") {
@@ -187,7 +337,7 @@
             body.innerHTML = card(`
                 <h3>Payout accounts</h3>
                 <p class="px-ex-muted">No payout provider is connected yet.</p>
-                <p>ID verification: <strong>${currentProfile?.id_verified ? "Verified" : "Not verified"}</strong></p>
+                <p>ID verification: <strong>${verified ? "Verified" : "Not verified"}</strong></p>
                 <button type="button" class="px-ex-btn is-plain" id="pxExId">Open Premium settings</button>`);
             body.querySelector("#pxExId").addEventListener("click", () => navigatePATRIODX("premium-settings"));
         } else if (tab === "settings") {
@@ -200,7 +350,6 @@
             const text = {
                 subscribers: ["Subscribers", "Creator subscriptions are not open yet."],
                 transactions: ["Transactions", "No transactions yet."],
-                plans: ["Subscription plans", "Recurring plans arrive with creator subscriptions."],
                 analytics: ["Analytics", "Sales and content performance appear once buying is open."]
             }[tab];
             body.innerHTML = soon(text[0], text[1]);
@@ -255,7 +404,11 @@
         const signed = await signedUrls(data || []);
         if (id !== renderId) return;
 
-        const form = account.status !== "active" ? card("<p>Your creator account is suspended.</p>") : card(`
+        const mine = await supabaseClient.from("profiles").select(PROFILE_COLUMNS).eq("id", currentUser.id).maybeSingle();
+        if (id !== renderId) return;
+
+        const form = account.status !== "active" ? card("<p>Your creator account is suspended.</p>")
+            : !verified ? verifyCard() : card(`
             <h3>New exclusive ${videosOnly ? "video" : "post"}</h3>
             <form class="px-ex-form" id="pxExPublish">
                 <label>File
@@ -275,13 +428,18 @@
         body.innerHTML = form + ((data || []).length
             ? `<div class="px-ex-posts">${data.map(post => `
                 <article class="px-ex-card px-ex-post">
+                    ${creatorHTML(mine.data)}
                     ${mediaHTML(post, signed.get(post.media_path))}
                     ${details(post)}
                     ${post.status === "removed" ? "<p><strong>Removed by PATRIODX</strong></p>" : ""}
-                    <button type="button" class="px-ex-btn is-plain" data-ex-delete="${esc(post.id)}">Delete</button>
+                    <div class="px-ex-actions">
+                        ${post.price_minor ? `<button type="button" class="px-ex-btn is-plain" data-ex-price-edit="${esc(post.id)}">Change price</button>` : ""}
+                        <button type="button" class="px-ex-btn is-plain" data-ex-delete="${esc(post.id)}">Delete</button>
+                    </div>
                 </article>`).join("")}</div>`
             : card(`<p class="px-ex-muted">No exclusive ${videosOnly ? "videos" : "posts"} yet.</p>`));
 
+        wireVerify(body);
         const publishForm = body.querySelector("#pxExPublish");
         if (publishForm) {
             const mode = publishForm.elements.mode;
@@ -289,6 +447,11 @@
             mode.addEventListener("change", () => { price.hidden = !mode.value.startsWith("purchase"); price.style.display = price.hidden ? "none" : ""; });
             publishForm.addEventListener("submit", publish);
         }
+
+        body.querySelectorAll("[data-ex-price-edit]").forEach(button => {
+            button.addEventListener("click", () =>
+                openPriceChange(data.find(p => p.id === button.dataset.exPriceEdit)));
+        });
 
         body.querySelectorAll("[data-ex-delete]").forEach(button => {
             button.addEventListener("click", async () => {
@@ -449,6 +612,64 @@
         }
     }
 
+    /* ---------- subscription prices, set by the creator ---------- */
+    async function renderPlans(body, id) {
+        if (!verified) { body.innerHTML = verifyCard(); wireVerify(body); return; }
+        const [plan, settings] = await Promise.all([
+            supabaseClient.from("creator_plans").select("*").eq("creator_id", currentUser.id).maybeSingle(),
+            supabaseClient.from("exclusive_settings").select("commission_bps").eq("id", 1).maybeSingle()
+        ]);
+        if (id !== renderId) return;
+        const failed = plan.error || settings.error;
+        if (failed) {
+            body.innerHTML = card(`<p>${esc(/does not exist|schema cache/i.test(failed.message)
+                ? "Run exclusive-2.sql in Supabase to switch on subscription prices." : friendly(failed))}</p>`);
+            return;
+        }
+
+        const bps = settings.data?.commission_bps ?? 1000;
+        const value = minor => minor ? (minor / 100).toFixed(2) : "";
+
+        body.innerHTML = card(`
+            <h3>Your subscription prices</h3>
+            <p class="px-ex-muted">You decide the price. The yearly price must be less than 12 monthly payments.</p>
+            <form class="px-ex-form" id="pxExPlan">
+                <label>Monthly (USD) <input name="monthly" inputmode="decimal" value="${value(plan.data?.monthly_minor)}" placeholder="5.00" required></label>
+                <label>Yearly (USD) <input name="yearly" inputmode="decimal" value="${value(plan.data?.yearly_minor)}" placeholder="55.00" required></label>
+                <label>Extra benefits <textarea name="benefits" maxlength="500" rows="3">${esc(plan.data?.benefits || "")}</textarea></label>
+                <p class="px-ex-muted" id="pxExShare"></p>
+                <button class="px-ex-btn" type="submit">Save prices</button>
+            </form>`);
+
+        const form = body.querySelector("#pxExPlan");
+        const share = () => {
+            const line = (name, minor) => minor
+                ? `${name}: you receive ${money(minor - Math.round(minor * bps / 10000))}` : "";
+            form.querySelector("#pxExShare").textContent =
+                [line("Monthly", toMinor(form.elements.monthly.value)), line("Yearly", toMinor(form.elements.yearly.value))]
+                    .filter(Boolean).join(" · ") +
+                ` (after ${bps / 100}% PATRIODX commission, before payment fees and taxes)`;
+        };
+        form.addEventListener("input", share);
+        share();
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            const monthly = toMinor(form.elements.monthly.value);
+            const yearly = toMinor(form.elements.yearly.value);
+            if (monthly === null || monthly < 99 || monthly > 9999) return toast("Monthly price: $0.99 to $99.99.", "warning");
+            if (yearly === null || yearly < 99 || yearly > 99999) return toast("Yearly price: $0.99 to $999.99.", "warning");
+            if (yearly >= monthly * 12) return toast("Yearly must be cheaper than 12 months.", "warning");
+
+            const result = await supabaseClient.from("creator_plans").upsert({
+                creator_id: currentUser.id, monthly_minor: monthly, yearly_minor: yearly,
+                benefits: form.elements.benefits.value.trim(), updated_at: new Date().toISOString()
+            });
+            if (result.error) return toast(friendly(result.error), "error");
+            toast("Subscription prices saved.", "success");
+        });
+    }
+
     /* ---------- discover (what customers see) ---------- */
     async function renderDiscover(body, id) {
         const { data, error } = await supabaseClient.from("exclusive_posts").select("*")
@@ -458,27 +679,32 @@
         if (error) { body.innerHTML = card(`<p>${esc(friendly(error))}</p>`); return; }
         if (!data?.length) { body.innerHTML = card('<p class="px-ex-muted">No creators have published yet.</p>'); return; }
 
-        const [profiles, signed] = await Promise.all([
+        const [plans, profiles, signed] = await Promise.all([
+            supabaseClient.from("creator_plans").select("creator_id, monthly_minor, yearly_minor")
+                .in("creator_id", [...new Set(data.map(p => p.creator_id))]),
             supabaseClient.from("profiles").select(PROFILE_COLUMNS).in("id", [...new Set(data.map(p => p.creator_id))]),
             signedUrls(data.filter(p => p.access_mode === "public"))
         ]);
         if (id !== renderId) return;
 
         const byId = new Map((profiles.data || []).map(p => [p.id, p]));
+        const planBy = new Map((plans.data || []).map(p => [p.creator_id, p]));
 
         body.innerHTML = `<div class="px-ex-posts">${data.map(post => {
             const creator = byId.get(post.creator_id);
             const open = post.access_mode === "public";
-            const label = post.access_mode === "subscribers" ? "Subscribe to unlock"
-                : `Unlock for ${money(post.price_minor || 0)}`;
+            const plan = post.access_mode.includes("subscribers") ? planBy.get(post.creator_id) : null;
+            const buttons = [];
+            if (post.price_minor) buttons.push(`Unlock for ${money(post.price_minor)}`);
+            if (plan) buttons.push(`${money(plan.monthly_minor)} / month`, `${money(plan.yearly_minor)} / year`);
+            else if (post.access_mode === "subscribers") buttons.push("Subscribers only");
             return `
                 <article class="px-ex-card px-ex-post">
-                    <p><strong>${esc(creator?.display_name || creator?.username || "PATRIODX creator")}</strong>
-                        ${creator ? getPATRIODXBadge(creator) : ""}</p>
+                    ${creatorHTML(creator)}
                     ${mediaHTML(post, signed.get(post.media_path))}
                     ${details(post)}
                     <div class="px-ex-actions">
-                        ${open ? "" : `<button type="button" class="px-ex-btn" data-ex-unlock>${label}</button>`}
+                        ${open ? "" : buttons.map(text => `<button type="button" class="px-ex-btn" data-ex-unlock>${text}</button>`).join("")}
                         <button type="button" class="px-ex-btn is-plain" data-ex-report="${esc(post.id)}">Report</button>
                     </div>
                 </article>`;
@@ -488,17 +714,16 @@
             button.addEventListener("click", () => toast("Buying is not open yet. You have not been charged.")));
 
         body.querySelectorAll("[data-ex-report]").forEach(button =>
-            button.addEventListener("click", async () => {
-                const reason = window.prompt("Why are you reporting this post?");
-                if (!reason?.trim()) return;
-                const { error: failed } = await supabaseClient.from("exclusive_reports").insert({
-                    post_id: button.dataset.exReport, reporter_id: currentUser.id, reason: reason.trim().slice(0, 500)
-                });
-                if (failed && failed.code !== "23505") return toast(friendly(failed), "error");
-                toast("Report received.", "success");
-            }));
+            button.addEventListener("click", () => openReport(button.dataset.exReport)));
         icons();
     }
+
+    window.addEventListener("scroll", () => {
+        if (ready && onPage("exclusive") && !document.querySelector(".px-dialog")) scrolls[tab] = window.scrollY;
+    }, { passive: true });
+
+    // Lets the Social "+" button open a chosen Studio tab.
+    window.patriodxOpenExclusive = which => { tab = which || "overview"; navigatePATRIODX("exclusive"); };
 
     /* ---------- plug into the existing app ---------- */
     PATRIODX_PAGES.push("exclusive");
