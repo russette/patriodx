@@ -57,7 +57,7 @@
                     <p>${esc(post.description)}</p>
                     <p><span class="px-hub-price">${access}</span>
                        <span class="px-hub-muted">${post.media_type === "video" ? "Video" : "Photo"}</span></p>
-                    ${button("exclusive", post.access_mode === "public" ? "View" : "See options")}`);
+                    ${`<p><button type="button" class="px-hub-btn" onclick="window.patriodxPlus.openPost('${esc(post.id)}')">${post.price_minor ? "Unlock" : "View"}</button></p>`}`);
             });
         },
 
@@ -72,7 +72,7 @@
             const sellerBy = new Map((sellers.data || []).map(s => [s.business_id, s.seller_id]));
             const people = await profilesFor([...sellerBy.values()]);
             return data.map(item => card("marketplace", "Marketplace", item.created_at, `
-                <p>${who(people.get(sellerBy.get(item.business_id)))}</p>
+                ${window.patriodxCreatorHTML(people.get(sellerBy.get(item.business_id)))}
                 ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}" loading="lazy">` : ""}
                 <h4>${esc(item.name)}</h4>
                 <p><span class="px-hub-price">${usd(Number(item.price) || 0)}</span>
@@ -118,7 +118,8 @@
     }
 
     async function showCategory(kind) {
-        if ((await tier()) === "none") return navigatePATRIODX("premium");
+        // Anyone may browse and buy Exclusive and Marketplace; Jobs stays a Premium area.
+        if (kind === "jobs" && (await tier()) === "none") return navigatePATRIODX("premium");
         const run = ++generation;
         current = kind;
         markTab();
@@ -206,7 +207,9 @@
     };
     document.addEventListener("click", event => {
         const open = event.target.closest("[data-px-open]");
-        if (open) premiumOnly(openers[open.dataset.pxOpen]);
+        if (!open) return;
+        const kind = open.dataset.pxOpen;
+        kind === "jobs" ? premiumOnly(openers[kind]) : openers[kind]();
     });
 
     /* ---------- bottom sheet (phone Back closes it) ---------- */

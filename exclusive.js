@@ -22,6 +22,7 @@
     ];
     const MODES = {
         public: "Public",
+        followers: "Followers only",
         subscribers: "Subscribers only",
         purchase: "Pay to unlock",
         purchase_or_subscribers: "Pay to unlock or subscribe"
@@ -201,7 +202,7 @@
             <ul>
                 <li>Publish exclusive photos and videos</li>
                 <li>Set your own price per post</li>
-                <li>Creator subscriptions and earnings (coming soon)</li>
+                <li>Creator subscriptions and earnings</li>
             </ul>`;
         target.parentNode.insertBefore(note, target);
     }
@@ -230,14 +231,7 @@
         }
         if (id !== renderId || !onPage("exclusive")) return;
 
-        if (tier === "none") {
-            flag.set(true);
-            box.innerHTML = "";
-            // replace, so the phone Back button does not bounce between the two pages
-            history.replaceState({ page: "premium" }, "", "#premium");
-            navigatePATRIODX("premium");
-            return;
-        }
+        if (tier === "none") { renderBuyer(box, id); return; }
 
         flag.set(false);
 
@@ -256,6 +250,19 @@
         account = data;
         if (!account) { renderActivation(box); return; }
         renderStudio(box, id);
+    }
+
+    // Free members: browse, buy and subscribe. Selling still needs Premium.
+    function renderBuyer(box, id) {
+        flag.set(false);
+        tab = "discover";
+        box.innerHTML = `<div class="px-ex-actions">
+                <button type="button" class="px-ex-btn" data-ex-money>My purchases and subscriptions</button>
+                <button type="button" class="px-ex-btn is-plain" data-ex-sell>Sell your own content</button>
+            </div><div class="px-ex" id="pxExBody">${card("<p>Loading...</p>")}</div>`;
+        box.querySelector("[data-ex-money]").onclick = () => window.patriodxPlus.openMoney();
+        box.querySelector("[data-ex-sell]").onclick = () => { flag.set(true); navigatePATRIODX("premium"); };
+        renderDiscover(box.querySelector("#pxExBody"), id);
     }
 
     function renderActivation(box) {
@@ -323,21 +330,16 @@
         if (tab === "plans") return renderPlans(body, id);
         if (tab === "discover") return renderDiscover(body, id);
 
+        const moneyCard = soon("Earnings and subscribers",
+            '<button type="button" class="px-ex-btn" onclick="window.patriodxPlus.openMoney()">Open</button>');
         if (tab === "overview") {
             const { count, error } = await supabaseClient.from("exclusive_posts")
                 .select("id", { count: "exact", head: true }).eq("creator_id", currentUser.id);
             if (id !== renderId) return;
-            body.innerHTML = (error ? card(`<p>${esc(friendly(error))}</p>`) : "") + stats([
-                ["Exclusive posts", error ? "-" : count || 0],
-                ["Total earnings", money(0)], ["Available balance", money(0)],
-                ["Pending balance", money(0)], ["Content sales", 0],
-                ["Active subscribers", 0], ["New subscribers", 0],
-                ["Content views", "Not tracked yet"], ["Revenue this month", money(0)]
-            ]) + soon("Recent transactions", "Nothing yet. Buying is not open, so no money has moved.");
+            body.innerHTML = (error ? card(`<p>${esc(friendly(error))}</p>`) : "")
+                + stats([["Exclusive posts", error ? "-" : count || 0]]) + moneyCard;
         } else if (tab === "earnings") {
-            body.innerHTML = stats(["Pending", "Available", "Processing", "Paid", "Refunded", "Disputed"]
-                .map(label => [label, money(0)]))
-                + soon("Earnings", "Sales start once a marketplace payment provider is connected.");
+            body.innerHTML = moneyCard;
         } else if (tab === "payouts") {
             body.innerHTML = card(`
                 <h3>Payout accounts</h3>
@@ -353,9 +355,9 @@
                 Prices are in USD, from ${money(99)} to ${money(9999)}.</p>`);
         } else {
             const text = {
-                subscribers: ["Subscribers", "Creator subscriptions are not open yet."],
-                transactions: ["Transactions", "No transactions yet."],
-                analytics: ["Analytics", "Sales and content performance appear once buying is open."]
+                subscribers: ["Subscribers", 'Set your monthly offer and see your subscribers. <button type="button" class="px-ex-btn" onclick="window.patriodxPlus.openMoney()">Open</button>'],
+                transactions: ["Transactions", '<button type="button" class="px-ex-btn" onclick="window.patriodxPlus.openMoney()">View payments</button>'],
+                analytics: ["Analytics", "Content performance is not tracked yet."]
             }[tab];
             body.innerHTML = soon(text[0], text[1]);
         }
@@ -685,7 +687,7 @@
         if (!data?.length) { body.innerHTML = card('<p class="px-ex-muted">No creators have published yet.</p>'); return; }
 
         const [plans, profiles, signed] = await Promise.all([
-            supabaseClient.from("creator_plans").select("creator_id, monthly_minor, yearly_minor")
+            supabaseClient.from("creator_plans").select("creator_id, monthly_minor, published")
                 .in("creator_id", [...new Set(data.map(p => p.creator_id))]),
             supabaseClient.from("profiles").select(PROFILE_COLUMNS).in("id", [...new Set(data.map(p => p.creator_id))]),
             signedUrls(data.filter(p => p.access_mode === "public"))
@@ -698,10 +700,11 @@
         body.innerHTML = `<div class="px-ex-posts">${data.map(post => {
             const creator = byId.get(post.creator_id);
             const open = post.access_mode === "public";
-            const plan = post.access_mode.includes("subscribers") ? planBy.get(post.creator_id) : null;
+            const plan = post.access_mode.includes("subscribers") && planBy.get(post.creator_id)?.published
+                ? planBy.get(post.creator_id) : null;
             const buttons = [];
             if (post.price_minor) buttons.push(`Unlock for ${money(post.price_minor)}`);
-            if (plan) buttons.push(`${money(plan.monthly_minor)} / month`, `${money(plan.yearly_minor)} / year`);
+            if (plan) buttons.push(`${money(plan.monthly_minor)} / month`);
             else if (post.access_mode === "subscribers") buttons.push("Subscribers only");
             return `
                 <article class="px-ex-card px-ex-post">
@@ -709,14 +712,14 @@
                     ${mediaHTML(post, signed.get(post.media_path))}
                     ${details(post)}
                     <div class="px-ex-actions">
-                        ${open ? "" : buttons.map(text => `<button type="button" class="px-ex-btn" data-ex-unlock>${text}</button>`).join("")}
+                        ${open ? "" : buttons.map(text => `<button type="button" class="px-ex-btn" data-ex-unlock="${esc(post.id)}">${text}</button>`).join("")}
                         <button type="button" class="px-ex-btn is-plain" data-ex-report="${esc(post.id)}">Report</button>
                     </div>
                 </article>`;
         }).join("")}</div>`;
 
         body.querySelectorAll("[data-ex-unlock]").forEach(button =>
-            button.addEventListener("click", () => toast("Buying is not open yet. You have not been charged.")));
+            button.addEventListener("click", () => window.patriodxPlus.openPost(button.dataset.exUnlock)));
 
         body.querySelectorAll("[data-ex-report]").forEach(button =>
             button.addEventListener("click", () => openReport(button.dataset.exReport)));

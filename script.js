@@ -16610,7 +16610,11 @@ if (!recentMessagesError) {
                     const messageContent =
                         rawContent.startsWith(PATRIODX_STORY_MESSAGE_PREFIX)
                             ? "Shared a story"
-                            : rawContent || "Sent an attachment";
+                            : rawContent.startsWith("PATRIODX_POST_SHARE:")
+                                ? "Shared a post"
+                                : rawContent.startsWith("PATRIODX_REPLY:")
+                                    ? patriodxReplyText(rawContent)
+                                    : rawContent || "Sent an attachment";
 
                     preview =
                         latestMessage.sender_id === currentUser.id
@@ -17197,6 +17201,14 @@ function parsePATRIODXStoryMessage(content) {
     } catch (error) {
         console.error("Invalid shared story message:", error);
         return null;
+    }
+}
+
+function patriodxReplyText(content) {
+    try {
+        return JSON.parse(content.slice("PATRIODX_REPLY:".length)).text;
+    } catch {
+        return "Reply";
     }
 }
 
@@ -19693,9 +19705,7 @@ if (messageForm && !messageForm.dataset.sendHandlerReady) {
 
         optimisticRow.innerHTML = `
             <div class="message-bubble mine">
-                ${content
-                    ? `<div class="message-content">${safe(content)}</div>`
-                    : ""}
+                ${content ? renderPATRIODXMessageContent({ content }) : ""}
                 <span class="message-time">${safe(formatMessageTime(createdAt))}</span>
             </div>
             <div class="message-send-status" aria-live="polite">Sending…</div>
@@ -38802,6 +38812,8 @@ previewElement.onload = function() {
             message.content?.trim() ||
             (message.attachment_url ? "Sent an attachment" : "New message");
 
+        if (preview.startsWith("PATRIODX_POST_SHARE:")) preview = "Shared a post";
+        if (preview.startsWith("PATRIODX_REPLY:")) preview = patriodxReplyText(preview);
         if (preview.startsWith("PATRIODX_STORY_SHARE:")) {
             preview = "Shared a story with you";
         } else if (/^PATRIODX_[A-Z_]+:/.test(preview)) {
@@ -44419,15 +44431,27 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
             if (first.error || second.error) {
                 console.error("ID upload failed:", first.error || second.error);
+                if (!first.error && second.error) {
+                    const { error: cleanupError } = await supabaseClient.storage
+                        .from(ID_BUCKET)
+                        .remove([idPath]);
+                    if (cleanupError) console.error("Partial ID upload cleanup failed:", cleanupError);
+                }
                 showPATRIODXToast("Could not upload your photos. Please try again.", "error");
                 button.disabled = false;
                 button.textContent = "Submit for review";
                 return;
             }
 
-            const { error } = await supabaseClient
+            const { data: verificationRequest, error } = await supabaseClient
                 .from("id_verifications")
-                .insert({ user_id: currentUser.id, id_path: idPath, selfie_path: selfiePath });
+                .insert({
+                    user_id: currentUser.id,
+                    id_path: idPath,
+                    selfie_path: selfiePath
+                })
+                .select("id")
+                .single();
 
             if (error) {
                 await supabaseClient.storage.from(ID_BUCKET).remove([idPath, selfiePath]);
@@ -44437,7 +44461,61 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                 return;
             }
 
-            showPATRIODXToast("Sent for review.", "success");
+            button.textContent = "Checking evidence...";
+
+            let botMessage =
+                "Your request was submitted. Founder review is still required.";
+
+            try {
+                const { data: sessionData, error: sessionError } =
+                    await supabaseClient.auth.getSession();
+
+                const session = sessionData?.session;
+
+                if (sessionError || !session?.access_token) {
+                    throw new Error("Authenticated session unavailable.");
+                }
+
+                const response = await fetch(
+                    "https://businessos-wine-eight.vercel.app/api/review-id",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${session.access_token}`
+                        },
+                        body: JSON.stringify({
+                            request_id: verificationRequest.id
+                        })
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.status) {
+                    throw new Error(
+                        result.error || "Automated assessment unavailable."
+                    );
+                }
+
+                if (result.processing) {
+                    botMessage =
+                        "Your evidence is being checked. Founder review is still required.";
+                } else if (result.assessment) {
+                    botMessage =
+                        "Automated evidence checks completed. Founder approval is still required.";
+                }
+            } catch (assessmentError) {
+                console.error(
+                    "PATRIODX automated ID assessment:",
+                    assessmentError
+                );
+
+                botMessage =
+                    "Your request was submitted successfully. Automated checks are temporarily unavailable; manual review remains available.";
+            }
+
+            showPATRIODXToast(botMessage, "success");
             window.patriodxRenderIdCard(box, tier);
         });
     };
@@ -44487,6 +44565,19 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
         const names = new Map((people || []).map(person => [person.id, person]));
 
+        const { data: botReviews, error: botReviewError } = await supabaseClient
+            .from("id_verification_reviews")
+            .select("request_id, processing_status, risk_level, findings, summary, attempts, processed_at")
+            .in("request_id", requests.map(row => row.id));
+
+        if (botReviewError) {
+            console.error("Could not load automated ID assessments:", botReviewError);
+        }
+
+        const reviewMap = new Map(
+            (botReviews || []).map(review => [review.request_id, review])
+        );
+
         for (const request of requests) {
             const person = names.get(request.user_id);
             const signed = await Promise.all([
@@ -44498,6 +44589,60 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
             wrapper.className = "chart-card px-prem-card-block px-review";
             wrapper.innerHTML = `
                 <h3>${safe(person?.display_name || person?.username || "User")} <small>@${safe(person?.username || "")}</small></h3>
+                ${(() => {
+                    const review = reviewMap.get(request.id);
+                    const findings = review?.findings || {};
+                    const checks = findings.checks || {};
+                    const warnings = Array.isArray(findings.warnings)
+                        ? findings.warnings
+                        : [];
+
+                    const imageDetails = (label, item) => {
+                        if (!item) return `<p>${label}: No assessment data.</p>`;
+
+                        return `
+                            <p><strong>${label}:</strong>
+                                ${safe(item.format || "Unknown format")}
+                                | ${item.valid ? "Recognized" : "Not validated"}
+                            </p>
+                            <p class="px-prem-small">
+                                Dimensions: ${item.dimensions_available
+                                    ? safe(item.width) + " x " + safe(item.height)
+                                    : "Unavailable"}
+                                | Size: ${safe(
+                                    Math.round((Number(item.size_bytes) || 0) / 1024)
+                                )} KB
+                            </p>
+                        `;
+                    };
+
+                    return `
+                        <section class="px-prem-notice" style="margin:14px 0;padding:14px;">
+                            <h4>Automated evidence assessment</h4>
+                            <p><strong>Status:</strong>
+                                ${safe(review?.processing_status || "Not assessed")}
+                            </p>
+                            <p><strong>Risk:</strong>
+                                ${safe(review?.risk_level || "Unavailable")}
+                            </p>
+                            <p>${safe(review?.summary || "No automated assessment is available.")}</p>
+                            ${imageDetails("ID image", checks.government_id)}
+                            ${imageDetails("Selfie", checks.selfie)}
+                            <p><strong>Identical images:</strong>
+                                ${findings.identical_images === true ? "Yes" :
+                                    findings.identical_images === false ? "No" : "Unknown"}
+                            </p>
+                            <p><strong>Identity match:</strong> Not performed</p>
+                            <p><strong>Document authenticity:</strong> Not verified</p>
+                            <p><strong>Liveness:</strong> Not verified</p>
+                            ${warnings.length
+                                ? `<strong>Warnings</strong><ul>${warnings.map(item =>
+                                    `<li>${safe(item)}</li>`
+                                ).join("")}</ul>`
+                                : "<p>No technical warnings recorded.</p>"}
+                        </section>
+                    `;
+                })()}
                 <div class="px-review-images">
                     <figure><img alt="ID photo" src="${safe(signed[0].data?.signedUrl || "")}"><figcaption>ID photo</figcaption></figure>
                     <figure><img alt="Selfie" src="${safe(signed[1].data?.signedUrl || "")}"><figcaption>Selfie</figcaption></figure>
@@ -44507,30 +44652,100 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                     <button type="button" class="px-prem-save" data-approve>Approve</button>
                     <button type="button" class="px-prem-subscribe" data-reject>Reject</button>
                 </div>
+                <div data-rejection-form hidden style="margin-top:12px;">
+                    <label>
+                        <strong>Reason for rejection</strong>
+                        <textarea data-rejection-note rows="3" maxlength="500"
+                            placeholder="Explain what needs to be corrected..."
+                            style="width:100%;margin-top:8px;"></textarea>
+                    </label>
+                    <div class="px-review-actions">
+                        <button type="button" class="px-prem-subscribe" data-confirm-reject>
+                            Confirm rejection
+                        </button>
+                        <button type="button" class="px-prem-save" data-cancel-reject>
+                            Cancel
+                        </button>
+                    </div>
+                </div>
             `;
             root.appendChild(wrapper);
 
-            const decide = async approve => {
-                const note = approve ? "" : (window.prompt("Reason (shown to the user):", "The photos were not clear enough.") || "");
+            const decide = async (approve, note = "") => {
+                const buttons = wrapper.querySelectorAll("button");
+                buttons.forEach(button => button.disabled = true);
 
-                const { error: reviewError } = await supabaseClient.rpc("premium_review_id", {
-                    p_request: request.id,
-                    p_approve: approve,
-                    p_note: note
-                });
+                try {
+                    const { error: reviewError } = await supabaseClient.rpc("premium_review_id", {
+                        p_request: request.id,
+                        p_approve: approve,
+                        p_note: note
+                    });
 
-                if (reviewError) {
-                    showPATRIODXToast(reviewError.message || "Could not save the decision.", "error");
+                    if (reviewError) {
+                        throw reviewError;
+                    }
+
+                    const { error: removalError } = await supabaseClient.storage
+                        .from(ID_BUCKET)
+                        .remove([request.id_path, request.selfie_path]);
+
+                    if (removalError) {
+                        console.error("Reviewed evidence cleanup failed:", removalError);
+                        showPATRIODXToast(
+                            "Decision saved, but evidence cleanup needs attention.",
+                            "warning"
+                        );
+                    }
+
+                    wrapper.remove();
+
+                    showPATRIODXToast(
+                        approve ? "Approved." : "Rejected.",
+                        "success"
+                    );
+                } catch (error) {
+                    console.error("PATRIODX founder ID decision failed:", error);
+
+                    buttons.forEach(button => button.disabled = false);
+
+                    showPATRIODXToast(
+                        error.message || "Could not save the decision. Please try again.",
+                        "error"
+                    );
+                }
+            };
+
+            wrapper.querySelector("[data-approve]").addEventListener(
+                "click",
+                () => decide(true)
+            );
+
+            const rejectionForm = wrapper.querySelector("[data-rejection-form]");
+
+            wrapper.querySelector("[data-reject]").addEventListener("click", () => {
+                rejectionForm.hidden = false;
+                wrapper.querySelector("[data-rejection-note]").focus();
+            });
+
+            wrapper.querySelector("[data-cancel-reject]").addEventListener("click", () => {
+                rejectionForm.hidden = true;
+                wrapper.querySelector("[data-rejection-note]").value = "";
+            });
+
+            wrapper.querySelector("[data-confirm-reject]").addEventListener("click", () => {
+                const note = wrapper.querySelector("[data-rejection-note]").value.trim();
+
+                if (!note) {
+                    showPATRIODXToast(
+                        "Please explain why this request is being rejected.",
+                        "warning"
+                    );
                     return;
                 }
 
-                await supabaseClient.storage.from(ID_BUCKET).remove([request.id_path, request.selfie_path]);
-                wrapper.remove();
-                showPATRIODXToast(approve ? "Approved." : "Rejected.", "success");
-            };
-
-            wrapper.querySelector("[data-approve]").addEventListener("click", () => decide(true));
-            wrapper.querySelector("[data-reject]").addEventListener("click", () => decide(false));
+                decide(false, note);
+            });
         }
     }
 
