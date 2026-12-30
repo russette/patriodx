@@ -290,7 +290,9 @@
             .select(column).eq("user_id", currentUser.id).maybeSingle();
         if (error) return showPATRIODXToast("Could not load your settings.", "error");
 
-        const value = await sheet(title, "", options, data?.[column]);
+        const value = await sheet(title, column === "account_privacy"
+            ? "Public: anyone can see your posts. Followers: only followers, and anyone can follow. Private: only followers you approve."
+            : "", options, data?.[column]);
         if (!value) return;
         const saved = await supabaseClient.from("user_settings").upsert(
             { user_id: currentUser.id, [column]: value, updated_at: new Date().toISOString() },
@@ -389,8 +391,77 @@
         showPATRIODXToast("Verify your ID in Premium settings to publish. You can still save this as a draft.", "warning");
     });
 
+    /* ---------- follow requests for private accounts ---------- */
+    async function showFollowRequests() {
+        const host = $("notificationsList");
+        if (!host || !currentUser) return;
+        const { data, error } = await supabaseClient.from("follow_requests")
+            .select("requester_id, created_at").eq("target_id", currentUser.id)
+            .order("created_at", { ascending: false });
+        const people = error ? new Map() : await profilesFor((data || []).map(r => r.requester_id));
+        $("pxFollowRequests")?.remove();
+        if (error || !data.length) return;
+
+        const box = document.createElement("div");
+        box.id = "pxFollowRequests";
+        box.className = "px-hub-card";
+        box.innerHTML = `<h4>Follow requests (${data.length})</h4>` + data.map(r => `
+            <div class="px-request" data-requester="${esc(r.requester_id)}">
+                <span>${window.patriodxCreatorHTML(people.get(r.requester_id))}</span>
+                <button type="button" class="px-hub-btn" data-accept="true">Approve</button>
+                <button type="button" class="px-hub-btn is-quiet" data-accept="false">Decline</button>
+            </div>`).join("");
+        box.addEventListener("click", async event => {
+            const choice = event.target.closest("[data-accept]");
+            if (!choice) return;
+            const row = choice.closest("[data-requester]");
+            row.hidden = true; // respond at once, restore if refused
+            const result = await supabaseClient.rpc("px_respond_follow_request",
+                { p_requester: row.dataset.requester, p_accept: choice.dataset.accept === "true" });
+            if (result.error) {
+                row.hidden = false;
+                showPATRIODXToast("Could not answer this request.", "error");
+            } else showFollowRequests();
+        });
+        host.before(box);
+    }
+
+    function setupFollowRequests() {
+        const section = $("notifications");
+        if (!section) return;
+        let wasShown = false;
+        const check = () => {
+            const shown = section.offsetParent !== null;
+            if (shown && !wasShown) showFollowRequests();
+            wasShown = shown;
+        };
+        new MutationObserver(check).observe(section, { attributes: true, attributeFilter: ["class", "style"] });
+        check();
+    }
+
+    /* ---------- ID upload: camera for the selfie, previews ---------- */
+    document.addEventListener("click", event => {
+        const input = event.target.closest?.("#pxSelfieFile");
+        if (input) input.setAttribute("capture", "user"); // phones open the front camera
+    }, true);
+    document.addEventListener("change", event => {
+        const input = event.target;
+        if (input.id !== "pxIdFile" && input.id !== "pxSelfieFile") return;
+        const row = input.closest("label");
+        row.querySelector(".px-id-preview")?.remove();
+        const file = input.files?.[0];
+        if (!file || !file.type.startsWith("image/")) return;
+        const img = document.createElement("img");
+        img.className = "px-id-preview";
+        img.alt = input.id === "pxIdFile" ? "Your ID photo" : "Your selfie";
+        img.src = URL.createObjectURL(file);
+        img.onload = () => URL.revokeObjectURL(img.src);
+        row.appendChild(img);
+    });
+
     function start() {
         setupTabs();
+        setupFollowRequests();
         setupFab();
         const jobs = $("premiumJobsRoot");
         if (jobs) new MutationObserver(upgradeLocation).observe(jobs, { childList: true, subtree: true });

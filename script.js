@@ -9041,7 +9041,28 @@ let patriodxStoryProgressStartedAt = 0;
 let patriodxStoryProgressRemaining = 0;
 let patriodxStoryProgressPaused = false;
 
-async function loadPATRIODXStories() {
+// Only one story load runs at a time. A call made meanwhile (for example the
+// realtime event right after posting) queues one fresh pass instead of overlapping.
+var patriodxStoriesRun = null;
+var patriodxStoriesAgain = false;
+
+function loadPATRIODXStories() {
+    if (patriodxStoriesRun) {
+        patriodxStoriesAgain = true;
+        return patriodxStoriesRun;
+    }
+
+    patriodxStoriesRun = (async () => {
+        do {
+            patriodxStoriesAgain = false;
+            await renderPATRIODXStories();
+        } while (patriodxStoriesAgain);
+    })().finally(() => { patriodxStoriesRun = null; });
+
+    return patriodxStoriesRun;
+}
+
+async function renderPATRIODXStories() {
 
     const storiesContainer =
         document.getElementById("socialOtherStories");
@@ -16584,8 +16605,12 @@ if (!recentMessagesError) {
 
                 if (latestMessage) {
 
+                    const rawContent = latestMessage.content || "";
+                    // Never show stored codes, and label messages that are only a file.
                     const messageContent =
-                        latestMessage.content || "";
+                        rawContent.startsWith(PATRIODX_STORY_MESSAGE_PREFIX)
+                            ? "Shared a story"
+                            : rawContent || "Sent an attachment";
 
                     preview =
                         latestMessage.sender_id === currentUser.id
@@ -17183,7 +17208,9 @@ function renderPATRIODXMessageContent(message) {
     }
 
     const preview = story.media_type?.toLowerCase().startsWith("video")
-        ? `<div class="patriodx-shared-story-video">▶ Video story</div>`
+        ? `<video src="${safe(story.media_url)}#t=0.1" muted playsinline
+                 preload="metadata" aria-label="Video story"
+                 style="width:100%;max-height:320px;object-fit:cover;pointer-events:none;"></video>`
         : `<img src="${safe(story.media_url)}"
                 alt="Shared story"
                 loading="lazy">`;
@@ -18321,6 +18348,31 @@ async function getMessageAttachmentUrl(path) {
     return data?.signedUrl || null;
 }
 
+
+// Fill the photo inside a bubble that arrived while the chat was open.
+async function showPATRIODXLiveAttachment(row, message) {
+    const slot = row.querySelector(".patriodx-attachment-loading");
+    if (!slot) return;
+
+    const url = patriodxAttachmentCache.get(message.attachment_url) ||
+        await getMessageAttachmentUrl(message.attachment_url);
+
+    if (!url) {
+        slot.textContent = "Photo unavailable.";
+        return;
+    }
+
+    patriodxAttachmentCache.set(message.attachment_url, url);
+    slot.outerHTML = `
+        <a href="${safe(url)}" target="_blank" rel="noopener noreferrer">
+            <img class="patriodx-attachment-preview" src="${safe(url)}" alt="Image attachment">
+        </a>`;
+
+    const img = row.querySelector(".patriodx-attachment-preview");
+    img?.addEventListener("load", () => {
+        if (messageList) messageList.scrollTop = messageList.scrollHeight;
+    }, { once: true });
+}
 
 async function uploadMessageAttachment(file) {
     if (!currentUser || !file) return null;
@@ -19806,6 +19858,10 @@ function subscribeToMessages(conversationId) {
     ? renderPATRIODXMessageContent(message)
     : ""
                         }
+                        ${message.attachment_url && message.message_type !== "voice"
+                            ? `<div class="patriodx-attachment-loading"
+                                    data-attachment-for="${safe(message.id)}">Loading photo…</div>`
+                            : ""}
                         <span class="message-time">${safe(formatMessageTime(message.created_at))}</span>
                     </div>
 
@@ -19839,6 +19895,8 @@ function subscribeToMessages(conversationId) {
                 messageList.appendChild(row);
                 if (message.message_type === "voice" && message.attachment_url) {
                     void attachPATRIODXVoicePlayer(row, message);
+                } else if (message.attachment_url) {
+                    void showPATRIODXLiveAttachment(row, message);
                 }
                 messageList.scrollTop = messageList.scrollHeight;
 
@@ -26081,6 +26139,11 @@ document.addEventListener("click", async function(event) {
 
                 if (error) throw error;
 
+                if (await isPATRIODXFollowPending(userId)) {
+                    showPATRIODXToast("Follow request sent.", "success");
+                    return;
+                }
+
             } else {
                 const { error } = await supabaseClient
                     .from("profile_follows")
@@ -26493,6 +26556,18 @@ async function isFollowingUser(userId) {
 }
 
 
+// True when a follow is waiting for the private account to approve it.
+async function isPATRIODXFollowPending(userId) {
+    if (!currentUser) return false;
+    const { data, error } = await supabaseClient
+        .from("follow_requests")
+        .select("target_id")
+        .eq("requester_id", currentUser.id)
+        .eq("target_id", userId)
+        .maybeSingle();
+    return !error && !!data;   // error: private-accounts.sql not run yet
+}
+
 // ------------------------------------------
 // FOLLOW USER
 // ------------------------------------------
@@ -26537,12 +26612,40 @@ async function followUser(userId, options = {}) {
         button.textContent = "Following...";
     }
 
+    // Tapping "Requested" withdraws the request.
+    if (await isPATRIODXFollowPending(userId)) {
+        const withdrawn = await supabaseClient
+            .from("follow_requests")
+            .delete()
+            .eq("requester_id", currentUser.id)
+            .eq("target_id", userId);
+
+        if (button) {
+            button.disabled = false;
+            button.textContent = withdrawn.error ? "Requested" : "Follow";
+        }
+        showPATRIODXToast(
+            withdrawn.error ? "Could not withdraw the request." : "Follow request withdrawn.",
+            withdrawn.error ? "error" : "info"
+        );
+        return false;
+    }
+
     const { error } = await supabaseClient
         .from("profile_follows")
         .insert({
             follower_id: currentUser.id,
             following_id: userId
         });
+
+    if (!error && await isPATRIODXFollowPending(userId)) {
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Requested";
+        }
+        showPATRIODXToast("Follow request sent.", "success");
+        return false;
+    }
 
     if (error) {
         console.error("Follow error:", error);
@@ -26610,14 +26713,9 @@ async function followUser(userId, options = {}) {
         }
     }
 
-await Promise.all([
-    loadMyFollowCounts(),
-    loadPublicProfile(userId)
-]).catch(error => {
-    console.error(
-        "Follow count refresh failed:",
-        error
-    );
+// Refresh the counts in the background; the screen is not reloaded.
+void loadMyFollowCounts().catch(error => {
+    console.error("Follow count refresh failed:", error);
 });
 
 return true;
@@ -26689,6 +26787,17 @@ async function unfollowUser(userId, options = {}) {
    const refreshTasks = [
     loadMyFollowCounts()
 ];
+
+// If the account is private, remove its posts from the screen straight away.
+const access = await supabaseClient.rpc("px_can_view", { p_owner: userId });
+if (access.data === false) {
+    if (!updateProfileUI && typeof viewedProfileUserId !== "undefined" &&
+        viewedProfileUserId === userId) {
+        refreshTasks.push(loadPublicProfile(userId));
+    }
+    if (typeof loadSocialPosts === "function") refreshTasks.push(loadSocialPosts());
+    if (typeof loadPATRIODXStories === "function") refreshTasks.push(loadPATRIODXStories());
+}
 
 if (updateProfileUI) {
     refreshTasks.push(loadPublicProfile(userId));
@@ -26973,6 +27082,14 @@ function applyProfileRelationshipState(following) {
 
             followButton.disabled = false;
 
+            if (!following) {
+                void isPATRIODXFollowPending(userId).then(pending => {
+                    if (pending && userId === viewedProfileUserId) {
+                        followButton.textContent = "Requested";
+                    }
+                });
+            }
+
            followButton.onclick = async function () {
     if (followButton.disabled) return;
 
@@ -26980,6 +27097,18 @@ function applyProfileRelationshipState(following) {
 
     try {
         const wasFollowing = following;
+
+        // Change the button and count immediately; undo below if refused.
+        const countElement = document.getElementById("publicProfileFollowerCount");
+        const previousCount = countElement?.textContent;
+        const wasRequested = followButton.textContent === "Requested";
+        if (!wasRequested) {
+            followButton.textContent = wasFollowing ? "Follow" : "Following";
+            if (countElement && /^\d+$/.test(previousCount)) {
+                countElement.textContent =
+                    String(Math.max(0, Number(previousCount) + (wasFollowing ? -1 : 1)));
+            }
+        }
 
         const success = wasFollowing
             ? await unfollowUser(userId, {
@@ -26989,7 +27118,13 @@ function applyProfileRelationshipState(following) {
                 updateProfileUI: false
             });
 
-        if (!success) return;
+        if (!success) {
+            if (countElement && userId === viewedProfileUserId) {
+                countElement.textContent = previousCount;
+            }
+            applyProfileRelationshipState(wasFollowing);
+            return;
+        }
 
         // Update the local relationship state immediately.
         following = !wasFollowing;
@@ -28125,7 +28260,9 @@ async function followDiscoveredPerson(userId, button) {
         }
 
         showPATRIODXToast(
-            "You're now following this person!",
+            await isPATRIODXFollowPending(userId)
+                ? "Follow request sent."
+                : "You're now following this person!",
             "success"
         );
 

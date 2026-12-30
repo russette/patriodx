@@ -167,7 +167,12 @@
                 const price = toMinor(form.elements.price.value);
                 if (price === null || price < 99 || price > 9999) { toast("Enter a price from $0.99 to $99.99.", "warning"); return false; }
                 const { error } = await supabaseClient.from("exclusive_posts").update({ price_minor: price }).eq("id", post.id);
-                if (error) { toast(friendly(error), "error"); return false; }
+                if (error) {
+                    toast(/row-level security/i.test(error.message)
+                        ? "To change prices you need Premium, an active creator account and a verified ID."
+                        : friendly(error), "error");
+                    return false;
+                }
                 toast("Price updated.", "success");
                 setTimeout(render, 100);
                 return true;
@@ -433,7 +438,7 @@
                     ${details(post)}
                     ${post.status === "removed" ? "<p><strong>Removed by PATRIODX</strong></p>" : ""}
                     <div class="px-ex-actions">
-                        ${post.price_minor ? `<button type="button" class="px-ex-btn is-plain" data-ex-price-edit="${esc(post.id)}">Change price</button>` : ""}
+                        ${post.price_minor && verified && account.status === "active" ? `<button type="button" class="px-ex-btn is-plain" data-ex-price-edit="${esc(post.id)}">Change price</button>` : ""}
                         <button type="button" class="px-ex-btn is-plain" data-ex-delete="${esc(post.id)}">Delete</button>
                     </div>
                 </article>`).join("")}</div>`
