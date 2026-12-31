@@ -21,7 +21,10 @@ export default async function handler(req, res) {
         const mine = planCode && email
             ? `creator_subscriptions?plan_code=eq.${encodeURIComponent(planCode)}&customer_email=eq.${encodeURIComponent(email)}` : null;
 
-        if (event === "charge.success") {
+        if (event?.startsWith("transfer.") && data.reference?.startsWith("pxpo_")) {
+            const state = { "transfer.success": "paid", "transfer.failed": "failed", "transfer.reversed": "reversed" }[event];
+            if (state) await db("rpc/px_finish_payout", { method: "POST", body: { p_reference: data.reference, p_status: state, p_note: data.reason || null } });
+        } else if (event === "charge.success") {
             const known = (await db(`creator_payments?reference=eq.${encodeURIComponent(data.reference)}&select=reference`))[0];
             if (!known && mine) {                       // a monthly renewal
                 const sub = (await db(`${mine}&select=subscriber_id,creator_id`))[0];

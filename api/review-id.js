@@ -225,7 +225,53 @@ function fingerprint(buffer) {
     return createHash("sha256").update(buffer).digest("hex");
 }
 
-function buildAssessment(idImage, selfieImage, idBuffer, selfieBuffer) {
+// Extra technical signals. Each one is a reason to look closer, never proof of fraud.
+function extraWarnings(buffer, image, path, label) {
+    const warnings = [];
+    const extension = String(path).split(".").pop().toLowerCase().replace("jpg", "jpeg");
+    if (image.valid && ["jpeg", "png", "gif", "webp"].includes(extension) && extension !== image.format) {
+        warnings.push(`${label}: The file name says ${extension} but the content is ${image.format}.`);
+    }
+    const software = buffer.subarray(0, 65536).toString("latin1")
+        .match(/Adobe Photoshop|GIMP |Canva|Snapseed|PicsArt|FaceApp/i);
+    if (software) {
+        warnings.push(`${label}: The file says it passed through editing software (${software[0].trim()}).`);
+    }
+    if (image.format === "jpeg" && image.width && buffer.length / (image.width * image.height) < 0.04) {
+        warnings.push(`${label}: The image is very heavily compressed and details may be lost.`);
+    }
+    if (label === "Selfie" && image.format === "png") {
+        warnings.push("Selfie: PNG is unusual for a camera photo and may be a screenshot.");
+    }
+    return warnings;
+}
+
+// Has another account already sent either of these exact files?
+async function findReuse(request, hashes) {
+    const { data: matches, error } = await supabaseAdmin
+        .from("id_verification_reviews")
+        .select("request_id")
+        .neq("request_id", request.id)
+        .or(["id_sha256", "selfie_sha256"]
+            .flatMap(field => hashes.map(hash => `findings->>${field}.eq.${hash}`))
+            .join(","))
+        .limit(20);
+
+    if (error) return "not_performed";
+    if (!matches.length) return "none_found";
+
+    const { data: others, error: othersError } = await supabaseAdmin
+        .from("id_verifications")
+        .select("user_id")
+        .in("id", matches.map(match => match.request_id));
+
+    if (othersError) return "not_performed";
+    return others.some(other => other.user_id !== request.user_id)
+        ? "used_by_another_account"
+        : "none_found";
+}
+
+function buildAssessment(idImage, selfieImage, idBuffer, selfieBuffer, extra, reuse) {
     const findings = {
         checks: {
             government_id: idImage,
@@ -233,6 +279,11 @@ function buildAssessment(idImage, selfieImage, idBuffer, selfieBuffer) {
         },
         identical_images:
             fingerprint(idBuffer) === fingerprint(selfieBuffer),
+        id_sha256: fingerprint(idBuffer),
+        selfie_sha256: fingerprint(selfieBuffer),
+        duplicate_check: reuse,
+        face_detection: "not_performed_by_server",
+        manual_review_required: true,
         automated_identity_match: "not_performed",
         document_authenticity: "not_verified",
         liveness: "not_verified"
@@ -240,12 +291,20 @@ function buildAssessment(idImage, selfieImage, idBuffer, selfieBuffer) {
 
     const warnings = [
         ...idImage.warnings.map(item => `ID: ${item}`),
-        ...selfieImage.warnings.map(item => `Selfie: ${item}`)
+        ...selfieImage.warnings.map(item => `Selfie: ${item}`),
+        ...extra
     ];
+    const reused = reuse === "used_by_another_account";
+    if (reused) {
+        warnings.push("The same file was already submitted by a different account.");
+    }
+    if (reuse === "not_performed") {
+        warnings.push("The duplicate check could not run.");
+    }
 
     let risk = "low";
 
-    if (!idImage.valid || !selfieImage.valid) {
+    if (!idImage.valid || !selfieImage.valid || reused) {
         risk = "high";
     } else if (
         warnings.length > 0 ||
@@ -263,6 +322,11 @@ function buildAssessment(idImage, selfieImage, idBuffer, selfieBuffer) {
     }
 
     findings.warnings = warnings;
+    findings.classification =
+        risk === "high" ? "high_risk"
+            : !idImage.dimensions_available || !selfieImage.dimensions_available || reuse === "not_performed"
+                ? "incomplete_assessment"
+                : `${risk}_risk`;
 
     return {
         risk_level: risk,
@@ -517,11 +581,19 @@ export default async function handler(req, res) {
         const idImage = assessImage(idBuffer, "government_id");
         const selfieImage = assessImage(selfieBuffer, "selfie");
 
+        const extra = [
+            ...extraWarnings(idBuffer, idImage, request.id_path, "ID"),
+            ...extraWarnings(selfieBuffer, selfieImage, request.selfie_path, "Selfie")
+        ];
+        const reuse = await findReuse(request, [fingerprint(idBuffer), fingerprint(selfieBuffer)]);
+
         const assessment = buildAssessment(
             idImage,
             selfieImage,
             idBuffer,
-            selfieBuffer
+            selfieBuffer,
+            extra,
+            reuse
         );
 
         const { data: savedReview, error: saveError } =
@@ -530,7 +602,7 @@ export default async function handler(req, res) {
                 p_risk_level: assessment.risk_level,
                 p_findings: assessment.findings,
                 p_summary: assessment.summary,
-                p_engine_version: "patriodx-id-check-v1"
+                p_engine_version: "patriodx-id-check-v2"
             });
 
         if (saveError) {

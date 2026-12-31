@@ -55,8 +55,74 @@ async function cancel(user, creatorId) {
     return { cancelled: true, access_until: sub.current_period_end };
 }
 
+/* ---------- payouts ---------- */
+async function banks(currency) {
+    const list = await paystack(`/bank?currency=${encodeURIComponent(currency)}&perPage=100`);
+    return (list || []).filter(b => b.active !== false && b.type).map(b => ({ code: b.code, name: b.name }));
+}
+
+async function saveAccount(user, { bankCode, accountNumber, accountName, currency }) {
+    if (!/^(USD|NGN|GHS|ZAR|KES)$/.test(currency || "")) throw fail("Unsupported currency.");
+    const number = String(accountNumber || "").replace(/\s/g, "");
+    const name = String(accountName || "").trim();
+    if (!/^[0-9A-Za-z]{5,34}$/.test(number) || name.length < 2 || name.length > 100) throw fail("Check the account number and name.");
+    if (!await one(`creator_accounts?user_id=eq.${user.id}&status=eq.active&select=user_id`)) throw fail("Open a creator account first.", 403);
+    const list = await paystack(`/bank?currency=${currency}&perPage=100`);
+    const bank = (list || []).find(b => b.code === bankCode);
+    if (!bank) throw fail("Choose a bank from the list.");
+    const made = await paystack("/transferrecipient", { type: bank.type, name, account_number: number, bank_code: bank.code, currency });
+    await db("creator_payout_accounts?on_conflict=creator_id", { method: "POST", prefer: "resolution=merge-duplicates", body: {
+        creator_id: user.id, recipient_code: made.recipient_code, bank_name: bank.name, account_last4: number.slice(-4),
+        account_name: name, currency, updated_at: new Date().toISOString() } });
+    return { saved: true };
+}
+
+const finish = (reference, status, note) =>
+    db("rpc/px_finish_payout", { method: "POST", body: { p_reference: reference, p_status: status, p_note: note || null } });
+
+// Settle anything left open. A payout is only released when Paystack says it does not exist or failed.
+async function reconcile() {
+    const open = await db("creator_payouts?status=eq.processing&select=reference,created_at&limit=50");
+    for (const row of open) {
+        const res = await fetch(`https://api.paystack.co/transfer/verify/${row.reference}`,
+            { headers: { Authorization: `Bearer ${env("PAYSTACK_SECRET_KEY")}` } });
+        const json = await res.json().catch(() => ({}));
+        const state = json.data?.status;
+        if (state === "success") await finish(row.reference, "paid");
+        else if (state === "failed" || state === "reversed") await finish(row.reference, state, json.data.reason);
+        else if (res.status === 404 && Date.now() - new Date(row.created_at) > 36e5) await finish(row.reference, "failed", "Never reached Paystack.");
+    }
+}
+
+async function runPayouts() {
+    if (process.env.PAYOUTS_ENABLED !== "true") return { enabled: false };
+    await reconcile();
+    const accounts = await db("creator_payout_accounts?select=creator_id,recipient_code&limit=1000");
+    let sent = 0;
+    for (const account of accounts) {
+        if (sent >= 20) break;                  // stay inside the function time limit; the rest go tomorrow
+        const reference = `pxpo_${randomUUID().replaceAll("-", "")}`;
+        const [payout] = await db("rpc/px_create_payout", { method: "POST", body: { p_creator: account.creator_id, p_reference: reference } });
+        if (!payout) continue;
+        sent++;
+        try {
+            await paystack("/transfer", { source: "balance", amount: payout.amount_minor, currency: payout.currency,
+                recipient: account.recipient_code, reference, reason: "PATRIODX creator earnings" });
+        } catch (error) {
+            // Left as "processing": reconcile() asks Paystack what happened before releasing the money.
+            console.error("payout:", reference, error.message);
+        }
+    }
+    return { enabled: true, started: sent };
+}
+
 export default async function handler(req, res) {
     try {
+        // Vercel Cron calls this with GET and the CRON_SECRET header.
+        if (req.method === "GET") {
+            if (req.headers.authorization !== `Bearer ${env("CRON_SECRET")}`) throw fail("Not allowed.", 401);
+            return res.status(200).json(await runPayouts());
+        }
         if (req.method !== "POST") throw fail("Method not allowed.", 405);
         const user = await signedInUser(req);
         const { action, postId, creatorId, reference } = req.body || {};
@@ -66,6 +132,12 @@ export default async function handler(req, res) {
             if (!row || row.buyer_id !== user.id) throw fail("Payment not found.", 404);
             return res.status(200).json({ paid: await settle(reference) });
         }
+        if (action === "banks") {
+            const currency = String(req.body.currency || "");
+            if (!/^(USD|NGN|GHS|ZAR|KES)$/.test(currency)) throw fail("Unsupported currency.");
+            return res.status(200).json({ banks: await banks(currency) });
+        }
+        if (action === "payout-account") return res.status(200).json(await saveAccount(user, req.body));
         if (action === "cancel") return res.status(200).json(await cancel(user, creatorId));
         if (action !== "unlock" && action !== "subscribe") throw fail("Unknown action.");
 

@@ -23177,6 +23177,9 @@ function renderNotifications() {
             if (notification.type === "repost") {
                 icon = "repeat-2";
             }
+
+            icon = ({ tag: "at-sign", follow_request: "user-plus", unlock: "lock-open",
+                subscription: "star", payment: "credit-card", support: "life-buoy" })[notification.type] || icon;
           const createdAt =
     notification.created_at
         ? formatRelativeTime(notification.created_at)
@@ -23188,6 +23191,7 @@ function renderNotifications() {
                 ];
 
             const senderName =
+                notification.sender_id === currentUser.id ? "PATRIODX" :
                 sender?.display_name ||
                 sender?.username ||
                 "PATRIODX User";
@@ -23561,6 +23565,22 @@ mobileProfileReturnSection = "notifications";
 
     }
 
+    return;
+}
+
+if (type === "follow_request") {
+    navigatePATRIODX("notifications"); // the Approve / Decline box sits above the list
+    document.getElementById("pxFollowRequests")?.scrollIntoView({ block: "start" });
+    return;
+}
+
+if (type === "unlock" || type === "subscription" || type === "payment") {
+    window.patriodxPlus?.openMoney();
+    return;
+}
+
+if (type === "support") {
+    window.patriodxPlus?.openSupport();
     return;
 }
 
@@ -42412,8 +42432,11 @@ previewElement.onload = function() {
 
     function rebuildSegments() {
         const host = ensureSegments();
-        const total = storyCount();
-        if (!host || !total) return;
+        if (!host || !storyCount()) return;
+        const owner = patriodxStoryViewerStories[storyIndex()]?.user_id;
+        const first = patriodxStoryViewerStories.findIndex(story => story.user_id === owner);
+        const total = patriodxStoryViewerStories.filter(story => story.user_id === owner).length;
+        if (!total) return;
 
         if (host.children.length !== total) {
             host.replaceChildren();
@@ -42427,7 +42450,7 @@ previewElement.onload = function() {
             }
         }
 
-        const index = storyIndex();
+        const index = storyIndex() - first;
 
         Array.from(host.children).forEach((segment, i) => {
             const fill = segment.firstChild;
@@ -44624,6 +44647,10 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                             </p>
                             <p><strong>Risk:</strong>
                                 ${safe(review?.risk_level || "Unavailable")}
+                            </p>
+                            <p><strong>Result:</strong>
+                                ${safe(String(findings.classification || "Unavailable").replaceAll("_", " "))}.
+                                Your review is required.
                             </p>
                             <p>${safe(review?.summary || "No automated assessment is available.")}</p>
                             ${imageDetails("ID image", checks.government_id)}
