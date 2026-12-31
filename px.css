@@ -169,3 +169,11 @@ html:has(.px-dialog), html:has(.px-sheet), html:has(.patriodx-story-viewer.activ
 .pxp-share-bar .pxp-actions { flex-wrap: nowrap; margin: 0; }
 .pxp-share-bar .pxp-btn { margin: 0; padding: 10px 14px; white-space: nowrap; }
 .pxp-cta .pxp-muted { opacity: 1; }
+/* feed: Exclusive, Marketplace and Job cards get the same dividing line as posts */
+article.px-hub-card:not(#_):not(#__) { border: 0 !important; border-bottom: 1px solid rgba(15,20,25,.14) !important; border-radius: 0 !important; margin: 0 !important; padding: 16px 12px !important; }
+body.dark-mode article.px-hub-card:not(#_):not(#__) { border-bottom-color: rgba(255,255,255,.16) !important; }
+#pxCategoryFeed { gap: 0 !important; }
+/* profile menu sits above the posts underneath */
+#publicProfileCard:has(#publicProfileMenuBackdrop:not([hidden])) { position: relative !important; z-index: 2147480000 !important; transform: none !important; animation: none !important; filter: none !important; }
+html:has(#publicProfileMenuBackdrop:not([hidden])) { overflow: hidden; }
+.patriodx-follow-directory-row[aria-busy="true"] { opacity: .5; }

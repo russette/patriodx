@@ -670,10 +670,11 @@
 
             const result = await supabaseClient.from("creator_plans").upsert({
                 creator_id: currentUser.id, monthly_minor: monthly, yearly_minor: yearly,
-                benefits: form.elements.benefits.value.trim(), updated_at: new Date().toISOString()
+                benefits: form.elements.benefits.value.trim(), updated_at: new Date().toISOString(),
+                published: true // without this the Subscribe button stays closed
             });
             if (result.error) return toast(friendly(result.error), "error");
-            toast("Subscription prices saved.", "success");
+            toast("Saved. People can now subscribe from your profile.", "success");
         });
     }
 

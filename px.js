@@ -51,6 +51,7 @@
         return () => { if (stack[stack.length - 1] === entry) history.back(); };
     }
     window.patriodxOverlay = overlay;
+    window.patriodxOverlayOpen = () => stack.length > 0;
 
     // Swipe in from the left edge to go back (iPhone apps have no built-in gesture).
     function edgeSwipe(el) {
@@ -180,8 +181,15 @@
         const view = panel("Subscribe", empty("Loading..."));
         try {
             const plan = must(await supabaseClient.from("creator_plans").select(PLAN).eq("creator_id", creatorId).maybeSingle());
-            if (!plan?.published) { view.body.innerHTML = empty("This creator has not opened subscriptions."); return; }
             const who = (await profiles([creatorId])).get(creatorId);
+            if (!plan?.published) {
+                view.body.innerHTML = `
+                    <div class="pxp-hero"><span class="pxp-avatar">${who?.avatar_url ? `<img src="${esc(who.avatar_url)}" alt="">` : esc(nameOf(who).charAt(0).toUpperCase())}</span>
+                        <h2>${esc(nameOf(who))}${who ? getPATRIODXBadge(who) : ""}</h2></div>
+                    <div class="pxp-card"><h4>Subscriptions are not open yet</h4>
+                        <p>${esc(nameOf(who))} has not set a monthly price, so there is nothing to pay for yet.</p></div>`;
+                return;
+            }
             const posts = must(await supabaseClient.from("exclusive_posts").select("title, media_type")
                 .eq("creator_id", creatorId).eq("status", "published").order("created_at", { ascending: false }).limit(5)) || [];
             view.body.innerHTML = `
@@ -396,23 +404,19 @@
         if (window.lucide) window.lucide.createIcons();
     }
 
-    async function subscribeButton() {
+    function subscribeButton() {
         const follow = $("publicProfileFollowButton");
         const target = viewedProfileUserId;
         if (!follow) return;
-        $("pxpSubscribe")?.remove();
-        if (!currentUser || !target || target === currentUser.id) return;
-        const { data } = await supabaseClient.from("creator_plans").select("monthly_minor, currency, published")
-            .eq("creator_id", target).maybeSingle();
-        if (!data?.published || target !== viewedProfileUserId || $("pxpSubscribe")) return;
-        const button = document.createElement("button");
+        const old = $("pxpSubscribe");
+        if (!currentUser || !target || target === currentUser.id) return old?.remove();
+        const button = old || document.createElement("button");
         button.type = "button";
         button.id = "pxpSubscribe";
         button.className = "pxp-btn";
         button.textContent = "Subscribe";
-        button.setAttribute("aria-label", `Subscribe for ${money(data.monthly_minor, data.currency)} a month`);
-        button.onclick = () => openOffer(target);
-        follow.after(button); // Following, Subscribe, Message, menu
+        button.onclick = () => openOffer(viewedProfileUserId);
+        if (!old) follow.after(button); // Following, Subscribe, Message, menu
     }
 
     /* ======================= saved posts grid ======================= */

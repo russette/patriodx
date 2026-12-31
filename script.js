@@ -26253,9 +26253,22 @@ document.addEventListener("click", async function(event) {
             isOwnProfile: patriodxFollowDirectoryIsOwnProfile
         };
 
-        closePATRIODXFollowDirectory();
+        // Keep the list on screen until the profile is ready, so nothing else flashes past.
+        if (userRow.getAttribute("aria-busy") === "true") return;
+        userRow.setAttribute("aria-busy", "true");
+        const nameElement = document.getElementById("publicProfileUsername");
+        const ready = new Promise(resolve => {
+            const observer = new MutationObserver(() => { observer.disconnect(); resolve(); });
+            if (nameElement) observer.observe(nameElement, { childList: true });
+        });
 
-        await loadPublicProfile(targetUserId);
+        try {
+            await Promise.race([ready, loadPublicProfile(targetUserId)]);
+        } finally {
+            userRow.removeAttribute("aria-busy");
+            closePATRIODXFollowDirectory();
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
     }
 });
 // Allow keyboard navigation on directory user rows.
@@ -31159,6 +31172,9 @@ if (viewerOpen) {
    PATRIODX — DEDICATED MOBILE PROFILE BACK NAVIGATION
 ========================================================= */
 function handleMobileProfileBack(event) {
+    // Back with a sheet or full page open closes only that, never the screen under it.
+    if (window.patriodxOverlayOpen?.()) return;
+
     console.log("[BACK DEBUG] POPSTATE FIRED", {
         hash: window.location.hash,
         historyState: history.state,
