@@ -100,3 +100,72 @@ body.dark-mode #messaging .message-row.theirs .message-bubble * { color: #f3f4f6
 .px-cam-hint { margin: 12px 16px; text-align: center; font-weight: 600; min-height: 1.4em; }
 .px-cam-shot { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 5px solid #fff; background: #BF00FF !important; cursor: pointer; }
 .px-cam-shot:disabled { opacity: .3; }
+
+/* sheets and full pages */
+.pxp { animation: px-fade .18s ease-out; touch-action: pan-y; overscroll-behavior: contain; }
+.pxp.is-page { align-items: stretch; background: #fff; }
+body.dark-mode .pxp.is-page { background: #0b0b0d; }
+.pxp.is-page .pxp-box { height: 100%; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); box-sizing: border-box; animation: px-push .22s ease-out; }
+.pxp.is-page .pxp-body { flex: 1; min-height: 0; }
+.pxp.is-sheet .pxp-box { height: 80dvh; animation: px-up .24s ease-out; }
+.pxp.is-sheet header { position: relative; justify-content: center; touch-action: none; }
+.pxp.is-sheet header::before { content: ""; position: absolute; top: 6px; width: 38px; height: 4px; border-radius: 4px; background: rgba(128,128,128,.55); }
+.pxp.is-sheet .pxp-back { display: none; }
+.pxp.is-sheet .pxp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pxp-people { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 16px 8px; padding: 14px 0; }
+.pxp-people > p { grid-column: 1 / -1; text-align: center; }
+.pxp-person { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; min-width: 0; }
+.pxp-person input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pxp-avatar { width: 68px; height: 68px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #BF00FF; color: #fff; font-size: 1.5rem; font-weight: 800; box-sizing: border-box; border: 3px solid transparent; }
+.pxp-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50% !important; }
+.pxp-person input:checked + .pxp-avatar { border-color: #BF00FF; box-shadow: 0 0 0 2px #BF00FF; }
+.pxp-person input:checked ~ .pxp-name { font-weight: 800; color: #BF00FF; }
+.pxp-person input:focus-visible + .pxp-avatar { outline: 2px solid #BF00FF; outline-offset: 3px; }
+.pxp-name { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .8rem; }
+.pxp-share-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; border-top: 1px solid rgba(128,128,128,.25); }
+.pxp-share-bar .pxp-actions { display: flex; flex-wrap: wrap; }
+.pxp-share-bar [data-send] { flex: 1; margin-right: 0; }
+.pxp-hero { text-align: center; padding: 24px 12px; margin: -16px -16px 16px; background: linear-gradient(#BF00FF, #7b00a8); color: #fff; }
+.pxp-hero .pxp-avatar { margin: auto; width: 88px; height: 88px; border-color: #fff; }
+.pxp-hero h2 { margin: 10px 0 4px; color: #fff; }
+.pxp-cta { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 4px; text-align: center; padding: 10px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background: inherit; background-color: #fff; }
+body.dark-mode .pxp-cta { background-color: #0b0b0d; }
+.pxp-cta .pxp-btn { width: 100%; margin: 0; padding: 15px; }
+@keyframes px-fade { from { opacity: 0; } }
+@keyframes px-up { from { transform: translateY(100%); } }
+@keyframes px-push { from { transform: translateX(30%); } }
+@media (prefers-reduced-motion: reduce) { .pxp, .pxp-box { animation: none !important; } }
+/* feed: a line between posts, pictures shown whole */
+article.social-post-card:not(#_):not(#__) { border-bottom: 1px solid rgba(15,20,25,.14) !important; }
+body.dark-mode article.social-post-card:not(#_):not(#__) { border-bottom-color: rgba(255,255,255,.16) !important; }
+article.social-post-card img.social-post-image { height: auto !important; max-height: none !important; object-fit: contain !important; }
+/* profile buttons in one line */
+#publicProfileCard .public-profile-actions { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 6px; }
+#publicProfileCard .public-profile-actions > button:not(#publicProfileMoreButton) { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; margin: 0 !important; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 40px; }
+#publicProfileCard .public-profile-actions > #publicProfileMoreButton { flex: 0 0 40px !important; width: 40px !important; height: 40px; margin: 0 !important; }
+@media (max-width: 360px) { #publicProfileCard #publicProfileMessageButton span { display: none; } }
+/* profile tabs: icons only (names stay for screen readers) */
+.public-profile-tabs .public-profile-tab span { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.public-profile-tabs .public-profile-tab svg { width: 26px; height: 26px; }
+/* picture framing */
+.px-frame { position: relative; overflow: hidden; margin: auto; touch-action: none; cursor: grab; background: #111; border-radius: 10px; }
+.px-pick .px-frame img { display: block; max-width: none !important; max-height: none !important; margin: 0; border-radius: 0; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.px-frame-tools { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; }
+.px-pick figure .px-frame-tools button { color: #fff !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 999px; padding: 6px 12px; margin: 0 3px; }
+.px-pick figure .px-frame-tools button.is-on { background: #BF00FF !important; border-color: #BF00FF !important; }
+.px-frame-tools input { width: 220px; accent-color: #BF00FF; }
+/* verification and app feel */
+.px-gone { display: none !important; }
+html.px-restoring #ownProfileContent, html.px-restoring #ownProfilePostsContent, html.px-restoring #profile > .section-heading, html.px-restoring .profile-search-card { visibility: hidden; }
+button, [role="button"], label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* other pop-ups: the page behind stays still */
+html:has(.px-dialog), html:has(.px-sheet), html:has(.patriodx-story-viewer.active) { overflow: hidden; }
+.px-dialog, .px-dialog form, .px-sheet, .px-sheet [role="dialog"] { overscroll-behavior: contain; }
+@media (max-width: 360px) {
+    #publicProfileCard .public-profile-actions { gap: 4px; }
+    #publicProfileCard .public-profile-actions > button:not(#publicProfileMoreButton) { font-size: .72rem !important; padding-left: 2px !important; padding-right: 2px !important; letter-spacing: 0 !important; }
+}
+.pxp-share-bar { flex-wrap: nowrap; align-items: center; }
+.pxp-share-bar .pxp-actions { flex-wrap: nowrap; margin: 0; }
+.pxp-share-bar .pxp-btn { margin: 0; padding: 10px 14px; white-space: nowrap; }
+.pxp-cta .pxp-muted { opacity: 1; }

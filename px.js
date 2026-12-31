@@ -28,21 +28,68 @@
 
     /* ---------- one full-screen panel used by every screen here ---------- */
     const stack = [];
-    function panel(title, html = "") {
+    let lockedAt = 0;
+    // Freeze the page behind any sheet, and let Back close the sheet first.
+    function overlay(el, onClose) {
+        const entry = { el };
+        if (!stack.length) {
+            lockedAt = window.scrollY;
+            Object.assign(document.body.style, { position: "fixed", top: `-${lockedAt}px`, left: "0", right: "0" });
+        }
+        entry.remove = () => {
+            stack.splice(stack.indexOf(entry), 1);
+            el.remove();
+            onClose?.();
+            if (!stack.length) {
+                Object.assign(document.body.style, { position: "", top: "", left: "", right: "" });
+                window.scrollTo({ top: lockedAt, behavior: "instant" });
+            }
+        };
+        stack.push(entry);
+        history.pushState({ ...(history.state || {}), pxp: stack.length }, "");
+        // call to close (same path as the Back button)
+        return () => { if (stack[stack.length - 1] === entry) history.back(); };
+    }
+    window.patriodxOverlay = overlay;
+
+    // Swipe in from the left edge to go back (iPhone apps have no built-in gesture).
+    function edgeSwipe(el) {
+        let start = null;
+        el.addEventListener("touchstart", e => { start = e.touches[0].clientX < 28 ? e.touches[0] : null; }, { passive: true });
+        el.addEventListener("touchend", e => {
+            const end = e.changedTouches[0];
+            if (start && end.clientX - start.clientX > 80 && Math.abs(end.clientY - start.clientY) < 70) history.back();
+            start = null;
+        }, { passive: true });
+    }
+
+    // A creator's name inside a sheet or page: close it first, then open the profile.
+    document.addEventListener("click", event => {
+        const link = event.target.closest(".pxp [data-px-profile]");
+        if (!link) return;
+        event.stopPropagation();
+        history.back();
+        setTimeout(() => loadPublicProfile(link.dataset.pxProfile), 120);
+    }, true);
+
+    function panel(title, html = "", kind = "page") {
         const el = document.createElement("div");
-        el.className = "pxp";
+        el.className = `pxp is-${kind}`;
         el.innerHTML = `<div class="pxp-box" role="dialog" aria-label="${esc(title)}">
             <header><button type="button" class="pxp-back" aria-label="Back">&#8592;</button><h3>${esc(title)}</h3></header>
             <div class="pxp-body">${html}</div></div>`;
-        const scrollY = window.scrollY;
-        const entry = { el, scrollY };
-        entry.remove = () => { el.remove(); stack.splice(stack.indexOf(entry), 1); window.scrollTo(0, scrollY); };
-        stack.push(entry);
-        history.pushState({ ...(history.state || {}), pxp: stack.length }, "");
+        const close = overlay(el);
+        if (kind === "page") edgeSwipe(el);
+        else {
+            let from = null; // drag the sheet's header down to close it
+            const head = el.querySelector("header");
+            head.addEventListener("touchstart", e => { from = e.touches[0].clientY; }, { passive: true });
+            head.addEventListener("touchend", e => { if (from !== null && e.changedTouches[0].clientY - from > 60) close(); from = null; }, { passive: true });
+        }
         el.querySelector(".pxp-back").onclick = () => history.back();
         el.addEventListener("click", e => { if (e.target === el) history.back(); });
         document.body.appendChild(el);
-        return { el, body: el.querySelector(".pxp-body"), close: () => history.back() };
+        return { el, body: el.querySelector(".pxp-body"), close };
     }
     window.addEventListener("popstate", event => {
         const top = stack[stack.length - 1];
@@ -137,13 +184,14 @@
             const who = (await profiles([creatorId])).get(creatorId);
             const posts = must(await supabaseClient.from("exclusive_posts").select("title, media_type")
                 .eq("creator_id", creatorId).eq("status", "published").order("created_at", { ascending: false }).limit(5)) || [];
-            view.body.innerHTML = `${creator(who)}
-                <p class="pxp-price">${money(plan.monthly_minor, plan.currency)} <small>every month</small></p>
-                <p>${esc(plan.description)}</p>
-                ${plan.benefits ? `<h4>What you get</h4><p class="pxp-lines">${esc(plan.benefits)}</p>` : ""}
-                ${posts.length ? `<h4>Recent exclusive posts</h4><ul>${posts.map(p => `<li>${esc(p.title)} (${p.media_type})</li>`).join("")}</ul>` : ""}
-                <p class="pxp-muted">Renews automatically each month until you cancel. Cancel any time under Subscriptions; access lasts until the paid month ends.</p>
-                <button type="button" class="pxp-btn" data-go>Subscribe</button>`;
+            view.body.innerHTML = `
+                <div class="pxp-hero"><span class="pxp-avatar">${who?.avatar_url ? `<img src="${esc(who.avatar_url)}" alt="">` : esc(nameOf(who).charAt(0).toUpperCase())}</span>
+                    <h2>${esc(nameOf(who))}${who ? getPATRIODXBadge(who) : ""}</h2><p>${esc(plan.description)}</p></div>
+                <div class="pxp-card"><h4>Subscription perks</h4><p>Exclusive posts for subscribers</p>
+                    ${plan.benefits ? `<p class="pxp-lines">${esc(plan.benefits)}</p>` : ""}</div>
+                ${posts.length ? `<div class="pxp-card"><h4>Recent exclusive posts</h4>${posts.map(p => `<p>${esc(p.title)} <small class="pxp-muted">${esc(p.media_type)}</small></p>`).join("")}</div>` : ""}
+                <div class="pxp-cta"><button type="button" class="pxp-btn" data-go>Subscribe &middot; ${money(plan.monthly_minor, plan.currency)}/month</button>
+                    <small class="pxp-muted">Renews every month until you cancel. Access lasts until the paid month ends.</small></div>`;
             payButton(view.body.querySelector("[data-go]"), { action: "subscribe", creatorId }, () => view.close());
         } catch (error) { failed(view.body, error); }
     }
@@ -314,6 +362,8 @@
             b.className = "public-profile-tab";
             b.setAttribute("role", "tab");
             b.dataset.pxpTab = kind;
+            b.setAttribute("aria-label", label);
+            b.title = label;
             b.innerHTML = `<i data-lucide="${icon}"></i><span>${label}</span>`;
             bar.appendChild(b);
         });
@@ -359,9 +409,10 @@
         button.type = "button";
         button.id = "pxpSubscribe";
         button.className = "pxp-btn";
-        button.textContent = `Subscribe ${money(data.monthly_minor, data.currency)}`;
+        button.textContent = "Subscribe";
+        button.setAttribute("aria-label", `Subscribe for ${money(data.monthly_minor, data.currency)} a month`);
         button.onclick = () => openOffer(target);
-        follow.parentElement.after(button); // own line, so the price never gets cut off
+        follow.after(button); // Following, Subscribe, Message, menu
     }
 
     /* ======================= saved posts grid ======================= */
@@ -408,7 +459,7 @@
     // Pick people, then send them the same message.
     function picker(title, content, extra = "") {
         const view = panel(title, `<input class="pxp-search" type="search" placeholder="Search people" aria-label="Search people">
-            <div class="pxp-people"></div><button type="button" class="pxp-btn" data-send disabled>Send</button>${extra}`);
+            <div class="pxp-people"></div><div class="pxp-share-bar">${extra}<button type="button" class="pxp-btn" data-send disabled>Send</button></div>`, "sheet");
         const list = view.body.querySelector(".pxp-people");
         const send = view.body.querySelector("[data-send]");
         const chosen = new Set();
@@ -420,8 +471,10 @@
             if (clean) query = query.or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`);
             const { data } = await query;
             if (id !== turn) return;
-            list.innerHTML = (data || []).map(p => `<label class="pxp-row"><span>${p.avatar_url ? `<img class="pxp-face" src="${esc(p.avatar_url)}" alt="">` : ""}
-                ${esc(nameOf(p))}</span><input type="checkbox" value="${esc(p.id)}" ${chosen.has(p.id) ? "checked" : ""}></label>`).join("") || empty("Nobody found.");
+            list.innerHTML = (data || []).map(p => `<label class="pxp-person">
+                <input type="checkbox" value="${esc(p.id)}" ${chosen.has(p.id) ? "checked" : ""}>
+                <span class="pxp-avatar">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc(nameOf(p).charAt(0).toUpperCase())}</span>
+                <span class="pxp-name">${esc(nameOf(p))}</span></label>`).join("") || empty("Nobody found.");
         };
         list.onchange = e => {
             e.target.checked ? chosen.add(e.target.value) : chosen.delete(e.target.value);
@@ -842,7 +895,8 @@
         sheet.className = "px-pick";
         sheet.setAttribute("role", "dialog");
         sheet.setAttribute("aria-label", "Preview");
-        const close = () => { urls.forEach(u => URL.revokeObjectURL(u)); sheet.remove(); };
+        let crop = null, dismiss = () => {}, chosen = false;
+        const close = () => dismiss();
         const problem = file => !file.size ? "This file is empty."
             : !fits(file, input.accept) ? "This type of file is not supported here."
             : file.size > 100 * 1024 * 1024 ? "Larger than 100 MB." : "";
@@ -870,13 +924,19 @@
                 }
                 list.appendChild(item);
             });
+            const only = files.length === 1 && files[0];
+            crop = only && /^image\/(jpeg|png|webp)$/.test(only.type) && !problem(only) && !/^pxId/.test(input.id)
+                ? framer(list, urls.get(only), input.id) : null;
             sheet.querySelector("[data-cancel]").onclick = () => { input.value = ""; close(); };
-            sheet.querySelector("[data-use]").onclick = () => {
-                if (files.length !== input.files.length) {
+            sheet.querySelector("[data-use]").onclick = async () => {
+                const framed = crop && await crop();
+                if (framed) files = [new File([framed], files[0].name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" })];
+                if (framed || files.length !== input.files.length) {
                     const keep = new DataTransfer();
                     files.forEach(f => keep.items.add(f));
                     input.files = keep.files;
                 }
+                chosen = true;
                 close();
                 accepted.add(input);
                 input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -885,6 +945,65 @@
         draw();
         // inside an open dialog the sheet must join it, or it would be hidden behind
         (input.closest("dialog[open]") || document.body).appendChild(sheet);
+        dismiss = window.patriodxOverlay(sheet, () => {
+            if (!chosen) input.value = "";
+            urls.forEach(u => URL.revokeObjectURL(u));
+        });
+    }
+
+    // Instagram-style framing: pick a shape, drag to position, zoom. Returns the new picture or null.
+    function framer(list, url, inputId) {
+        const shapes = inputId === "profileAvatarInput" ? [["1:1", 1]]
+            : inputId === "profileBannerInput" ? [["3:1", 3]]
+            : [["Original", 0], ["1:1", 1], ["4:5", 0.8], ["16:9", 16 / 9]];
+        const figure = list.querySelector("figure");
+        const img = figure.querySelector("img");
+        const frame = document.createElement("div");
+        frame.className = "px-frame";
+        const tools = document.createElement("div");
+        tools.className = "px-frame-tools";
+        tools.innerHTML = `<div>${shapes.map(([name], i) => `<button type="button" data-shape="${i}">${name}</button>`).join("")}</div>
+            <input type="range" min="1" max="3" step="0.01" value="1" aria-label="Zoom">`;
+        frame.appendChild(img);
+        figure.prepend(frame, tools);
+        let ratio = shapes[0][1], zoom = 1, x = 0, y = 0, ready = false;
+
+        function paint() {
+            if (!ready) return;
+            const shape = ratio || img.naturalWidth / img.naturalHeight;
+            const width = Math.min(list.clientWidth - 16, 520, (window.innerHeight * 0.6) * shape);
+            const height = width / shape;
+            const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight) * zoom;
+            const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+            x = Math.min(0, Math.max(width - w, x));
+            y = Math.min(0, Math.max(height - h, y));
+            Object.assign(frame.style, { width: width + "px", height: height + "px" });
+            Object.assign(img.style, { width: w + "px", height: h + "px", transform: `translate(${x}px, ${y}px)` });
+            tools.querySelectorAll("[data-shape]").forEach(b => b.classList.toggle("is-on", shapes[b.dataset.shape][1] === ratio));
+        }
+        img.onload = () => { ready = true; paint(); };
+        if (img.complete && img.naturalWidth) img.onload();
+        tools.onclick = e => {
+            const b = e.target.closest("[data-shape]");
+            if (b) { ratio = shapes[b.dataset.shape][1]; x = y = 0; paint(); }
+        };
+        tools.querySelector("input").oninput = e => { zoom = Number(e.target.value); paint(); };
+        let last = null;
+        frame.onpointerdown = e => { last = e; frame.setPointerCapture(e.pointerId); };
+        frame.onpointermove = e => { if (!last) return; x += e.clientX - last.clientX; y += e.clientY - last.clientY; last = e; paint(); };
+        frame.onpointerup = frame.onpointercancel = () => { last = null; };
+
+        return () => {
+            if (!ready || (!ratio && zoom === 1)) return Promise.resolve(null);
+            const scale = parseFloat(img.style.width) / img.naturalWidth;
+            const sw = frame.clientWidth / scale, sh = frame.clientHeight / scale;
+            const out = Math.min(1, 2048 / Math.max(sw, sh));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(sw * out);
+            canvas.height = Math.round(sh * out);
+            canvas.getContext("2d").drawImage(img, -x / scale, -y / scale, sw, sh, 0, 0, canvas.width, canvas.height);
+            return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+        };
     }
 
     window.addEventListener("change", event => {
@@ -972,7 +1091,6 @@
     "use strict";
     const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
     const MODEL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
-    const toast = (m, t = "info") => showPATRIODXToast(m, t);
     let loading = null;
 
     function loadDetector() {
@@ -1070,15 +1188,12 @@
         (input.closest("dialog[open]") || document.body).appendChild(sheet);
         const video = sheet.querySelector("video"), hint = sheet.querySelector(".px-cam-hint"), shot = sheet.querySelector(".px-cam-shot");
         let stream, timer, closed = false;
-        const close = () => {
+        const close = window.patriodxOverlay(sheet, () => {
             closed = true;
             clearTimeout(timer);
             stream?.getTracks().forEach(track => track.stop());
-            sheet.remove();
-            window.removeEventListener("pagehide", close);
-        };
+        });
         sheet.querySelector("[data-close]").onclick = close;
-        window.addEventListener("pagehide", close);
 
         try {
             if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: "NotSupportedError" });
@@ -1091,22 +1206,15 @@
         } catch (error) {
             close();
             status.textContent = error.name === "NotAllowedError"
-                ? "Camera access was refused. Allow the camera in your settings, or choose a selfie photo below."
-                : "The camera is not available here. Choose a selfie photo below instead.";
-            input.closest("label").hidden = false;
+                ? "Camera access was refused. Allow the camera for PATRIODX in your settings, then try again."
+                : "No camera is available. Use a device with a camera to verify your ID.";
             return;
         }
 
         hint.textContent = "Loading face check...";
-        let detector;
+        let detector = null;
         try { detector = await loadDetector(); }
-        catch (error) {
-            console.warn("Face detection unavailable:", error);
-            close();
-            status.textContent = "The face check could not load. Choose a selfie photo below; a person will check it.";
-            input.closest("label").hidden = false;
-            return;
-        }
+        catch (error) { console.warn("Face detection unavailable:", error); }
         if (closed) return;
 
         let steady = 0;
@@ -1115,10 +1223,13 @@
             const w = video.videoWidth, h = video.videoHeight;
             if (w && h) {
                 let text;
-                try { text = advice(detector.detect(video).detections, w, h, measure(video, w, h).light); }
+                try {
+                    text = detector ? advice(detector.detect(video).detections, w, h, measure(video, w, h).light) : "";
+                }
                 catch (error) { console.warn(error); text = "The face check stopped. Close and try again."; }
                 steady = text ? 0 : steady + 1;
-                hint.textContent = text || "Hold still, then take the photo.";
+                hint.textContent = text || (detector ? "Hold still, then take the photo."
+                    : "Face check unavailable. Centre your face; a person will check it.");
                 shot.disabled = steady < 3;
                 sheet.classList.toggle("is-ready", !shot.disabled);
             }
@@ -1132,31 +1243,17 @@
             canvas.height = video.videoHeight;
             canvas.getContext("2d").drawImage(video, 0, 0);
             // check the captured picture itself, not only the preview before it
-            const faces = detector.detect(canvas).detections;
-            const problem = advice(faces, canvas.width, canvas.height, measure(canvas, canvas.width, canvas.height).light);
+            const problem = detector && advice(detector.detect(canvas).detections, canvas.width, canvas.height,
+                measure(canvas, canvas.width, canvas.height).light);
             if (problem) { hint.textContent = problem; return; }
             canvas.toBlob(blob => {
                 setFile(input, blob);
-                status.textContent = "Selfie taken. One face was found (this is not an identity check).";
+                window.patriodxSelfie = input.files[0];
+                status.textContent = detector ? "Selfie taken. One face was found (this is not an identity check)."
+                    : "Selfie taken. A person will check it.";
                 close();
             }, "image/jpeg", 0.92);
         };
-    }
-
-    // A selfie chosen from the gallery (only offered when the camera cannot be used).
-    async function checkChosenSelfie(input, status) {
-        const file = input.files[0];
-        if (!file || file.name === "selfie.jpg") return;
-        try {
-            const [detector, image] = await Promise.all([loadDetector(), createImageBitmap(file)]);
-            const count = detector.detect(image).detections.length;
-            if (count !== 1) {
-                input.value = "";
-                status.textContent = count ? "That photo shows more than one face. Choose one of only you."
-                    : "No face was found in that photo. Choose a clearer one.";
-                toast(status.textContent, "warning");
-            } else status.textContent = "One face found (this is not an identity check).";
-        } catch (_) { status.textContent = "Automatic face check not available. A person will check your photo."; }
     }
 
     function enhance() {
@@ -1168,10 +1265,9 @@
         box.innerHTML = `<button type="button" class="px-prem-save px-cam-open">Take selfie with camera</button>
             <p class="px-prem-muted" aria-live="polite">The face check happens on your device. No face measurements are saved or sent.</p>`;
         label.before(box);
-        label.hidden = true;
+        label.classList.add("px-gone"); // no choosing or uploading an old picture
         const status = box.querySelector("p");
         box.querySelector("button").onclick = () => openCamera(input, status);
-        input.addEventListener("change", () => checkChosenSelfie(input, status));
         const id = document.getElementById("pxIdFile");
         id?.addEventListener("change", () => checkId(id));
     }
@@ -1179,4 +1275,67 @@
     new MutationObserver(enhance).observe(document.body, { childList: true, subtree: true });
     enhance();
     window.patriodxVerifyChecks = { advice, idProblems, measure };
+})();
+
+/* PATRIODX: feels like an app. Refresh stays put, hardware Back, keyboard. */
+(function () {
+    "use strict";
+    const root = document.documentElement;
+    const KEY = "pxScroll";
+
+    /* Refreshing someone's profile must not flash your own first. */
+    let viewing = null;
+    try { viewing = sessionStorage.getItem("patriodxViewedPublicProfileId"); } catch (_) { /* private mode */ }
+    if (viewing && location.hash === "#profile") {
+        root.classList.add("px-restoring");
+        const card = document.getElementById("publicProfileCard");
+        const done = () => root.classList.remove("px-restoring");
+        const early = setInterval(() => {
+            if (!currentUser || !supabaseClient) return;
+            clearInterval(early);
+            if (viewing !== String(currentUser.id)) {
+                Promise.resolve(loadPublicProfile(viewing))
+                    .then(() => { window.patriodxRestoredProfile = viewing; })
+                    .finally(done);
+            }
+            else done();
+        }, 100);
+        setTimeout(() => { clearInterval(early); done(); }, 8000);
+        if (!card) done();
+    }
+
+    /* Return to the same place in the feed after a refresh. */
+    const navigation = performance.getEntriesByType("navigation")[0];
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    window.addEventListener("pagehide", () => {
+        const y = document.body.style.position === "fixed" ? -parseInt(document.body.style.top, 10) : window.scrollY;
+        try { sessionStorage.setItem(KEY, JSON.stringify({ hash: location.hash, y })); } catch (_) { /* ignore */ }
+    });
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(KEY)); } catch (_) { /* ignore */ }
+    if (navigation?.type === "reload" && saved?.y > 0 && saved.hash === location.hash) {
+        let tries = 0, stopped = false;
+        ["touchstart", "wheel", "keydown"].forEach(type => window.addEventListener(type, () => { stopped = true; }, { once: true, passive: true }));
+        const timer = setInterval(() => {
+            if (stopped || ++tries > 50) return clearInterval(timer);
+            if (document.documentElement.scrollHeight - window.innerHeight < saved.y) return; // still loading
+            window.scrollTo({ top: saved.y, behavior: "instant" });
+            clearInterval(timer);
+        }, 150);
+    }
+
+    /* Android hardware Back (needs the @capacitor/app plugin in the app project). */
+    const app = window.Capacitor?.Plugins?.App;
+    if (app?.addListener && window.Capacitor.isNativePlatform?.()) {
+        app.addListener("backButton", ({ canGoBack }) => {
+            if (canGoBack || history.state?.pxp) history.back();
+            else app.exitApp();
+        });
+    }
+
+    /* Keep the box you are typing in above the keyboard. */
+    window.visualViewport?.addEventListener("resize", () => {
+        const field = document.activeElement;
+        if (field?.closest?.(".pxp") && /^(INPUT|TEXTAREA)$/.test(field.tagName)) field.scrollIntoView({ block: "center" });
+    });
 })();

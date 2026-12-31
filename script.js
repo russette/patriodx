@@ -6580,7 +6580,8 @@ if (sharedProfileId) {
     await loadPublicProfile(sharedProfileId);
 } else if (
     savedPublicProfileId &&
-    savedPublicProfileId !== String(currentUser.id)
+    savedPublicProfileId !== String(currentUser.id) &&
+    savedPublicProfileId !== window.patriodxRestoredProfile // already restored early
 ) {
     await loadPublicProfile(savedPublicProfileId);
 } else if (
@@ -14789,6 +14790,7 @@ var PATRIODX_OWNER_SEAL_PATH =
 // X-style rounded 8-lobe seal (Blue and Pro)
 var PATRIODX_BADGE_SEAL_PATH =
     "M12 0.45 L12.75 0.50 L13.49 0.67 L14.20 0.94 L14.86 1.31 L15.47 1.79 L15.94 2.48 L16.77 2.33 L17.53 2.41 L18.27 2.62 L18.96 2.93 L19.60 3.34 L20.17 3.83 L20.66 4.40 L21.07 5.04 L21.38 5.73 L21.59 6.47 L21.67 7.23 L21.52 8.06 L22.21 8.53 L22.69 9.14 L23.06 9.80 L23.33 10.51 L23.50 11.25 L23.55 12 L23.50 12.75 L23.33 13.49 L23.06 14.20 L22.69 14.86 L22.21 15.47 L21.52 15.94 L21.67 16.77 L21.59 17.53 L21.38 18.27 L21.07 18.96 L20.66 19.60 L20.17 20.17 L19.60 20.66 L18.96 21.07 L18.27 21.38 L17.53 21.59 L16.77 21.67 L15.94 21.52 L15.47 22.21 L14.86 22.69 L14.20 23.06 L13.49 23.33 L12.75 23.50 L12 23.55 L11.25 23.50 L10.51 23.33 L9.80 23.06 L9.14 22.69 L8.53 22.21 L8.06 21.52 L7.23 21.67 L6.47 21.59 L5.73 21.38 L5.04 21.07 L4.40 20.66 L3.83 20.17 L3.34 19.60 L2.93 18.96 L2.62 18.27 L2.41 17.53 L2.33 16.77 L2.48 15.94 L1.79 15.47 L1.31 14.86 L0.94 14.20 L0.67 13.49 L0.50 12.75 L0.45 12 L0.50 11.25 L0.67 10.51 L0.94 9.80 L1.31 9.14 L1.79 8.53 L2.48 8.06 L2.33 7.23 L2.41 6.47 L2.62 5.73 L2.93 5.04 L3.34 4.40 L3.83 3.83 L4.40 3.34 L5.04 2.93 L5.73 2.62 L6.47 2.41 L7.23 2.33 L8.06 2.48 L8.53 1.79 L9.14 1.31 L9.80 0.94 L10.51 0.67 L11.25 0.50Z";
+var PATRIODX_BUSINESS_SEAL_PATH = "M12 .3 14.9 3.1 18.9 2.5 19.6 6.5 23.1 8.4 21.4 12 23.1 15.6 19.6 17.5 18.9 21.5 14.9 20.9 12 23.7 9.1 20.9 5.1 21.5 4.4 17.5.9 15.6 2.6 12 .9 8.4 4.4 6.5 5.1 2.5 9.1 3.1Z";
 var PATRIODX_BADGE_CHECK_PATH = "M7.2 12.3l3.3 3.3 6.4-6.6";
 
 // Is the subscription itself active (ignores the identity cool-off)?
@@ -14898,7 +14900,8 @@ function patriodxTierBadgeMarkup(tier, userId) {
     const config = PATRIODX_PREMIUM_TIERS[tier];
     if (!config) return "";
 
-    const shape = PATRIODX_BADGE_SEAL_PATH;
+    // Business accounts have their own ten-point seal.
+    const shape = tier === "business" ? PATRIODX_BUSINESS_SEAL_PATH : PATRIODX_BADGE_SEAL_PATH;
     const owner = String(userId || "").replace(/[^a-zA-Z0-9-]/g, "");
 
     return `
@@ -44433,6 +44436,11 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
             if (![idFile, selfieFile].every(file => file.type.startsWith("image/") && file.size <= 5 * 1024 * 1024)) {
                 showPATRIODXToast("Both files must be images of 5 MB or less.", "warning");
+                return;
+            }
+
+            if (selfieFile !== window.patriodxSelfie) {
+                showPATRIODXToast("Take your selfie with the camera before submitting.", "warning");
                 return;
             }
 
