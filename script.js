@@ -17695,13 +17695,20 @@ async function loadMessages(conversationId) {
         </div>
     `;
 
-    const { data: messages, error } = await supabaseClient
+    // Newest 50 first; "Load earlier messages" asks for more.
+    const limits = window.patriodxMessageLimits || (window.patriodxMessageLimits = new Map());
+    const limit = limits.get(requestedConversation) || 50;
+    const { data: newest, error } = await supabaseClient
         .from("messages")
         .select("*")
         .eq("conversation_id", requestedConversation)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false })
+        .limit(limit);
+    const messages = newest ? [...newest].reverse() : newest;
+    const hasEarlier = (newest?.length || 0) >= limit;
 
     if (!isCurrentRequest()) return;
+    requestedList.dataset.earlier = hasEarlier ? requestedConversation : "";
 
     if (error) {
         console.error("Could not load messages:", error);
@@ -23181,7 +23188,7 @@ function renderNotifications() {
                 icon = "repeat-2";
             }
 
-            icon = ({ tag: "at-sign", follow_request: "user-plus", unlock: "lock-open",
+            icon = ({ tag: "at-sign", story_like: "heart", follow_request: "user-plus", unlock: "lock-open",
                 subscription: "star", payment: "credit-card", support: "life-buoy" })[notification.type] || icon;
           const createdAt =
     notification.created_at
@@ -29610,6 +29617,9 @@ if (!options.preserveHistory) {
         );
 
     }
+    // The page lock belongs to the open menu; leaving it behind froze scrolling.
+    document.body.classList.remove("mobile-sidebar-open");
+    document.getElementById("mobileMoreButton")?.setAttribute("aria-expanded", "false");
 
 }
 /* =========================================================
@@ -44413,7 +44423,8 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
             .maybeSingle();
 
         if (latest?.status === "pending") {
-            box.innerHTML = `<h3>ID verification</h3><p class="px-prem-notice">Your request is waiting for review. We will update this page when it is done.</p>`;
+            box.innerHTML = `<h3>ID verification</h3><p class="px-prem-notice" data-pal>PAL: checking where your request is...</p>`;
+            window.patriodxPalStatus?.(box, tier);
             return;
         }
 
@@ -44535,7 +44546,10 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                     );
                 }
 
-                if (result.processing) {
+                if (result.decision === "rejected") {
+                    botMessage =
+                        "PAL could not accept these photos. The reason is shown below.";
+                } else if (result.processing) {
                     botMessage =
                         "Your evidence is being checked. Founder review is still required.";
                 } else if (result.assessment) {
@@ -44571,6 +44585,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
         root.innerHTML = back;
         root.querySelector("#pxBackFromReview").addEventListener("click", () => navigatePATRIODX("premium"));
+        if (currentProfile?.is_owner) window.patriodxPalPanel?.(root);
         if (window.lucide) window.lucide.createIcons();
 
         if (!currentProfile?.is_owner) {
@@ -45363,14 +45378,18 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         return window.patriodxViewerTier || "none";
     }
 
-    function hasBusinessAccess() {
-        if (tier() !== "none") return true;
+    // Seller tools are Business only. Pro also gets Analytics.
+    function hasBusinessAccess(page) {
+        if (tier() === "business") return true;
         if (currentProfile && currentProfile.is_owner) return true;
+        if (page === "analytics" && tier() === "pro") return true;
         return paidBusinessPlan;
     }
 
     function applyAccess() {
-        document.body.classList.toggle("px-has-business", hasBusinessAccess());
+        const full = hasBusinessAccess(), analytics = hasBusinessAccess("analytics");
+        document.body.classList.toggle("px-has-business", analytics);
+        document.body.classList.toggle("px-analytics-only", analytics && !full);
     }
 
     async function loadAccess() {
@@ -45398,7 +45417,7 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         // Someone without access who is looking at a business page: send them to Premium.
         const hash = String(window.location.hash || "").replace("#", "");
 
-        if (BUSINESS_PAGES.includes(hash) && !hasBusinessAccess()) {
+        if (BUSINESS_PAGES.includes(hash) && !hasBusinessAccess(hash)) {
             navigatePATRIODX("premium");
         }
     }
@@ -45410,8 +45429,8 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
         navigatePATRIODX = function (page) {
             const args = Array.prototype.slice.call(arguments);
 
-            if (accessKnown && BUSINESS_PAGES.includes(page) && !hasBusinessAccess()) {
-                showPATRIODXToast("Business tools are part of PATRIODX Premium.", "info");
+            if (accessKnown && BUSINESS_PAGES.includes(page) && !hasBusinessAccess(page)) {
+                showPATRIODXToast("This tool needs a PATRIODX Business membership.", "info");
                 args[0] = "premium";
             }
 

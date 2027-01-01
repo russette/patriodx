@@ -614,9 +614,32 @@ export default async function handler(req, res) {
                 "Assessment was not saved because the verification request is no longer pending or processing."
             );
         }
+        // PAL turns down only what is certainly unusable. It never approves:
+        // there is no face match, liveness or document check here.
+        const reasons = [];
+        for (const [name, image] of [["ID photo", idImage], ["selfie", selfieImage]]) {
+            if (!image.valid) reasons.push(`The ${name} could not be opened. Send a JPG or PNG photo.`);
+            else if (image.width && image.height && (image.width < 320 || image.height < 320)) {
+                reasons.push(`The ${name} is too small to read (${image.width} x ${image.height}). Retake it closer and in good light.`);
+            }
+        }
+        if (assessment.findings.identical_images) {
+            reasons.push("The ID photo and the selfie are the same picture. Send a photo of your ID and a separate live selfie.");
+        }
+        let decision = "manual_review";
+        if (reasons.length) {
+            const { data: rejected, error: rejectError } = await supabaseAdmin.rpc("px_pal_reject", {
+                p_request: request.id,
+                p_reason: reasons.join(" ")
+            });
+            if (rejectError) console.error("PAL rejection was not saved:", rejectError);
+            else if (rejected) decision = "rejected";
+        }
+
         return res.status(200).json({
             status: true,
             request_id: request.id,
+            decision,
             assessment
         });
 

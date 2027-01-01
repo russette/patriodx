@@ -1307,14 +1307,17 @@
     if (viewing && location.hash === "#profile") {
         root.classList.add("px-restoring");
         const card = document.getElementById("publicProfileCard");
-        const done = () => root.classList.remove("px-restoring");
+        window.patriodxPreservePublicProfileOnNavigation = true; // start-up must not swap in your own profile
+        const done = () => {
+            root.classList.remove("px-restoring");
+            window.patriodxPreservePublicProfileOnNavigation = false;
+        };
         const early = setInterval(() => {
             if (!currentUser || !supabaseClient) return;
             clearInterval(early);
             if (viewing !== String(currentUser.id)) {
-                Promise.resolve(loadPublicProfile(viewing))
-                    .then(() => { window.patriodxRestoredProfile = viewing; })
-                    .finally(done);
+                window.patriodxRestoredProfile = viewing; // set first, so it is not loaded twice
+                Promise.resolve(loadPublicProfile(viewing)).finally(done);
             }
             else done();
         }, 100);
@@ -1699,8 +1702,30 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
                 <div class="px-tiles">${tile(paid.length, "Paid orders")}${tile(all.length - paid.length, "Not paid")}</div>
                 ${best.length ? `<h4>Best sellers</h4>${best.map(([name, n]) => `<div class="pxp-row"><span>${esc(name)}</span><strong>${n} sold</strong></div>`).join("")}` : ""}`;
         };
-        const [a, b] = await Promise.all([creator().catch(() => ""), seller().catch(() => "")]);
-        view.body.innerHTML = `<div class="pxp-card"><h4>Creator earnings</h4>${a}</div><div class="pxp-card"><h4>Store sales</h4>${b}</div>`;
+        const stories = async () => {
+            const { data, error } = await supabaseClient.rpc("px_my_story_stats");
+            if (error) return '<p class="pxp-muted">Story figures are not switched on yet.</p>';
+            if (!data?.length) return '<p class="pxp-muted">You have not posted a story yet.</p>';
+            const sum = key => data.reduce((n, s) => n + Number(s[key]), 0);
+            return `<div class="px-tiles">${tile(data.length, "Stories")}${tile(sum("views"), "Views")}${tile(sum("likes"), "Likes")}</div>
+                ${data.slice(0, 5).map(s => `<div class="pxp-row"><span>${esc(new Date(s.created_at).toLocaleDateString())}</span><strong>${s.views} views &middot; ${s.likes} likes</strong></div>`).join("")}
+                <p class="pxp-muted">Stories cannot be sold yet, so there are no story sales or story earnings.</p>`;
+        };
+        const history = async () => {
+            const { data } = await supabaseClient.from("creator_payments").select("kind, amount_minor, commission_minor, currency, paid_at")
+                .eq("creator_id", me).eq("status", "paid").order("paid_at", { ascending: false }).limit(20);
+            return (data || []).map(p => `<div class="pxp-row"><span>${p.kind === "unlock" ? "Post unlocked" : "Subscription"} &middot; ${esc(new Date(p.paid_at).toLocaleDateString())}</span>
+                <strong>${esc(money((p.amount_minor - p.commission_minor) / 100, p.currency || "USD"))}</strong></div>`).join("")
+                || '<p class="pxp-muted">No payments yet.</p>';
+        };
+        const eligibility = () => {
+            const p = currentProfile || {}, missing = [];
+            if (!p.is_owner && (typeof getPATRIODXTier !== "function" || getPATRIODXTier(p) === "none")) missing.push("an active Premium plan");
+            if (!p.is_owner && !p.id_verified) missing.push("a verified ID");
+            return missing.length ? `<div class="pxp-card"><h4>Earning on PATRIODX</h4><p>To sell Exclusive content you need ${missing.join(" and ")}.</p></div>` : "";
+        };
+        const [a, b, c, d] = await Promise.all([creator, seller, stories, history].map(load => load().catch(() => "")));
+        view.body.innerHTML = eligibility() + `<div class="pxp-card"><h4>Stories</h4>${c}</div><div class="pxp-card"><h4>Payment history</h4>${d}</div>` + `<div class="pxp-card"><h4>Creator earnings</h4>${a}</div><div class="pxp-card"><h4>Store sales</h4>${b}</div>`;
     }
     window.patriodxDashboard = openDashboard;
 
@@ -1781,4 +1806,501 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
         }, 1000);
     }
     document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
+})();
+
+/* PATRIODX: profile sections, story likes, notification pictures, square avatars, hidden counts, PAL. */
+(function () {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const signedIn = () => typeof currentUser !== "undefined" && currentUser?.id && typeof supabaseClient !== "undefined" && supabaseClient;
+
+    /* ---------- profile sections appear only when there is something in them ---------- */
+    const head = q => q.select("id", { count: "exact", head: true });
+    const filled = {
+        media: async id => (await head(supabaseClient.from("posts")).eq("user_id", id).or("image_url.not.is.null,video_url.not.is.null")).count,
+        reposts: async id => (await head(supabaseClient.from("post_reposts")).eq("user_id", id)).count,
+        exclusive: async id => (await head(supabaseClient.from("exclusive_posts")).eq("creator_id", id).eq("status", "published")).count,
+        marketplace: async id => {
+            const shops = (await supabaseClient.from("marketplace_seller_profiles").select("business_id").eq("seller_id", id)).data || [];
+            return shops.length ? (await head(supabaseClient.from("marketplace_products")).in("business_id", shops.map(s => s.business_id))).count : 0;
+        },
+        jobs: async id => (await head(supabaseClient.from("job_posts")).eq("business_id", id)).count
+    };
+    const known = new Map(); // "user:section" -> has content
+    const bars = () => [...document.querySelectorAll(".public-profile-tabs")];
+    const kindOf = b => b.dataset.pxpTab || b.dataset.publicProfileTab || b.dataset.ownProfileTab;
+    async function sections(bar, fresh) {
+        if (!signedIn()) return;
+        const own = bar.classList.contains("own-profile-tabs");
+        const id = own ? currentUser.id : viewedProfileUserId;
+        if (!id) return;
+        bar.dataset.user = id;
+        const optional = [...bar.querySelectorAll(".public-profile-tab")].filter(b => filled[kindOf(b)]);
+        const apply = () => optional.forEach(b => b.classList.toggle("px-gone", !known.get(`${id}:${kindOf(b)}`)));
+        apply(); // unknown sections stay hidden, so nothing flashes and disappears
+        await Promise.all(optional.map(async b => {
+            const key = `${id}:${kindOf(b)}`;
+            if (!fresh && known.has(key)) return;
+            try { known.set(key, (await filled[kindOf(b)](id)) > 0); } catch { known.set(key, true); }
+        }));
+        if (bar.dataset.user !== String(id)) return;
+        apply();
+        restoreTab(bar);
+        const active = bar.querySelector(".public-profile-tab.is-active");
+        if (active?.classList.contains("px-gone")) bar.querySelector(".public-profile-tab")?.click();
+    }
+
+    /* ---------- the chosen profile tab survives a refresh; swipe between tabs ---------- */
+    const TAB = "pxProfileTab";
+    let wanted = null;
+    try {
+        if (performance.getEntriesByType("navigation")[0]?.type === "reload") wanted = JSON.parse(sessionStorage.getItem(TAB));
+    } catch { /* private mode */ }
+    function restoreTab(bar) {
+        if (!wanted || wanted.user !== bar.dataset.user) return;
+        const button = [...bar.querySelectorAll(".public-profile-tab")].find(b => kindOf(b) === wanted.tab);
+        wanted = null;
+        if (button && !button.classList.contains("px-gone")) button.click();
+    }
+    document.addEventListener("click", e => {
+        const button = e.target.closest?.(".public-profile-tab");
+        const bar = button?.closest(".public-profile-tabs");
+        if (!bar?.dataset.user || !e.isTrusted) return;
+        wanted = null;
+        try { sessionStorage.setItem(TAB, JSON.stringify({ user: bar.dataset.user, tab: kindOf(button) })); } catch { /* ignore */ }
+    }, true);
+    let swipe = null;
+    document.addEventListener("touchstart", e => {
+        const area = e.target.closest?.("#publicProfilePostsContainer, #ownProfilePostsContent");
+        const t = e.touches[0];
+        swipe = area && t.clientX > 30 && !e.target.closest("video, input, textarea, .public-profile-tabs") ? { area, x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+    document.addEventListener("touchend", e => {
+        if (!swipe) return;
+        const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+        const buttons = [...swipe.area.querySelectorAll(".public-profile-tab:not(.px-gone)")];
+        swipe = null;
+        if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) / 2) return;
+        const at = buttons.findIndex(b => b.classList.contains("is-active"));
+        buttons[at + (dx < 0 ? 1 : -1)]?.click();
+    }, { passive: true });
+
+    function watchProfiles() {
+        const follow = $("publicProfileFollowButton"), card = $("profile");
+        const publicBar = () => bars().find(b => !b.classList.contains("own-profile-tabs"));
+        const ownBar = () => bars().find(b => b.classList.contains("own-profile-tabs"));
+        let last = null;
+        if (follow) new MutationObserver(() => {
+            if (viewedProfileUserId === last) return;
+            last = viewedProfileUserId;
+            const bar = publicBar();
+            if (bar) sections(bar, true);
+        }).observe(follow, { childList: true, characterData: true, subtree: true });
+        let shown = false;
+        const check = () => {
+            const visible = !!card && card.offsetParent !== null && !!signedIn();
+            if (visible && !shown && ownBar()) sections(ownBar(), true);
+            shown = visible;
+        };
+        if (card) new MutationObserver(check).observe(card, { attributes: true, attributeFilter: ["class", "style"] });
+        const wait = setInterval(() => { if (signedIn()) { clearInterval(wait); check(); } }, 300);
+        setTimeout(() => clearInterval(wait), 30000);
+        bars().forEach(bar => bar.querySelectorAll(".public-profile-tab").forEach(b => { if (filled[kindOf(b)]) b.classList.add("px-gone"); }));
+    }
+
+    /* ---------- story viewers show who liked ---------- */
+    let likesChannel = null;
+    if (typeof loadPATRIODXStoryViewers === "function") {
+        const base = loadPATRIODXStoryViewers;
+        loadPATRIODXStoryViewers = async function (storyId) {
+            await base.apply(this, arguments);
+            const list = $("storyViewerViewsList");
+            if (!list || !storyId) return;
+            list.dataset.story = storyId;
+            const likes = (await supabaseClient.from("story_likes").select("user_id").eq("story_id", storyId)).data || [];
+            const people = likes.length ? (await supabaseClient.from("profiles").select("id, username, display_name, avatar_url")
+                .in("id", likes.map(l => l.user_id))).data || [] : [];
+            if (list.dataset.story !== String(storyId)) return;
+            list.querySelectorAll(".px-liked, .px-likes-total").forEach(n => n.remove());
+            people.forEach(person => {
+                let row = [...list.querySelectorAll(".story-viewer-person")]
+                    .find(r => r.querySelector("small")?.textContent === `@${person.username}`);
+                if (!row) { // liked before the view was saved
+                    row = document.createElement("button");
+                    row.type = "button";
+                    row.className = "story-viewer-person";
+                    row.innerHTML = `<span class="story-viewer-person-avatar">${person.avatar_url ? `<img src="${esc(person.avatar_url)}" alt="">` : ""}</span>
+                        <span class="story-viewer-person-details"><strong>${esc(person.display_name || person.username)}</strong><small>@${esc(person.username)}</small></span>`;
+                    row.onclick = async () => { closePATRIODXStoryViewer(); await loadPublicProfile(person.id); };
+                    list.querySelector(".story-viewers-empty")?.remove();
+                    list.appendChild(row);
+                }
+                row.insertAdjacentHTML("beforeend", '<span class="px-liked" role="img" aria-label="Liked your story">&#9829;</span>');
+                list.prepend(row);
+            });
+            if (people.length) list.insertAdjacentHTML("afterbegin", `<p class="px-likes-total">&#9829; ${people.length} ${people.length === 1 ? "like" : "likes"}</p>`);
+        };
+    }
+    function watchLikes() {
+        if (likesChannel || !signedIn()) return;
+        likesChannel = supabaseClient.channel("px-story-likes")
+            .on("postgres_changes", { event: "*", schema: "public", table: "story_likes" }, () => {
+                const panel = $("storyViewerViewsPanel"), id = $("storyViewerViewsButton")?.dataset.storyId;
+                if (panel && !panel.hidden && id) loadPATRIODXStoryViewers(id);
+            }).subscribe();
+    }
+
+    /* ---------- notifications carry a picture of what they are about ---------- */
+    const thumbs = new Map(); // "type:related_id" -> {src, video, text}
+    async function fetchThumbs(items) {
+        const need = types => [...new Set(items.filter(n => types.includes(n.type) && n.related_id && !thumbs.has(`${n.type}:${n.related_id}`)).map(n => n.related_id))];
+        const put = (types, id, value) => types.forEach(t => thumbs.set(`${t}:${id}`, value));
+        const run = async (types, query, value) => {
+            const ids = need(types);
+            if (!ids.length) return;
+            const { data, error } = await query(ids);
+            if (error) return;
+            ids.forEach(id => put(types, id, null));
+            (data || []).forEach(row => put(types, row.id, value(row)));
+        };
+        await Promise.all([
+            run(["like", "comment", "repost", "tag"], ids => supabaseClient.from("posts").select("id, image_url, video_url, content").in("id", ids),
+                p => p.image_url ? { src: p.image_url } : p.video_url ? { src: p.video_url, video: true } : { text: p.content }),
+            run(["story_like"], ids => supabaseClient.from("stories").select("id, media_url, media_type").in("id", ids),
+                s => ({ src: s.media_url, video: /video/i.test(s.media_type || "") })),
+            run(["unlock", "payment"], ids => supabaseClient.from("exclusive_posts").select("id, preview_path").in("id", ids),
+                p => p.preview_path ? { src: supabaseClient.storage.from("exclusive-previews").getPublicUrl(p.preview_path).data.publicUrl } : null),
+            (async () => {
+                const ids = need(["sale"]);
+                if (!ids.length) return;
+                const lines = (await supabaseClient.from("marketplace_order_items").select("order_id, product_id").in("order_id", ids)).data || [];
+                const products = lines.length ? (await supabaseClient.from("products").select("id, image_url").in("id", lines.map(l => l.product_id))).data || [] : [];
+                ids.forEach(id => {
+                    const line = lines.find(l => l.order_id === id), p = products.find(x => x.id === line?.product_id);
+                    put(["sale"], id, p?.image_url ? { src: p.image_url } : null);
+                });
+            })()
+        ]);
+    }
+    function paintThumbs() {
+        document.querySelectorAll("#notificationsList .notification-item").forEach(item => {
+            const id = item.getAttribute("onclick")?.match(/'([^']+)'/)?.[1];
+            const n = notificationsCache.find(x => x.id === id);
+            const t = n && thumbs.get(`${n.type}:${n.related_id}`);
+            if (!t || item.querySelector(".px-notif-thumb")) return;
+            const box = document.createElement("span");
+            box.className = "px-notif-thumb";
+            box.innerHTML = t.video ? `<video src="${esc(t.src)}#t=0.1" muted playsinline preload="metadata"></video>`
+                : t.src ? `<img src="${esc(t.src)}" alt="" loading="lazy">` : `<span>${esc(String(t.text || "").slice(0, 40))}</span>`;
+            item.insertBefore(box, item.querySelector(".notification-unread-dot"));
+        });
+    }
+    if (typeof renderNotifications === "function") {
+        const render = renderNotifications;
+        renderNotifications = function () {
+            render.apply(this, arguments);
+            paintThumbs();
+            fetchThumbs(notificationsCache.slice(0, 60)).then(paintThumbs).catch(error => console.warn("Notification pictures:", error));
+        };
+    }
+    if (typeof handleNotificationClick === "function") {
+        const click = handleNotificationClick;
+        handleNotificationClick = async function (id) {
+            const n = notificationsCache.find(x => x.id === id);
+            const idCheck = n?.type === "system" && n.title === "ID verification";
+            if (n?.type !== "story_like" && !idCheck) return click.apply(this, arguments);
+            if (!n.is_read) await markNotificationRead(id, false);
+            if (idCheck) return navigatePATRIODX("premium");
+            if (!patriodxStoryViewerStories.some(s => s.id === n.related_id) && typeof loadPATRIODXStories === "function") await loadPATRIODXStories();
+            const at = patriodxStoryViewerStories.findIndex(s => s.id === n.related_id);
+            if (at < 0) return showPATRIODXToast("That story has ended.", "info");
+            openPATRIODXStoryViewer(at);
+        };
+    }
+
+    /* ---------- square pictures stay square everywhere ---------- */
+    const square = new Set(); // picture addresses of business accounts
+    const plainUrl = url => String(url || "").split("?")[0];
+    function shape(img) {
+        const yes = square.has(plainUrl(img.getAttribute("src")));
+        if (!yes && !img.dataset.pxSq) return;
+        img.classList.toggle("px-sq", yes);
+        const holder = img.parentElement;
+        if (holder && /avatar|ring|photo/i.test(holder.className || "")) holder.classList.toggle("px-sq", yes);
+        if (yes) img.dataset.pxSq = "1"; else delete img.dataset.pxSq;
+    }
+    const shapeAll = root => { if (root.tagName === "IMG") shape(root); else root.querySelectorAll?.("img").forEach(shape); };
+    async function loadSquares() {
+        const { data, error } = await supabaseClient.from("profiles")
+            .select("id, avatar_url, is_verified, is_owner, verification_expires_at, verification_tier")
+            .or("verification_tier.eq.business,is_owner.eq.true").limit(1000);
+        if (error) return;
+        square.clear();
+        (data || []).forEach(p => { if (p.avatar_url && getPATRIODXTier(p) === "business") square.add(plainUrl(p.avatar_url)); });
+        shapeAll(document.body);
+    }
+
+    /* ---------- hidden counts are never painted first and removed later ---------- */
+    const hiders = new Set();
+    let viewerPost = null, viewerOwner = null;
+    const authorOf = card => card.querySelector(".social-post-author[data-profile-user-id], .social-post-avatar[data-profile-user-id], .patriodx-reel-creator[data-profile-user-id]")?.dataset.profileUserId
+        || (card.closest("#publicProfilePosts") ? viewedProfileUserId : "");
+    const hidden = id => !!id && String(id) !== String(currentUser?.id) && hiders.has(String(id));
+    function hideCounts(root) {
+        const card = root.closest?.(".social-post-card, .patriodx-reel-item");
+        (card ? [card] : [...(root.querySelectorAll?.(".social-post-card, .patriodx-reel-item") || [])]).forEach(c => {
+            const author = authorOf(c);
+            if (author) c.classList.toggle("patriodx-counts-hidden", hidden(author));
+        });
+        const viewer = $("profilePostViewer"), post = window.currentProfileViewerPostId;
+        if (!viewer || !post || post === viewerPost) return;
+        viewerPost = post; viewerOwner = null;
+        viewer.classList.add("px-counts-wait");
+        supabaseClient.from("posts").select("user_id").eq("id", post).maybeSingle().then(({ data }) => {
+            if (viewerPost !== post) return;
+            viewerOwner = data?.user_id || null;
+            viewer.classList.toggle("patriodx-counts-hidden", hidden(viewerOwner));
+            viewer.classList.remove("px-counts-wait");
+        });
+    }
+    async function loadHiders() {
+        const { data, error } = await supabaseClient.rpc("px_count_hiders");
+        if (!error) {
+            hiders.clear();
+            (data || []).forEach(row => {
+                const id = String(row?.px_count_hiders || row);
+                hiders.add(id);
+                window.patriodxCountPrivacy?.set(id, true);
+            });
+        }
+        document.documentElement.classList.remove("px-counts-loading");
+        viewerPost = null;
+        hideCounts(document.body);
+    }
+
+    /* ---------- PAL: status for the applicant, overview for the founder ---------- */
+    const API = "https://businessos-wine-eight.vercel.app/api/review-id";
+    async function askPal(requestId) {
+        const { data } = await supabaseClient.auth.getSession();
+        if (!data?.session) return;
+        await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+            body: JSON.stringify({ request_id: requestId }) });
+    }
+    const tried = new Set();
+    window.patriodxPalStatus = async function (box, tier) {
+        const note = box.querySelector("[data-pal]");
+        if (!note) return;
+        const { data, error } = await supabaseClient.rpc("px_my_pal_status");
+        if (!note.isConnected) return;
+        if (error || !data) { note.textContent = "Your request was received and is waiting for review."; return; }
+        if (data.status !== "pending") {
+            if (data.status === "approved" && currentProfile) currentProfile.id_verified = true;
+            return window.patriodxRenderIdCard(box, tier);
+        }
+        note.textContent = data.pal === "completed" ? "PAL finished its checks. A person at PATRIODX now needs to confirm your identity."
+            : data.pal === "processing" ? "PAL is checking your photos now."
+            : data.pal === "failed" ? "PAL could not check your photos, so a person will review them."
+            : "PAL has your request and is starting its checks.";
+        if (!data.pal && !tried.has(data.request_id)) { tried.add(data.request_id); askPal(data.request_id).catch(() => { }); }
+        setTimeout(() => { if (note.isConnected && note.offsetParent) window.patriodxPalStatus(box, tier); }, 10000);
+    };
+
+    window.patriodxPalPanel = async function (root) {
+        const panel = document.createElement("div");
+        panel.className = "chart-card px-prem-card-block px-pal";
+        panel.innerHTML = "<h3>PAL</h3><p>Loading...</p>";
+        root.querySelector(".px-prem-pagebar").after(panel);
+        const draw = async () => {
+            const { data, error } = await supabaseClient.rpc("px_pal_overview");
+            if (error || !data) { panel.innerHTML = "<h3>PAL</h3><p>Run platform-5.sql in Supabase to switch PAL on.</p>"; return; }
+            const tiles = [["total", "Submitted"], ["approved", "Approved"], ["rejected", "Rejected"], ["waiting", "Waiting for you"], ["failed", "Failed"]];
+            const state = c => c.status === "pending" ? (c.processing_status === "completed" ? "Manual review" : c.processing_status || "Not checked")
+                : c.status === "rejected" && c.pal_decision ? "Rejected by PAL" : c.status;
+            panel.innerHTML = `<h3>PAL</h3>
+                <div class="px-tiles">${tiles.map(([k, label]) => `<div><strong>${Number(data[k]) || 0}</strong><small>${label}</small></div>`).join("")}</div>
+                ${data.unchecked.length ? `<button type="button" class="px-prem-save" data-run>Run PAL on ${data.unchecked.length} unchecked</button>` : ""}
+                ${data.cases.map(c => `<details data-case="${esc(c.id)}"><summary><strong>@${esc(c.username || "user")}</strong> ${esc(state(c))} <small>${esc(new Date(c.created_at).toLocaleDateString())}</small></summary>
+                    <p>${esc(c.summary || "PAL has not reported on this one.")}</p>
+                    ${c.note ? `<p>Reason sent: ${esc(c.note)}</p>` : ""}
+                    ${c.warnings.length ? `<ul>${c.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+                    ${c.open ? `<div data-photos></div><div class="px-review-actions"><button type="button" class="px-prem-save" data-override>Approve anyway</button>
+                        <button type="button" class="px-prem-subscribe" data-keep>Keep rejected and delete photos</button></div>` : ""}</details>`).join("")}`;
+            panel.querySelector("[data-run]")?.addEventListener("click", async e => {
+                e.currentTarget.disabled = true;
+                for (const [i, id] of data.unchecked.entries()) {
+                    e.target.textContent = `Checking ${i + 1} of ${data.unchecked.length}...`;
+                    await askPal(id).catch(error2 => console.warn("PAL:", error2));
+                }
+                navigatePATRIODX("premium-id-review");
+                draw();
+            });
+            panel.querySelectorAll("details[data-case]").forEach(row => {
+                const resolve = async approve => {
+                    const { data: paths, error: failed } = await supabaseClient.rpc("px_pal_resolve", { p_request: row.dataset.case, p_approve: approve });
+                    if (failed) return showPATRIODXToast(failed.message, "error");
+                    const removed = await supabaseClient.storage.from("id-verifications").remove(paths);
+                    if (removed.error) showPATRIODXToast("Saved, but the photos could not be deleted.", "warning");
+                    draw();
+                };
+                row.querySelector("[data-override]")?.addEventListener("click", () => resolve(true));
+                row.querySelector("[data-keep]")?.addEventListener("click", () => resolve(false));
+                row.addEventListener("toggle", async () => {
+                    const box = row.querySelector("[data-photos]");
+                    if (!row.open || !box || box.childElementCount) return;
+                    const { data: request } = await supabaseClient.from("id_verifications").select("id_path, selfie_path").eq("id", row.dataset.case).maybeSingle();
+                    if (!request?.id_path) return;
+                    const urls = await Promise.all([request.id_path, request.selfie_path].map(p => supabaseClient.storage.from("id-verifications").createSignedUrl(p, 300)));
+                    box.className = "px-review-images";
+                    box.innerHTML = urls.map((u, i) => `<figure><img src="${esc(u.data?.signedUrl || "")}" alt="${i ? "Selfie" : "ID photo"}"><figcaption>${i ? "Selfie" : "ID photo"}</figcaption></figure>`).join("");
+                });
+            });
+        };
+        draw();
+    };
+
+    function start() {
+        watchProfiles();
+        document.documentElement.classList.add("px-counts-loading");
+        setTimeout(() => document.documentElement.classList.remove("px-counts-loading"), 6000);
+        new MutationObserver(records => {
+            records.forEach(r => {
+                if (r.type === "attributes") return shape(r.target);
+                r.addedNodes.forEach(node => {
+                    if (node.nodeType !== 1) return;
+                    if (square.size) shapeAll(node);
+                    if (signedIn()) hideCounts(node);
+                });
+            });
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+        const wait = setInterval(() => {
+            if (!signedIn()) return;
+            clearInterval(wait);
+            loadHiders(); loadSquares(); watchLikes();
+            setInterval(() => { if (!document.hidden) { loadHiders(); loadSquares(); } }, 120000);
+        }, 200);
+        setTimeout(() => clearInterval(wait), 30000);
+    }
+    if (document.readyState === "complete") start();
+    else window.addEventListener("DOMContentLoaded", start, { once: true });
+})();
+
+/* PATRIODX: earlier messages, calmer Reels, a receipt after paying. */
+(function () {
+    "use strict";
+    const $ = id => document.getElementById(id);
+
+    if (typeof loadMessages === "function") {
+        const base = loadMessages;
+        loadMessages = async function (conversationId) {
+            await base.apply(this, arguments);
+            const list = messageList;
+            if (!list || list.dataset.earlier !== String(conversationId) || list.querySelector(".px-earlier")) return;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "px-earlier";
+            button.textContent = "Load earlier messages";
+            button.onclick = async () => {
+                button.disabled = true;
+                button.textContent = "Loading...";
+                const limits = window.patriodxMessageLimits;
+                limits.set(conversationId, (limits.get(conversationId) || 50) + 50);
+                const fromEnd = list.scrollHeight - list.scrollTop;
+                await loadMessages(conversationId);
+                list.scrollTop = list.scrollHeight - fromEnd; // stay where you were reading
+            };
+            list.prepend(button);
+        };
+    }
+
+    /* Reels: only the video on screen and its neighbours are kept loaded. */
+    function reels() {
+        const track = $("patriodxReelsTrack");
+        if (!track) return;
+        let observer = null;
+        const trim = active => {
+            const items = [...track.querySelectorAll(".patriodx-reel-item")];
+            const at = items.indexOf(active);
+            items.forEach((item, i) => {
+                const video = item.querySelector("video");
+                if (!video) return;
+                const near = Math.abs(i - at) <= 1;
+                if (near) {
+                    if (video.dataset.src) { video.src = video.dataset.src; delete video.dataset.src; video.load(); }
+                    video.preload = "auto";
+                } else if (video.getAttribute("src") && Math.abs(i - at) > 2) {
+                    video.dataset.src = video.getAttribute("src");
+                    video.removeAttribute("src");
+                    video.load(); // frees the memory
+                }
+            });
+        };
+        const watch = () => {
+            observer?.disconnect();
+            observer = new IntersectionObserver(entries => entries.forEach(entry => {
+                if (entry.intersectionRatio >= 0.65) {
+                    trim(entry.target);
+                    const video = entry.target.querySelector("video");
+                    if (video?.paused) video.play().catch(() => { });
+                }
+            }), { root: track, threshold: 0.65 });
+            track.querySelectorAll(".patriodx-reel-item").forEach(item => {
+                const video = item.querySelector("video");
+                if (video && !video.dataset.pxReady) {
+                    video.dataset.pxReady = "1";
+                    video.preload = "metadata";
+                    video.addEventListener("waiting", () => item.classList.add("px-buffering"));
+                    ["playing", "canplay"].forEach(type => video.addEventListener(type, () => item.classList.remove("px-buffering", "px-failed")));
+                    video.addEventListener("error", () => { if (video.getAttribute("src")) item.classList.add("px-failed"); });
+                }
+                observer.observe(item);
+            });
+        };
+        new MutationObserver(watch).observe(track, { childList: true });
+        let resume = null;
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                resume = [...document.querySelectorAll("video")].find(v => !v.paused && track.contains(v)) || null;
+                document.querySelectorAll("video").forEach(v => v.pause());
+            } else if (resume?.isConnected && $("patriodxReelsViewer")?.getAttribute("aria-hidden") === "false") resume.play().catch(() => { });
+        });
+    }
+
+    /* A receipt for a payment the server has confirmed. */
+    async function receipt(reference) {
+        const { data: pay } = await supabaseClient.from("creator_payments")
+            .select("reference, kind, amount_minor, currency, status, post_id").eq("reference", reference).maybeSingle();
+        if (pay?.status !== "paid") return false;
+        const view = document.createElement("div");
+        view.className = "px-receipt";
+        view.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Payment successful">
+            <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+            <h3>Payment successful</h3><p class="px-amount"></p><p></p><small></small>
+            <button type="button" data-next></button><button type="button" data-done>Done</button></div>`;
+        view.querySelector(".px-amount").textContent = new Intl.NumberFormat(undefined, { style: "currency", currency: pay.currency }).format(pay.amount_minor / 100);
+        view.querySelector("h3 + p + p").textContent = pay.kind === "unlock" ? "Your Exclusive post is unlocked." : "Your subscription is active.";
+        view.querySelector("small").textContent = `Reference ${pay.reference}`;
+        const next = view.querySelector("[data-next]");
+        next.textContent = pay.kind === "unlock" && pay.post_id ? "Open the post" : "See my subscriptions";
+        const close = () => view.remove();
+        view.querySelector("[data-done]").onclick = close;
+        next.onclick = () => { close(); pay.kind === "unlock" && pay.post_id ? window.patriodxPlus?.openPost(pay.post_id) : window.patriodxPlus?.openMoney(); };
+        document.body.appendChild(view);
+        return true;
+    }
+    window.patriodxReceipt = receipt;
+
+    function start() {
+        reels();
+        const reference = new URLSearchParams(location.search).get("pxpay");
+        if (!reference) return;
+        let tries = 0;
+        const timer = setInterval(() => {
+            if (++tries > 40) return clearInterval(timer);
+            if (!currentUser) return;
+            receipt(reference).then(shown => { if (shown) clearInterval(timer); });
+        }, 700);
+    }
+    if (document.readyState === "complete") start();
+    else window.addEventListener("DOMContentLoaded", start, { once: true });
 })();

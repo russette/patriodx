@@ -156,7 +156,7 @@ article.social-post-card img.social-post-image { height: auto !important; max-he
 .px-frame-tools input { width: 220px; accent-color: #BF00FF; }
 /* verification and app feel */
 .px-gone { display: none !important; }
-html.px-restoring #ownProfileContent, html.px-restoring #ownProfilePostsContent, html.px-restoring #profile > .section-heading, html.px-restoring .profile-search-card { visibility: hidden; }
+html.px-restoring #profile > * { visibility: hidden !important; }
 button, [role="button"], label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 /* other pop-ups: the page behind stays still */
 html:has(.px-dialog), html:has(.px-sheet), html:has(.patriodx-story-viewer.active) { overflow: hidden; }
@@ -209,3 +209,71 @@ body.dark-mode .px-confirm > div { background: #16161a; color: #fff; }
 .px-found span { min-width: 0; }
 .px-found strong, .px-found small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .px-found small { opacity: .6; }
+/* ID review: the assessment reads as lines, not squeezed columns */
+.px-review .px-prem-notice { display: block; }
+.px-review .px-prem-notice p, .px-review .px-prem-notice h4 { margin: 4px 0; }
+.px-review-actions { flex-wrap: wrap; align-items: center; }
+.px-pal details { border-top: 1px solid rgba(128,128,128,.28); padding: 10px 0; }
+.px-pal summary { cursor: pointer; }
+.px-pal .px-tiles { margin: 12px 0; }
+/* notification pictures and readable text */
+.px-notif-thumb { flex: 0 0 44px; width: 44px; height: 44px; margin-left: auto; border-radius: 6px; overflow: hidden; background: rgba(128,128,128,.18); }
+.px-notif-thumb img, .px-notif-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.px-notif-thumb > span { display: block; padding: 4px; font-size: .55rem; line-height: 1.2; overflow: hidden; }
+body.dark-mode #notificationsList .notification-text { color: #e7e9ea !important; }
+body.dark-mode #notificationsList .notification-time { color: #9aa0a6 !important; }
+/* story likes */
+.px-liked { margin-left: auto; color: #ff3040; font-size: 1.25rem; }
+.px-likes-total { margin: 8px 12px; font-weight: 700; }
+/* business pictures stay square */
+img.px-sq, [class].px-sq, .px-sq::before, .px-sq::after { border-radius: 14% !important; }
+/* hidden counts */
+html.px-counts-loading .social-action-count, html.px-counts-loading .social-repost-count,
+.px-counts-wait #profilePostViewerLikeCount, .px-counts-wait #profilePostViewerLikeActionCount, .px-counts-wait #profilePostViewerCommentCount { visibility: hidden; }
+.patriodx-counts-hidden #profilePostViewerLikeCount, .patriodx-counts-hidden #profilePostViewerLikeActionCount, .patriodx-counts-hidden #profilePostViewerCommentCount { display: none !important; }
+/* dashboard text */
+.px-tiles small { opacity: .85; color: inherit; }
+body.dark-mode .pxp-body .pxp-muted, body.dark-mode .pxp-body .px-tiles small { color: #c9ced3; opacity: 1; }
+/* subscription offer form: nothing wider than the screen, checkbox beside its words */
+.pxp, .pxp-body { overflow-x: hidden; }
+.pxp-form label { min-width: 0; }
+.pxp-form input:not([type="checkbox"]), .pxp-form select, .pxp-form textarea { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.pxp-form .pxp-check input { width: 20px; height: 20px; min-height: 0; flex: 0 0 20px; margin: 0; padding: 0; }
+/* upgrade guidance on Social sections */
+#pxGuide { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 12px; padding: 12px; border: 1px solid rgba(191,0,255,.45); border-radius: 14px; }
+#pxGuide p { flex: 1 1 100%; margin: 0; }
+#pxGuide button { border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; border: 0; box-shadow: none; }
+#pxGuide [data-up] { background: #BF00FF; color: #fff; }
+#pxGuide [data-close] { background: transparent; color: inherit; opacity: .7; }
+/* Pro sees Analytics only */
+body.px-analytics-only #sidebarBusinessSection .sidebar-link:not([data-page="analytics"]) { display: none !important; }
+/* the menu scrolls by itself */
+#patriodxSidebar { overscroll-behavior: contain; }
+/* messages and Reels */
+.px-earlier { align-self: center; margin: 8px auto; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font: inherit; cursor: pointer; flex: 0 0 auto; }
+.patriodx-reel-item.px-buffering::after, .patriodx-reel-item.px-failed::after { content: "Loading video..."; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.65); color: #fff; font-size: .85rem; pointer-events: none; }
+.patriodx-reel-item.px-failed::after { content: "This video could not load."; }
+/* payment receipt */
+.px-receipt { position: fixed; inset: 0; z-index: 2147483600; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.65); }
+.px-receipt > div { width: min(360px, 100%); padding: 24px 20px; border-radius: 22px; text-align: center; background: #fff; color: #111; box-shadow: 0 30px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6); animation: px-up .25s ease-out; }
+body.dark-mode .px-receipt > div { background: #16181c; color: #e7e9ea; box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+.px-receipt svg { width: 72px; height: 72px; fill: none; stroke: #BF00FF; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.px-receipt path { stroke-dasharray: 40; animation: px-tick .5s ease-out both; }
+@keyframes px-tick { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+.px-amount { font-size: 1.8rem; font-weight: 800; margin: 6px 0; }
+.px-receipt small { display: block; opacity: .65; word-break: break-all; }
+.px-receipt button { display: block; width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; background: rgba(128,128,128,.18); color: inherit; cursor: pointer; }
+.px-receipt [data-next] { background: #BF00FF; color: #fff; }
+/* laptop and desktop profile: cover, then picture and buttons, then the words, then the numbers */
+@media (min-width: 769px) {
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-cover { height: 200px !important; margin: 0 !important; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header { display: grid !important; grid-template-columns: 132px minmax(0, 1fr) !important; grid-template-areas: "avatar actions" "info info" "stats stats" !important; column-gap: 20px; align-items: start; margin: 0 !important; padding: 0 24px 22px !important; text-align: left !important; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > * { position: static !important; transform: none !important; float: none !important; left: auto !important; top: auto !important; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > .profile-avatar { grid-area: avatar !important; position: relative !important; z-index: 2; width: 132px !important; height: 132px !important; margin: -66px 0 0 !important; border: 4px solid var(--card-bg, #fff); box-sizing: border-box; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > .profile-main-info { grid-area: info !important; margin: 14px 0 0 !important; padding: 0 !important; max-width: 640px; text-align: left !important; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > .profile-main-info > * { text-align: left !important; justify-content: flex-start !important; margin-left: 0 !important; margin-right: 0 !important; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > :is(.public-profile-actions, .own-profile-header-actions) { grid-area: actions !important; justify-self: end !important; align-self: start !important; display: flex !important; flex-wrap: wrap; justify-content: flex-end; gap: 10px; width: auto !important; margin: 14px 0 0 !important; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > :is(.public-profile-actions, .own-profile-header-actions) > button:not(.public-profile-more-button) { flex: 0 0 auto !important; width: auto !important; min-width: 120px; margin: 0 !important; }
+  #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > .profile-stats { grid-area: stats !important; display: flex !important; justify-content: flex-start !important; gap: 36px; width: 100% !important; margin: 16px 0 0 !important; padding: 14px 0 0 !important; border-top: 1px solid rgba(128,128,128,.22); }
+  body.dark-mode #profile :is(#publicProfileCard, #ownProfileContent) .profile-header > .profile-avatar { border-color: #000; }
+}

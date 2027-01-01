@@ -118,14 +118,14 @@
     }
 
     async function showCategory(kind) {
-        // Anyone may browse and buy Exclusive and Marketplace; Jobs stays a Premium area.
-        if (kind === "jobs" && (await tier()) === "none") return navigatePATRIODX("premium");
+        // Anyone may browse, buy and apply. Publishing is what needs a membership.
         const run = ++generation;
         current = kind;
         markTab();
         showMainFeed(false);
         const box = $("pxCategoryFeed");
         box.innerHTML = '<p class="px-hub-muted">Loading...</p>';
+        guidance(kind, box);
         try {
             const items = await sources[kind]();
             if (run !== generation) return;
@@ -134,6 +134,34 @@
             console.error("Feed category failed:", error);
             if (run === generation) box.innerHTML = '<p class="px-hub-muted">Could not load this section.</p>';
         }
+    }
+
+    /* ---------- what a member can publish ---------- */
+    const rights = async () => {
+        const level = await tier(), owner = !!currentProfile?.is_owner;
+        return { exclusive: owner || level !== "none", business: owner || level === "business" };
+    };
+    const GUIDE = {
+        exclusive: ["exclusive", "Want to earn from your content? Upgrade to an eligible PATRIODX membership to publish Exclusive content and earn from subscribers."],
+        marketplace: ["business", "Want to advertise and sell your products on PATRIODX? Get an eligible Business membership to access Seller Hub and publish your products."],
+        jobs: ["business", "Want to hire people and publish job opportunities? Get an eligible Business membership to access job publishing."]
+    };
+    const dismissed = kind => { try { return localStorage.getItem(`pxGuide:${currentUser?.id}:${kind}`) === "1"; } catch { return false; } };
+    async function guidance(kind, box) {
+        document.getElementById("pxGuide")?.remove();
+        if (!GUIDE[kind] || dismissed(kind)) return;
+        const [need, text] = GUIDE[kind];
+        if ((await rights())[need] || current !== kind) return;
+        document.getElementById("pxGuide")?.remove();
+        const note = document.createElement("div");
+        note.id = "pxGuide";
+        note.innerHTML = `<p>${esc(text)}</p><button type="button" data-up>Upgrade</button><button type="button" data-close aria-label="Dismiss">Not now</button>`;
+        note.querySelector("[data-up]").onclick = () => navigatePATRIODX("premium");
+        note.querySelector("[data-close]").onclick = () => {
+            note.remove();
+            try { localStorage.setItem(`pxGuide:${currentUser?.id}:${kind}`, "1"); } catch { /* private mode */ }
+        };
+        box.before(note);
     }
 
     // Latest: regular posts keep their own paging; other items are placed between them.
@@ -185,6 +213,7 @@
                 generation++;
                 current = name.toLowerCase();
                 markTab();
+                document.getElementById("pxGuide")?.remove();
                 showMainFeed(true);
                 if (current === "latest") loadExtras();
             });
@@ -209,7 +238,7 @@
         const open = event.target.closest("[data-px-open]");
         if (!open) return;
         const kind = open.dataset.pxOpen;
-        kind === "jobs" ? premiumOnly(openers[kind]) : openers[kind]();
+        openers[kind]();
     });
 
     /* ---------- bottom sheet (phone Back closes it) ---------- */
@@ -257,19 +286,20 @@
         setInterval(update, 400);
 
         fab.addEventListener("click", async () => {
+            const can = await rights();
             const choice = await sheet("Create", "", [
-                ["post", "Social post"], ["followers", "Post for your followers feed"],
-                ["exclusive", "Exclusive post"], ["marketplace", "Marketplace listing"], ["jobs", "Job publication"]
+                ["post", "Post, photo or video"], ["followers", "Post for your followers feed"], ["story", "Story"],
+                ...(can.exclusive ? [["exclusive", "Exclusive post"]] : []),
+                ...(can.business ? [["marketplace", "Marketplace listing"], ["jobs", "Job vacancy"]] : [])
             ]);
             if (!choice) return;
             // wait for the sheet's history step to finish before changing page
             setTimeout(() => {
                 if (choice === "post" || choice === "followers") return navigatePATRIODX("createPost");
-                premiumOnly(() => {
-                    if (choice === "exclusive") window.patriodxOpenExclusive("posts");
-                    if (choice === "jobs") navigatePATRIODX("premium-jobs");
-                    if (choice === "marketplace") { navigatePATRIODX("products"); openProductModal(); }
-                });
+                if (choice === "story") return document.getElementById("yourStoryButton")?.click();
+                if (choice === "exclusive") window.patriodxOpenExclusive("posts");
+                if (choice === "jobs") navigatePATRIODX("premium-jobs");
+                if (choice === "marketplace") { navigatePATRIODX("products"); openProductModal(); }
             }, 50);
         });
     }
