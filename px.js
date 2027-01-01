@@ -404,19 +404,33 @@
         if (window.lucide) window.lucide.createIcons();
     }
 
-    function subscribeButton() {
+    // Only a Premium member who has set up a subscription gets the button.
+    const premium = p => !!p && (p.is_owner === true || (
+        !(p.verification_expires_at && new Date(p.verification_expires_at) <= new Date())
+        && (["blue", "pro", "business"].includes(p.verification_tier) || p.is_verified === true)));
+    let subscribeRun = 0;
+    async function subscribeButton() {
         const follow = $("publicProfileFollowButton");
         const target = viewedProfileUserId;
-        if (!follow) return;
+        const run = ++subscribeRun;
         const old = $("pxpSubscribe");
-        if (!currentUser || !target || target === currentUser.id) return old?.remove();
-        const button = old || document.createElement("button");
+        if (old && old.dataset.creator !== String(target)) old.remove();
+        if (!follow || !currentUser || !target || target === currentUser.id) return $("pxpSubscribe")?.remove();
+        const [plan, who] = await Promise.all([
+            supabaseClient.from("creator_plans").select("published").eq("creator_id", target).maybeSingle(),
+            supabaseClient.from("profiles").select("is_owner, is_verified, verification_tier, verification_expires_at").eq("id", target).maybeSingle()
+        ]);
+        if (run !== subscribeRun || target !== viewedProfileUserId) return;
+        if (!plan.data?.published || !premium(who.data)) return $("pxpSubscribe")?.remove();
+        if ($("pxpSubscribe")) return;
+        const button = document.createElement("button");
         button.type = "button";
         button.id = "pxpSubscribe";
         button.className = "pxp-btn";
+        button.dataset.creator = String(target);
         button.textContent = "Subscribe";
-        button.onclick = () => openOffer(viewedProfileUserId);
-        if (!old) follow.after(button); // Following, Subscribe, Message, menu
+        button.onclick = () => openOffer(target);
+        follow.after(button); // Following, Subscribe, Message, menu
     }
 
     /* ======================= saved posts grid ======================= */
@@ -439,6 +453,7 @@
     };
 
     /* ======================= posts and sharing ======================= */
+    window.patriodxShowPost = id => showPost(id);
     async function showPost(postId, fromSaved) {
         const view = panel("Post", empty("Loading..."));
         try {
@@ -711,9 +726,8 @@
         profileTabs(document.querySelector(".public-profile-tabs:not(.own-profile-tabs)"), false);
         const follow = $("publicProfileFollowButton");
         if (follow) {
-            let seen = null;
             new MutationObserver(() => {
-                if (viewedProfileUserId !== seen || !$("pxpSubscribe")) { seen = viewedProfileUserId; subscribeButton(); }
+                subscribeButton();
             }).observe(follow, { childList: true, characterData: true, subtree: true });
         }
         // The old Help Center button now opens the support centre.
@@ -1342,4 +1356,429 @@
         const field = document.activeElement;
         if (field?.closest?.(".pxp") && /^(INPUT|TEXTAREA)$/.test(field.tagName)) field.scrollIntoView({ block: "center" });
     });
+})();
+
+/* In-app "are you sure?" sheet, used instead of the browser's own pop-up. */
+window.patriodxConfirm = function (message, yesLabel = "Yes") {
+    return new Promise(resolve => {
+        const wrap = document.createElement("div");
+        wrap.className = "px-confirm";
+        wrap.innerHTML = '<div role="alertdialog" aria-modal="true"><p></p><button type="button" data-yes></button><button type="button" data-no>Cancel</button></div>';
+        wrap.querySelector("p").textContent = message;
+        wrap.querySelector("[data-yes]").textContent = yesLabel;
+        let answer = false;
+        const close = window.patriodxOverlay(wrap, () => resolve(answer));
+        wrap.addEventListener("click", event => {
+            const button = event.target.closest("button");
+            if (!button && event.target !== wrap) return;
+            answer = !!button?.hasAttribute("data-yes");
+            close();
+        });
+        (document.querySelector("dialog[open]") || document.body).appendChild(wrap);
+        wrap.querySelector("[data-no]").focus();
+    });
+};
+
+/* PATRIODX: privacy and active status, drafts and scheduled posts, dashboard, wider search. */
+(function () {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const toast = (m, t = "info") => showPATRIODXToast(m, t);
+    const money = (amount, currency = "USD") => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
+    const missing = error => /does not exist|schema cache|could not find/i.test(error?.message || "");
+    const SETUP = "Run platform-4.sql in Supabase to switch this on.";
+
+    // A sheet or full page that Back and tap-outside close.
+    function screen(title, html, kind = "page") {
+        const el = document.createElement("div");
+        el.className = `pxp is-${kind}`;
+        el.innerHTML = `<section class="pxp-box" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+            <header><button type="button" class="pxp-back" aria-label="Back">←</button><h3>${esc(title)}</h3></header>
+            <div class="pxp-body">${html}</div></section>`;
+        document.body.appendChild(el);
+        const close = window.patriodxOverlay(el);
+        el.querySelector(".pxp-back").onclick = close;
+        el.addEventListener("click", e => { if (e.target === el) close(); });
+        return { el, body: el.querySelector(".pxp-body"), close };
+    }
+
+    function choose(title, options, current) {
+        return new Promise(resolve => {
+            let picked = null;
+            const wrap = document.createElement("div");
+            wrap.className = "px-confirm";
+            wrap.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><p>${esc(title)}</p>
+                ${options.map(([value, label]) => `<button type="button" data-value="${value}" class="${value === current ? "is-on" : ""}">${esc(label)}${value === current ? " ✓" : ""}</button>`).join("")}
+                <button type="button" data-value="">Cancel</button></div>`;
+            const close = window.patriodxOverlay(wrap, () => resolve(picked));
+            wrap.addEventListener("click", e => {
+                const b = e.target.closest("button");
+                if (!b && e.target !== wrap) return;
+                picked = b?.dataset.value || null;
+                close();
+            });
+            document.body.appendChild(wrap);
+        });
+    }
+
+    /* ======================= privacy ======================= */
+    // Message and mention choices are already handled by social-hub.js; tags were not.
+    const PRIVACY = { tagPrivacyButton: ["tag_privacy", "Who can tag you"] };
+    const AUDIENCE = [["everyone", "Everyone"], ["followers", "People who follow you"], ["nobody", "Nobody"]];
+
+    async function mySettings() {
+        const { data, error } = await supabaseClient.from("user_settings").select("*").eq("user_id", currentUser.id).maybeSingle();
+        if (error) throw error;
+        return data || {};
+    }
+    async function save(column, value) {
+        const { error } = await supabaseClient.from("user_settings")
+            .upsert({ user_id: currentUser.id, [column]: value, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+        if (error) toast(missing(error) ? SETUP : "Could not save that setting.", "error");
+        return !error;
+    }
+
+    // Capture phase: this replaces the old "type everyone, followers or nobody" box.
+    document.addEventListener("click", async event => {
+        const button = event.target.closest("#tagPrivacyButton, #pxActiveStatusButton");
+        if (!button || !currentUser) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        try {
+            const settings = await mySettings();
+            if (button.id === "pxActiveStatusButton") {
+                const shown = settings.show_active_status !== false;
+                const value = await choose("Show when you are online", [["on", "On"], ["off", "Off"]], shown ? "on" : "off");
+                if (!value || !(await save("show_active_status", value === "on"))) return;
+                hidden = value === "off";
+                if (hidden) await patriodxGlobalPresenceChannel?.untrack();
+                else await patriodxGlobalPresenceChannel?.track({ user_id: String(currentUser.id), online_at: new Date().toISOString() });
+                labelStatus();
+                return toast(hidden ? "Your active status is hidden." : "People can see when you are online.", "success");
+            }
+            const [column, title] = PRIVACY[button.id];
+            const value = await choose(title, AUDIENCE, settings[column] || "everyone");
+            if (value && await save(column, value)) toast(`${title}: ${AUDIENCE.find(a => a[0] === value)[1]}`, "success");
+        } catch (error) {
+            console.error("Privacy setting failed:", error);
+            toast("Could not load your settings.", "error");
+        }
+    }, true);
+
+    // Active status: never announce yourself as online when you have switched it off.
+    let hidden = null;
+    async function isHidden() {
+        if (hidden === null) {
+            try { hidden = (await mySettings()).show_active_status === false; }
+            catch (_) { return false; }
+        }
+        return hidden;
+    }
+    if (supabaseClient?.channel) {
+        const channel = supabaseClient.channel.bind(supabaseClient);
+        supabaseClient.channel = function (name, options) {
+            const made = channel(name, options);
+            if (name === "patriodx-global-presence" && made.track) {
+                const track = made.track.bind(made);
+                made.track = async (...args) => (await isHidden()) ? "ok" : track(...args);
+            }
+            return made;
+        };
+    }
+    function labelStatus() {
+        const small = document.querySelector("#pxActiveStatusButton small");
+        if (small) small.textContent = hidden ? "Hidden" : "Visible to others";
+    }
+
+    // In a chat you may not write to, say so before the message is typed.
+    let checked = null;
+    async function checkChat() {
+        const id = typeof activeConversationId === "undefined" ? null : activeConversationId;
+        const input = typeof messageInput === "undefined" ? null : messageInput;
+        if (!input || id === checked) return;
+        checked = id;
+        const note = $("pxNoMessage");
+        note?.remove();
+        if (input.dataset.pxLocked) { input.disabled = false; delete input.dataset.pxLocked; }
+        if (!id) return;
+        const { data } = await supabaseClient.rpc("px_can_message", { p_conversation: id });
+        if (data !== false || id !== activeConversationId) return;
+        input.disabled = true;
+        input.dataset.pxLocked = "1";
+        const line = document.createElement("p");
+        line.id = "pxNoMessage";
+        line.textContent = "This person limits who can message them.";
+        (input.closest("form") || input.parentElement).before(line);
+    }
+
+    /* ======================= drafts and scheduled posts ======================= */
+    const composer = () => ({
+        text: $("socialPostContent"), link: $("socialPostLink"),
+        file: typeof selectedSocialFile === "undefined" ? null : selectedSocialFile
+    });
+
+    async function keep(publishAt, button) {
+        const { text, link, file } = composer();
+        const content = text?.value.trim() || "";
+        const url = normalizePATRIODXLink(link?.value);
+        if (url === null) return toast("Please enter a valid post link.", "warning");
+        if (!content && !file && !url) return toast("Write something or add a photo first.", "warning");
+        if (button) button.disabled = true;
+        try {
+            // check the table first, so no file is uploaded when the feature is not set up
+            const ready = await supabaseClient.from("post_drafts").select("id").limit(1);
+            if (ready.error) throw ready.error;
+            const uploaded = file ? await uploadSocialMedia(file) : null;
+            const image = file?.type.startsWith("image/");
+            const { error } = await supabaseClient.from("post_drafts").insert({
+                business_id: (typeof currentBusiness !== "undefined" && currentBusiness?.id) || null,
+                content: content || null, link_url: url || null,
+                image_url: file && image ? uploaded : null, video_url: file && !image ? uploaded : null,
+                reply_policy: window.patriodxPendingReplyPolicy || "everyone",
+                publish_at: publishAt
+            });
+            if (error) throw error;
+            text.value = "";
+            if (link) link.value = "";
+            clearSocialMedia();
+            toast(publishAt ? `Scheduled for ${new Date(publishAt).toLocaleString()}.` : "Draft saved.", "success");
+            return true;
+        } catch (error) {
+            console.error("Draft failed:", error);
+            toast(missing(error) ? SETUP : "Could not save the draft.", "error");
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
+    const localInput = date => new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+    function askTime(start) {
+        return new Promise(resolve => {
+            let answer = null;
+            const view = screen("Schedule post", `<form class="pxp-form"><label>Publish on
+                <input type="datetime-local" required value="${localInput(start || new Date(Date.now() + 3600000))}" min="${localInput(new Date())}"></label>
+                <button class="pxp-btn" type="submit">Schedule</button></form>`, "sheet");
+            const observer = new MutationObserver(() => { if (!view.el.isConnected) { observer.disconnect(); resolve(answer); } });
+            observer.observe(document.body, { childList: true });
+            view.body.querySelector("form").onsubmit = e => {
+                e.preventDefault();
+                const when = new Date(e.target.querySelector("input").value);
+                if (!(when > new Date())) return toast("Choose a time in the future.", "warning");
+                answer = when.toISOString();
+                view.close();
+            };
+        });
+    }
+
+    async function openDrafts() {
+        const view = screen("Drafts and scheduled", '<p class="pxp-muted">Loading...</p>');
+        const load = async () => {
+            const { data, error } = await supabaseClient.from("post_drafts").select("*").order("created_at", { ascending: false });
+            if (error) { view.body.innerHTML = `<p class="pxp-muted">${esc(missing(error) ? SETUP : "Could not load your drafts.")}</p>`; return; }
+            view.body.innerHTML = (data || []).map(d => `<article class="pxp-card" data-id="${esc(d.id)}">
+                <p class="pxp-muted">${d.publish_at ? "Scheduled: " + esc(new Date(d.publish_at).toLocaleString()) : "Draft"}</p>
+                ${d.error ? `<p class="px-error">Not published: ${esc(d.error)}</p>` : ""}
+                ${d.image_url ? `<img src="${esc(d.image_url)}" alt="">` : ""}
+                ${d.video_url ? `<video src="${esc(d.video_url)}" controls playsinline></video>` : ""}
+                <textarea rows="3" aria-label="Post text">${esc(d.content || "")}</textarea>
+                <div class="pxp-actions"><button type="button" class="pxp-btn" data-do="post">Post now</button>
+                    <button type="button" class="pxp-btn is-quiet" data-do="save">Save</button>
+                    <button type="button" class="pxp-btn is-quiet" data-do="time">${d.publish_at ? "Change time" : "Schedule"}</button>
+                    <button type="button" class="pxp-btn is-quiet" data-do="delete">Delete</button></div></article>`).join("")
+                || '<p class="pxp-muted">Nothing saved yet. Write a post, then tap Save draft or Schedule.</p>';
+        };
+        view.body.addEventListener("click", async e => {
+            const button = e.target.closest("[data-do]");
+            if (!button) return;
+            const card = button.closest("[data-id]"), id = card.dataset.id, what = button.dataset.do;
+            const table = () => supabaseClient.from("post_drafts");
+            const content = card.querySelector("textarea").value.trim() || null;
+            let result;
+            if (what === "delete") {
+                if (!await patriodxConfirm("Delete this draft?", "Delete")) return;
+                result = await table().delete().eq("id", id);
+            } else if (what === "time") {
+                const when = await askTime();
+                if (!when) return;
+                result = await table().update({ content, publish_at: when, error: null }).eq("id", id);
+            } else {
+                button.disabled = true;
+                result = await table().update({ content, error: null }).eq("id", id);
+                if (what === "post" && !result.error) {
+                    result = await supabaseClient.rpc("px_publish_draft", { p_id: id });
+                    if (!result.error && !result.data) result = { error: { message: "rejected" } };
+                    if (!result.error) { toast("Posted.", "success"); window.loadSocialPosts?.(); }
+                }
+                if (what === "save" && !result.error) toast("Saved.", "success");
+            }
+            button.disabled = false;
+            if (result.error) toast("That did not work. Check the draft and try again.", "error");
+            await load();
+        });
+        await load();
+    }
+
+    function composerTools() {
+        const form = $("socialPostForm");
+        if (!form || $("pxDraftBar")) return;
+        const bar = document.createElement("div");
+        bar.id = "pxDraftBar";
+        bar.innerHTML = `<button type="button" data-draft="save">Save draft</button>
+            <button type="button" data-draft="schedule">Schedule</button>
+            <button type="button" data-draft="list">Drafts</button>`;
+        bar.onclick = async e => {
+            const b = e.target.closest("[data-draft]");
+            if (!b || !currentUser) return;
+            if (b.dataset.draft === "list") return openDrafts();
+            if (b.dataset.draft === "save") return keep(null, b);
+            const { text, link, file } = composer();
+            if (!text.value.trim() && !file && !link?.value.trim()) return toast("Write something or add a photo first.", "warning");
+            const when = await askTime();
+            if (when) keep(when, b);
+        };
+        form.appendChild(bar);
+    }
+
+    /* ======================= seller and creator dashboard ======================= */
+    const DAYS = 30;
+    function series(rows, dateOf, amountOf) {
+        const days = Array.from({ length: DAYS }, (_, i) => {
+            const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (DAYS - 1 - i));
+            return { day: d, total: 0 };
+        });
+        rows.forEach(row => {
+            const i = Math.floor((new Date(dateOf(row)) - days[0].day) / 86400000);
+            if (i >= 0 && i < DAYS) days[i].total += amountOf(row);
+        });
+        return days;
+    }
+    function chart(days, currency) {
+        const top = Math.max(...days.map(d => d.total), 0);
+        const sum = days.reduce((n, d) => n + d.total, 0);
+        if (!top) return '<p class="pxp-muted">Nothing in the last 30 days.</p>';
+        const short = d => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        return `<p class="px-total">${money(sum, currency)} <small>last 30 days</small></p>
+            <div class="px-chart" role="img" aria-label="${esc(money(sum, currency))} over the last 30 days">${days.map(d =>
+                `<i style="height:${Math.max(d.total ? 6 : 1, d.total / top * 100)}%" title="${esc(short(d.day))}: ${esc(money(d.total, currency))}"></i>`).join("")}</div>
+            <div class="px-axis"><span>${short(days[0].day)}</span><span>Best day ${money(top, currency)}</span><span>Today</span></div>`;
+    }
+    const tile = (value, label) => `<div><strong>${esc(value)}</strong><small>${esc(label)}</small></div>`;
+
+    async function openDashboard() {
+        const view = screen("Dashboard", '<p class="pxp-muted">Loading...</p>');
+        const me = currentUser.id;
+        const creator = async () => {
+            const [pays, subs] = await Promise.all([
+                supabaseClient.from("creator_payments").select("*").eq("creator_id", me).eq("status", "paid").order("paid_at", { ascending: false }).limit(1000),
+                supabaseClient.from("creator_subscriptions").select("status, current_period_end").eq("creator_id", me)
+            ]);
+            if (pays.error || subs.error) return '<p class="pxp-muted">Creator earnings are not switched on yet.</p>';
+            const rows = pays.data || [];
+            const net = p => (p.amount_minor - p.commission_minor) / 100;
+            return `${chart(series(rows, p => p.paid_at, net), "USD")}
+                <div class="px-tiles">${tile(money(rows.reduce((n, p) => n + net(p), 0)), "Earned in total")}
+                ${tile((subs.data || []).filter(s => new Date(s.current_period_end) > new Date()).length, "Active subscribers")}
+                ${tile(rows.filter(p => p.kind === "unlock").length, "Posts unlocked")}</div>`;
+        };
+        const seller = async () => {
+            const owned = await supabaseClient.from("businesses").select("id").eq("owner_id", me);
+            const ids = (owned.data || []).map(b => b.id);
+            if (owned.error || !ids.length) return '<p class="pxp-muted">You have no store yet.</p>';
+            const orders = await supabaseClient.from("marketplace_orders").select("id, total, currency, payment_status, status, created_at")
+                .in("business_id", ids).order("created_at", { ascending: false }).limit(1000);
+            if (orders.error) return '<p class="pxp-muted">Could not load your orders.</p>';
+            const all = orders.data || [], paid = all.filter(o => o.payment_status === "paid");
+            const items = paid.length ? await supabaseClient.from("marketplace_order_items")
+                .select("product_name, quantity").in("order_id", paid.slice(0, 200).map(o => o.id)) : { data: [] };
+            const best = Object.entries((items.data || []).reduce((map, i) => (map[i.product_name] = (map[i.product_name] || 0) + i.quantity, map), {}))
+                .sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const currencies = [...new Set(paid.map(o => o.currency || "USD"))];
+            return `${(currencies.length ? currencies : ["USD"]).map(c => chart(series(paid.filter(o => (o.currency || "USD") === c), o => o.created_at, o => Number(o.total) || 0), c)).join("")}
+                <div class="px-tiles">${tile(paid.length, "Paid orders")}${tile(all.length - paid.length, "Not paid")}</div>
+                ${best.length ? `<h4>Best sellers</h4>${best.map(([name, n]) => `<div class="pxp-row"><span>${esc(name)}</span><strong>${n} sold</strong></div>`).join("")}` : ""}`;
+        };
+        const [a, b] = await Promise.all([creator().catch(() => ""), seller().catch(() => "")]);
+        view.body.innerHTML = `<div class="pxp-card"><h4>Creator earnings</h4>${a}</div><div class="pxp-card"><h4>Store sales</h4>${b}</div>`;
+    }
+    window.patriodxDashboard = openDashboard;
+
+    /* ======================= jobs in search ======================= */
+    // The search already covers people, posts, media and products. Jobs were missing.
+    let searchRun = 0, jobsHtml = "";
+    function showJobs() {
+        const box = $("globalSearchResults");
+        const tab = box?.querySelector(".px-sr-tabs .is-active")?.dataset.pxTab;
+        if (!box || !jobsHtml || (tab && tab !== "top") || box.querySelector(".px-more")) return;
+        if (!tab) return;
+        const more = document.createElement("div");
+        more.className = "px-more";
+        more.innerHTML = jobsHtml;
+        box.appendChild(more);
+    }
+    async function searchJobs(query) {
+        const run = ++searchRun;
+        jobsHtml = "";
+        const clean = String(query).replace(/[%_,()#@]/g, " ").trim();
+        if (clean.length < 2) return;
+        const { data } = await supabaseClient.from("job_posts").select("id, title, location")
+            .eq("status", "open").ilike("title", `%${clean}%`).limit(5);
+        if (run !== searchRun || !data?.length) return;
+        jobsHtml = "<h4>Jobs</h4>" + data.map(j => `<button type="button" class="px-found" data-found="job">
+            <span><strong>${esc(j.title)}</strong><small>${esc(j.location || "Location not stated")}</small></span></button>`).join("");
+        showJobs();
+    }
+    document.addEventListener("click", event => {
+        if (!event.target.closest("[data-found]")) return;
+        event.stopPropagation();
+        $("closeGlobalSearch")?.click();
+        navigatePATRIODX("jobs");
+    }, true);
+    if (typeof performGlobalSearch === "function") {
+        const search = performGlobalSearch;
+        performGlobalSearch = async function (query) {
+            jobsHtml = "";
+            await search.apply(this, arguments);
+            searchJobs(query).catch(error => console.warn("Job search:", error));
+        };
+        const box = $("globalSearchResults");
+        if (box) new MutationObserver(showJobs).observe(box, { childList: true });
+    }
+
+    /* ======================= places to open these from ======================= */
+    function place() {
+        composerTools();
+        const tag = $("tagPrivacyButton");
+        if (tag && !$("pxActiveStatusButton")) {
+            const b = document.createElement("button");
+            b.type = "button"; b.id = "pxActiveStatusButton"; b.className = "settings-tile";
+            b.innerHTML = '<i data-lucide="activity"></i><strong>Active status</strong><small>Show when you are online</small>';
+            tag.after(b);
+            window.lucide?.createIcons();
+        }
+        const own = $("ownProfileContent");
+        if (own && !$("pxDashboardButton")) {
+            const b = document.createElement("button");
+            b.type = "button"; b.id = "pxDashboardButton"; b.textContent = "Dashboard";
+            b.onclick = () => currentUser && openDashboard();
+            const tabs = own.querySelector(".own-profile-header-actions");
+            tabs ? tabs.after(b) : own.appendChild(b);
+        }
+    }
+
+    function start() {
+        place();
+        if (typeof messageList !== "undefined" && messageList)
+            new MutationObserver(checkChat).observe(messageList, { childList: true });
+        setInterval(checkChat, 1500);
+        let tries = 0;
+        const due = setInterval(() => {
+            if (++tries > 30) return clearInterval(due);
+            if (!currentUser) return;
+            clearInterval(due);
+            supabaseClient.rpc("px_publish_my_due").then(r => { if (!r.error && r.data > 0) window.loadSocialPosts?.(); });
+        }, 1000);
+    }
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
 })();

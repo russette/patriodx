@@ -17,6 +17,11 @@ async function startSubscription(user, creatorId) {
     if (!UUID.test(creatorId || "") || creatorId === user.id) throw fail("Unknown creator.");
     const plan = await one(`creator_plans?creator_id=eq.${creatorId}&published=is.true&select=*`);
     if (!plan) throw fail("This creator has not opened subscriptions.");
+    // New subscriptions are only sold for creators whose Premium is active.
+    const who = await one(`profiles?id=eq.${creatorId}&select=is_owner,is_verified,verification_tier,verification_expires_at`);
+    const lapsed = who?.verification_expires_at && new Date(who.verification_expires_at) <= new Date();
+    const premium = who && (who.is_owner || (!lapsed && (["blue", "pro", "business"].includes(who.verification_tier) || who.is_verified)));
+    if (!premium) throw fail("This creator cannot take new subscriptions right now.", 403);
     const current = await one(`creator_subscriptions?subscriber_id=eq.${user.id}&creator_id=eq.${creatorId}&select=status,current_period_end`);
     if (current && current.status !== "pending" && new Date(current.current_period_end) > new Date()) throw fail("You are already subscribed.", 409);
 

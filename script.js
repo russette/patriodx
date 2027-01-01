@@ -31175,16 +31175,6 @@ function handleMobileProfileBack(event) {
     // Back with a sheet or full page open closes only that, never the screen under it.
     if (window.patriodxOverlayOpen?.()) return;
 
-    console.log("[BACK DEBUG] POPSTATE FIRED", {
-        hash: window.location.hash,
-        historyState: history.state,
-        viewerVisible:
-            document.getElementById("profilePostViewer")?.getAttribute("aria-hidden"),
-        historyFlag: window.profileViewerHistoryEntryActive,
-        mobileProfile:
-            document.body.classList.contains("mobile-public-profile-view")
-    });
-
     PATRIODXMobileProfileNavigationController(event);
 }
 // Register ONE Back handler.
@@ -40699,7 +40689,7 @@ previewElement.onload = function() {
             ]),
             card("Devices", "log-out", "If you think someone else has your account, sign out everywhere.", [
                 actionRow("Log out of all devices", "You will need to sign in again", async () => {
-                    if (!window.confirm("Log out of PATRIODX on every device?")) return;
+                    if (!await patriodxConfirm("Log out of PATRIODX on every device?", "Log out")) return;
 
                     try {
                         const { error } = await supabaseClient.auth.signOut({ scope: "global" });
@@ -41499,7 +41489,7 @@ previewElement.onload = function() {
     }
 
     async function logoutCurrent() {
-        if (!window.confirm("Log out of this account?")) return;
+        if (!await patriodxConfirm("Log out of this account?", "Log out")) return;
 
         const store = readStore();
         if (activeId) {
@@ -41708,7 +41698,7 @@ previewElement.onload = function() {
                 remove.setAttribute("aria-label", "Remove this account from this phone");
                 remove.addEventListener("click", event => {
                     event.stopPropagation();
-                    if (window.confirm("Remove this account from this phone?")) removeAccount(id);
+                    patriodxConfirm("Remove this account from this phone?", "Remove").then(yes => { if (yes) removeAccount(id); });
                 });
                 row.appendChild(remove);
             }
@@ -45320,13 +45310,15 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
 
         root.querySelectorAll("[data-delete-job]").forEach(button => {
             button.addEventListener("click", async () => {
-                if (!window.confirm("Delete this job?")) return;
+                if (!await patriodxConfirm("Delete this job?", "Delete")) return;
 
-                await supabaseClient
+                const { error } = await supabaseClient
                     .from("job_posts")
                     .delete()
                     .eq("id", button.dataset.deleteJob)
                     .eq("business_id", currentUser.id);
+
+                if (error) return showPATRIODXToast("Could not delete the job. Please try again.", "error");
 
                 renderJobsManager();
             });
