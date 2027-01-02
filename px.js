@@ -3085,3 +3085,66 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
         };
     }
 })();
+
+/* PATRIODX: a private account shows a lock, not empty tabs, everywhere on its profile. */
+(function () {
+    "use strict";
+    if (typeof loadPublicProfile !== "function") return;
+    const $ = id => document.getElementById(id);
+    let lockedId = null, turn = 0;
+
+    function show(locked, userId) {
+        const box = $("publicProfilePostsContainer");
+        if (!box) return;
+        lockedId = locked ? userId : null;
+        box.classList.toggle("px-locked", locked);
+        box.querySelector(".px-lock")?.remove();
+        if (!locked) return;
+        box.querySelector(".public-profile-tabs")?.insertAdjacentHTML("afterend", `<div class="px-lock">
+            <span aria-hidden="true">&#128274;</span><h3>This account is private</h3>
+            <p>Follow this account to see their posts, photos, videos and reposts.</p></div>`);
+        const count = $("publicProfilePostCount");
+        if (count) count.textContent = "\u2014";
+    }
+
+    // The database decides who may see the account.
+    async function check(userId) {
+        const mine = ++turn;
+        if (!userId || userId === currentUser?.id) return show(false);
+        const { data, error } = await supabaseClient.rpc("px_can_view", { p_owner: userId });
+        if (mine !== turn) return;
+        if (error) console.warn("Privacy check:", error.message);
+        show(!error && data === false, userId);
+    }
+
+    const open = loadPublicProfile;
+    loadPublicProfile = async function (userId) {
+        if (userId !== lockedId) show(false);
+        const checking = check(userId);
+        const result = await open.apply(this, arguments);
+        await checking;
+        if (lockedId === userId && $("publicProfilePostCount")) $("publicProfilePostCount").textContent = "\u2014";
+        return result;
+    };
+
+    // Following, unfollowing or an approved request changes what you may see.
+    const follow = $("publicProfileFollowButton");
+    let label = "";
+    if (follow) new MutationObserver(() => {
+        if (follow.textContent === label) return;
+        label = follow.textContent;
+        setTimeout(async () => {
+            const id = viewedProfileUserId, was = lockedId;
+            await check(id);
+            if (was === id && !lockedId) loadPublicProfile(id); // just got access: fetch their posts
+        }, 900);
+    }).observe(follow, { childList: true, characterData: true, subtree: true });
+
+    // Their follower and following lists stay closed too.
+    window.addEventListener("click", event => {
+        if (!lockedId || !event.target.closest("#publicProfileFollowersButton, #publicProfileFollowingButton")) return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        showPATRIODXToast("This account is private.", "info");
+    }, true);
+})();

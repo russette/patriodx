@@ -37280,6 +37280,10 @@ function setPublicProfileTab(tab) {
         if (hasMedia) visibleMediaCount++;
     });
 
+    // The Media tab has its own message, so hide the "No posts yet" one there.
+    postsContainer.querySelectorAll(".social-empty-state:not(.public-profile-media-empty)")
+        .forEach(note => { note.style.display = isMediaTab ? "none" : ""; });
+
     let emptyState = postsContainer.querySelector(
         ".public-profile-media-empty"
     );
@@ -37377,6 +37381,10 @@ function setOwnProfileTab(tab) {
 
         if (hasMedia) visibleMediaCount++;
     });
+
+    // The Media tab has its own message, so hide the "No posts yet" one there.
+    postsContainer.querySelectorAll(".social-empty-state:not(.own-profile-media-empty)")
+        .forEach(note => { note.style.display = isMediaTab ? "none" : ""; });
 
     let emptyState = postsContainer.querySelector(
         ".own-profile-media-empty"

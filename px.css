@@ -333,3 +333,23 @@ body.dark-mode .px-pal-sign { border-top-color: #2F3336 !important; }
 .px-comment strong[data-person] { cursor: pointer; }
 body .px-pal-post .px-pal-tag { color: #BF00FF !important; }
 body .px-pal-name .patriodx-verification-badge { width: 20px; height: 20px; flex-basis: 20px; }
+
+/* Private account */
+#publicProfilePostsContainer.px-locked > :not(.public-profile-tabs):not(.px-lock) { display: none !important; }
+.px-lock { grid-column: 1 / -1; width: 100%; text-align: center; padding: 44px 20px; }
+.px-lock span { font-size: 2rem; } .px-lock h3 { margin: 10px 0 6px; } .px-lock p { margin: 0; color: #71767B; }
+
+/* PAL badge: one size rule everywhere. Without it the app draws a 30px picture inside a smaller box and cuts the top. */
+body .patriodx-verification-badge.px-pal-badge,
+body .patriodx-chat-title .patriodx-verification-badge.px-pal-badge,
+body .px-pal-name .patriodx-verification-badge.px-pal-badge {
+    width: clamp(20px, 1.15em, 30px) !important; height: clamp(20px, 1.15em, 30px) !important;
+    min-width: clamp(20px, 1.15em, 30px) !important; min-height: clamp(20px, 1.15em, 30px) !important;
+    flex: 0 0 clamp(20px, 1.15em, 30px) !important; margin: 0 0 0 4px !important; vertical-align: middle !important; overflow: visible !important;
+}
+body .patriodx-verification-badge.px-pal-badge > svg,
+body .patriodx-chat-title .patriodx-verification-badge.px-pal-badge > svg {
+    width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important; overflow: visible !important;
+}
+.px-pal-head h2 { display: flex; align-items: center; justify-content: center; gap: 4px; line-height: 1.4; }
+.px-pal-head h2 .px-pal-badge { font-size: 26px; }
