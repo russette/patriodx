@@ -178,7 +178,7 @@
             const liked = L.some(l => l.user_id === me), own = R.find(r => r.user_id === me);
             const average = R.length ? (R.reduce((n, r) => n + r.rating, 0) / R.length).toFixed(1) : "";
             const line = (c, reply) => `<div class="px-comment${reply ? " is-reply" : ""}"><strong data-person="${esc(c.user_id)}" role="button" tabindex="0">${esc(nameOf(people.get(c.user_id)))}</strong>
-                <small>${esc(new Date(c.created_at).toLocaleDateString())}</small><p>${esc(c.body)}</p>
+                <small>${esc(window.patriodxAgo?.(c.created_at) || "")}</small><p>${esc(c.body)}</p>
                 ${reply ? "" : `<button type="button" data-reply="${esc(c.id)}">Reply</button>`}
                 ${c.user_id === me || mine ? `<button type="button" data-delete="${esc(c.id)}">Delete</button>` : ""}</div>`;
             box.innerHTML = `
@@ -2749,12 +2749,23 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
 
     /* ======================= PAL ======================= */
     let palId = null;
-    const SEAL = "M12 1l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 23l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.400 13 2.100 9.800l3-1.700.9-3.300 3.400.4z";
-    const badge = () => `<span class="px-pal-badge" title="Official PATRIODX PAL" aria-label="Official PATRIODX PAL"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seal" d="${SEAL}"/><path class="tick" d="m7.5 12.3 3 3 6-6.2"/></svg></span>`;
-    const logo = () => '<span class="px-pal-logo" aria-hidden="true">PAL</span>';
-    const signature = () => `<button type="button" class="px-pal-sign" data-pal-open>${logo()}<span><strong>PATRIODX PAL ${badge()}</strong><small>Official PATRIODX Identity Verification Assistant</small></span></button>`;
-    const publication = p => `<article class="px-pal-post"><span class="px-hub-label">Official announcement</span><h4>${esc(p.title)}</h4>
-        <p class="pxp-lines">${esc(p.body)}</p><small class="pxp-muted">${esc(new Date(p.created_at).toLocaleDateString())}</small>${signature()}</article>`;
+    // The same ten-point check as the gold Business badge, drawn in black or white.
+    const badge = () => `<span class="patriodx-verification-badge px-pal-badge" title="Official PAL" aria-label="Official PAL"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="patriodx-badge-shield" d="${PATRIODX_BUSINESS_SEAL_PATH}"/><path class="patriodx-badge-symbol" d="${PATRIODX_BADGE_CHECK_PATH}"/></svg></span>`;
+    const logo = () => '<span class="px-pal-logo" aria-hidden="true"><svg viewBox="0 0 200 200"><path d="M100 26l62 24v46c0 42-27 66-62 80-35-14-62-38-62-80V50z" fill="none" stroke="#BF00FF" stroke-width="11"/><text x="100" y="118" font-family="Arial,sans-serif" font-size="46" font-weight="700" fill="#fff" text-anchor="middle">PAL</text></svg></span>';
+    const ago = date => {
+        const s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
+        const n = size => Math.floor(s / size);
+        if (s < 60) return "Just now";
+        if (s < 3600) return `${n(60)} min ago`;
+        if (s < 86400) return `${n(3600)} hr ago`;
+        if (s < 2592000) return `${n(86400)} ${n(86400) === 1 ? "day" : "days"} ago`;
+        if (s < 31536000) return `${Math.min(11, n(2592000))} mon ago`;
+        return `${n(31536000)} yr ago`;
+    };
+    window.patriodxAgo = ago;
+    const signature = date => `<button type="button" class="px-pal-sign" data-pal-open>${logo()}<span class="px-pal-who"><span class="px-pal-name"><strong>PAL</strong>${badge()}${date ? `<small>&middot; ${ago(date)}</small>` : ""}</span><small>Official Identity Verification Assistant</small></span></button>`;
+    const publication = p => `<article class="px-pal-post"><span class="px-pal-tag">Official announcement</span><h4>${esc(p.title)}</h4>
+        <p class="pxp-lines">${esc(p.body)}</p>${signature(p.created_at)}</article>`;
 
     if (typeof getPATRIODXBadge === "function") {
         const original = getPATRIODXBadge;

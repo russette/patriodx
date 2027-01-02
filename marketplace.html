@@ -1145,6 +1145,15 @@ async function loadMarketplaceProducts() {
    RATINGS AND REVIEWS
 --------------------------------------------------------- */
 let ratingByProduct = {};
+const timeAgo = date => {
+    const s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000), n = size => Math.floor(s / size);
+    if (s < 60) return "Just now";
+    if (s < 3600) return `${n(60)} min ago`;
+    if (s < 86400) return `${n(3600)} hr ago`;
+    if (s < 2592000) return `${n(86400)} ${n(86400) === 1 ? "day" : "days"} ago`;
+    if (s < 31536000) return `${Math.min(11, n(2592000))} mon ago`;
+    return `${n(31536000)} yr ago`;
+};
 const stars = n => "\u2605".repeat(n) + "\u2606".repeat(5 - n);
 const ratingLine = id => {
     const row = ratingByProduct[id];
@@ -1182,7 +1191,7 @@ async function loadReviews(product) {
             return `<div class="review" data-review="${escapeHTML(r.id)}">
                 <strong>${escapeHTML(who?.display_name || who?.username || "PATRIODX member")}</strong> <span class="rating">${stars(r.rating)}</span>
                 ${r.verified ? '<span class="status">Verified purchase</span>' : ""}
-                <div class="status">${escapeHTML(new Date(r.updated_at).toLocaleDateString())}${r.hidden ? " \u00b7 Hidden by PATRIODX" : ""}</div>
+                <div class="status">${escapeHTML(timeAgo(r.updated_at))}${r.hidden ? " \u00b7 Hidden by PATRIODX" : ""}</div>
                 <p>${escapeHTML(r.body)}</p>
                 ${r.seller_reply ? `<p class="reply"><strong>Seller:</strong> ${escapeHTML(r.seller_reply)}</p>` : ""}
                 ${selling ? `<form data-reply-form><input name="reply" maxlength="1000" placeholder="Reply as the seller" value="${escapeHTML(r.seller_reply || "")}"><button class="btn">Reply</button></form>` : ""}

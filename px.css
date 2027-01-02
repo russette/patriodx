@@ -295,15 +295,28 @@ body.dark-mode .px-receipt > div { background: #16181c; color: #e7e9ea; box-shad
 @media (prefers-reduced-motion: reduce) { .px-pay-card { animation: none; transition: none; transform: none !important; } }
 
 /* PAL, comments, search tabs, ads */
-.px-pal-badge { display: inline-flex; width: 18px; height: 18px; vertical-align: -3px; }
-.px-pal-badge svg { width: 100%; height: 100%; }
-.px-pal-badge .seal { fill: #000; } .px-pal-badge .tick { fill: none; stroke: #fff; stroke-width: 2.4; }
-body.dark-mode .px-pal-badge .seal { fill: #fff; } body.dark-mode .px-pal-badge .tick { stroke: #000; }
-.px-pal-logo { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex: none; border-radius: 12px; background: #000; color: #fff; border: 2px solid #BF00FF; font-weight: 800; font-size: .8rem; letter-spacing: .04em; }
-.px-pal-head { text-align: center; } .px-pal-head .px-pal-logo { width: 88px; height: 88px; border-radius: 22px; font-size: 1.4rem; }
-.px-pal-post { border: 1px solid rgba(128,128,128,.3); border-left: 4px solid #BF00FF; border-radius: 14px; padding: 14px; margin: 0 0 12px; }
-.px-pal-sign { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 10px; padding: 10px 0 0; border: 0; border-top: 1px solid rgba(128,128,128,.25); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.px-pal-sign span:last-child { display: flex; flex-direction: column; }
+/* Colours are forced because the dark theme paints every border black. */
+.patriodx-verification-badge.px-pal-badge .patriodx-badge-shield { fill: #000 !important; stroke: none !important; }
+.patriodx-verification-badge.px-pal-badge .patriodx-badge-symbol { fill: none !important; stroke: #fff !important; }
+body.dark-mode .patriodx-verification-badge.px-pal-badge .patriodx-badge-shield { fill: #fff !important; }
+body.dark-mode .patriodx-verification-badge.px-pal-badge .patriodx-badge-symbol { stroke: #000 !important; }
+.px-pal-logo { display: inline-flex; width: 44px; height: 44px; flex: none; border-radius: 50%; overflow: hidden; background: #000; }
+body .px-pal-logo { border: 1px solid #2F3336 !important; }
+.px-pal-logo svg { width: 100%; height: 100%; }
+.px-pal-head { text-align: center; } .px-pal-head > .px-pal-logo { width: 88px; height: 88px; }
+.px-pal-post { border: 1px solid #dfe3e8 !important; border-radius: 16px; padding: 14px 16px 12px; margin: 10px 12px; text-align: left; }
+body.dark-mode .px-pal-post { border-color: #2F3336 !important; background: #0b0b0d; }
+#pxPalFeed { border-bottom: 1px solid #dfe3e8 !important; padding-bottom: 2px; }
+body.dark-mode #pxPalFeed { border-bottom-color: #2F3336 !important; }
+.px-pal-tag { display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #BF00FF; }
+.px-pal-post h4 { margin: 8px 0 4px; font-size: 1.05rem; }
+.px-pal-post p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.px-pal-sign { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 12px; padding: 12px 0 0; border: 0; border-top: 1px solid #dfe3e8 !important; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+body.dark-mode .px-pal-sign { border-top-color: #2F3336 !important; }
+.px-pal-who { display: flex; flex-direction: column; min-width: 0; }
+.px-pal-name { display: flex; align-items: center; gap: 4px; }
+.px-pal-name .patriodx-verification-badge { margin-left: 0; width: 18px; height: 18px; flex-basis: 18px; }
+.px-pal-who small { color: #71767B; font-size: .8rem; }
 .px-community { margin-top: 14px; border-top: 1px solid rgba(128,128,128,.25); padding-top: 8px; }
 .px-comment { padding: 8px 0; } .px-comment.is-reply { margin-left: 26px; }
 .px-comment p { margin: 3px 0; overflow-wrap: anywhere; } .px-comment button { border: 0; background: transparent; color: #BF00FF; font: inherit; font-size: .85rem; padding: 2px 10px 2px 0; }
@@ -318,3 +331,5 @@ body.dark-mode .px-pal-badge .seal { fill: #fff; } body.dark-mode .px-pal-badge 
 .px-ad-top { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; }
 .px-ad button[data-skip], .px-ad button[data-seller] { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 999px; padding: 8px 16px; font: inherit; }
 .px-comment strong[data-person] { cursor: pointer; }
+body .px-pal-post .px-pal-tag { color: #BF00FF !important; }
+body .px-pal-name .patriodx-verification-badge { width: 20px; height: 20px; flex-basis: 20px; }
