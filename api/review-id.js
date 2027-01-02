@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const BUCKET = "id-verifications";
@@ -340,6 +340,45 @@ function buildAssessment(idImage, selfieImage, idBuffer, selfieBuffer, extra, re
     };
 }
 
+const PAL_LOGO = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#000"/><path d="M100 26l62 24v46c0 42-27 66-62 80-35-14-62-38-62-80V50z" fill="none" stroke="#BF00FF" stroke-width="10"/><text x="100" y="118" font-family="Arial,sans-serif" font-size="46" font-weight="700" fill="#fff" text-anchor="middle">PAL</text></svg>');
+
+// Creates PAL's own login-less account once. Nobody knows its password, so nobody can sign in as PAL.
+async function setupPal(user, res) {
+    const owner = await supabaseAdmin.from("profiles").select("is_owner").eq("id", user.id).maybeSingle();
+    if (!owner.data?.is_owner) return res.status(403).json({ status: false, error: "Only the founder can do this." });
+
+    const existing = await supabaseAdmin.from("px_system_accounts").select("user_id").eq("kind", "pal").maybeSingle();
+    if (existing.error) return res.status(503).json({ status: false, error: "Run platform-8.sql in Supabase first." });
+    if (existing.data) return res.status(200).json({ status: true, id: existing.data.user_id });
+
+    const taken = await supabaseAdmin.from("profiles").select("id").ilike("username", "pal").maybeSingle();
+    if (taken.data) return res.status(409).json({ status: false, error: "Another account already uses the username pal. Rename it, then try again." });
+
+    const made = await supabaseAdmin.auth.admin.createUser({
+        email: "pal@system.patriodx.invalid",
+        password: `${randomUUID()}${randomUUID()}`,
+        email_confirm: true,
+        user_metadata: { username: "pal", display_name: "PAL" }
+    });
+    if (made.error) {
+        console.error("PAL setup:", made.error.message);
+        return res.status(500).json({ status: false, error: "Supabase would not create PAL's account. See the server log." });
+    }
+    const id = made.data.user.id;
+    const profile = await supabaseAdmin.from("profiles").upsert({
+        id, username: "pal", display_name: "PAL", avatar_url: PAL_LOGO,
+        bio: "Official PATRIODX identity verification assistant."
+    });
+    const marked = profile.error ? profile : await supabaseAdmin.from("px_system_accounts").insert({ user_id: id, kind: "pal" });
+    if (marked.error) {
+        console.error("PAL setup:", marked.error.message);
+        await supabaseAdmin.auth.admin.deleteUser(id);
+        return res.status(500).json({ status: false, error: "PAL's profile could not be saved. Nothing was changed." });
+    }
+    return res.status(200).json({ status: true, id });
+}
+
 export default async function handler(req, res) {
     const allowedOrigins = new Set([
         "https://businessos-wine-eight.vercel.app",
@@ -415,6 +454,8 @@ export default async function handler(req, res) {
                 error: "Your session is invalid or expired."
             });
         }
+
+        if (req.body?.action === "setup-pal") return setupPal(user, res);
 
         const requestId = req.body?.request_id;
 

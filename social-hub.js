@@ -33,9 +33,9 @@
         ? `<strong>${esc(p.display_name || p.username || "PATRIODX member")}</strong> ${getPATRIODXBadge(p)}`
         : "<strong>PATRIODX member</strong>";
 
-    const card = (kind, label, date, inner) => ({
-        date: new Date(date || 0).getTime(),
-        html: `<article class="px-hub-card" data-px-kind="${kind}"><span class="px-hub-label">${label}</span>${inner}</article>`
+    const card = (kind, label, date, inner, owner, ref) => ({
+        date: new Date(date || 0).getTime(), owner,
+        html: `<article class="px-hub-card" data-px-kind="${kind}" data-px-ref="${esc(ref)}"><span class="px-hub-label">${label}</span>${inner}</article>`
     });
     const button = (kind, text) => `<p><button type="button" class="px-hub-btn" data-px-open="${kind}">${text}</button></p>`;
 
@@ -57,7 +57,8 @@
                     <p>${esc(post.description)}</p>
                     <p><span class="px-hub-price">${access}</span>
                        <span class="px-hub-muted">${post.media_type === "video" ? "Video" : "Photo"}</span></p>
-                    ${`<p><button type="button" class="px-hub-btn" onclick="window.patriodxPlus.openPost('${esc(post.id)}')">${post.price_minor ? "Unlock" : "View"}</button></p>`}`);
+                    ${`<p><button type="button" class="px-hub-btn" onclick="window.patriodxPlus.openPost('${esc(post.id)}')">${post.price_minor ? "Unlock" : "View"}</button></p>`}`,
+                    post.creator_id, post.id);
             });
         },
 
@@ -76,8 +77,8 @@
                 ${item.image_url ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}" loading="lazy">` : ""}
                 <h4>${esc(item.name)}</h4>
                 <p><span class="px-hub-price">${usd(Number(item.price) || 0)}</span>
-                   <span class="px-hub-muted">${item.in_stock === false ? "Out of stock" : "Available"}</span></p>
-                ${button("marketplace", "View in Marketplace")}`));
+                   <span class="px-stock ${item.in_stock === false ? "is-out" : "is-in"}">${item.in_stock === false ? "Out of stock" : "In stock"}</span></p>
+                ${button("marketplace", "View product")}`, sellerBy.get(item.business_id), item.id));
         },
 
         // Read from the job record itself, so a job can never be duplicated as a post.
@@ -89,15 +90,28 @@
             const people = await profilesFor((data || []).map(j => j.business_id));
             return (data || []).map(job => {
                 const text = String(job.description || "");
-                return card("jobs", "Job", job.created_at, `
+                return card("jobs", "Job opportunity", job.created_at, `
                     <p>${who(people.get(job.business_id))}</p>
                     <h4>${esc(job.title)}</h4>
                     <p class="px-hub-muted">${esc(job.location || "Location not stated")}</p>
                     <p>${esc(text.length > 180 ? text.slice(0, 177) + "..." : text)}</p>
-                    ${button("jobs", "View and apply")}`);
+                    ${button("jobs", "View and apply")}`, job.business_id, job.id);
             });
         }
     };
+
+    window.patriodxHubSources = sources;
+
+    // Tapping a picture or a job opens that exact item.
+    document.addEventListener("click", event => {
+        const box = event.target.closest(".px-hub-card");
+        if (!box || event.target.closest("button, a, [data-px-profile], [data-profile-user-id]")) return;
+        const { pxKind: kind, pxRef: ref } = box.dataset;
+        if (kind === "jobs") return window.patriodxJobs?.view(ref);
+        if (event.target.tagName !== "IMG" || event.target.closest(".px-creator-avatar")) return;
+        if (kind === "exclusive") window.patriodxPlus?.openPost(ref);
+        else window.patriodxOpenProduct?.(ref);
+    });
 
     /* ---------- the five tabs ---------- */
     let current = "latest";
@@ -167,18 +181,22 @@
     // Latest: regular posts keep their own paging; other items are placed between them.
     function weave() {
         const feed = $("socialFeed");
-        if (current !== "latest" || !extras.length) return;
+        if (!["latest", "following"].includes(current) || !extras.length) return;
         if (feed.querySelector(":scope > .px-hub-card")) return;
         const posts = [...feed.children].filter(el => el.matches(".social-post-card"));
         if (!posts.length) return;
-        extras.forEach((item, i) => {
+        // Following only mixes in items from people you follow.
+        extras.filter(item => current === "latest" || followed.has(item.owner)).forEach((item, i) => {
             const after = posts[i * 3 + 1];
             if (after) after.insertAdjacentHTML("afterend", item.html);
             else feed.insertAdjacentHTML("beforeend", item.html);
         });
     }
 
+    let followed = new Set();
     async function loadExtras() {
+        const follows = await supabaseClient.from("profile_follows").select("following_id").eq("follower_id", currentUser?.id);
+        followed = new Set((follows.data || []).map(f => f.following_id));
         const results = await Promise.allSettled(Object.values(sources).map(load => load()));
         extras = results.flatMap(r => r.status === "fulfilled" ? r.value : [])
             .sort((a, b) => b.date - a.date).slice(0, 12);
@@ -215,7 +233,7 @@
                 markTab();
                 document.getElementById("pxGuide")?.remove();
                 showMainFeed(true);
-                if (current === "latest") loadExtras();
+                loadExtras();
             });
         });
 
@@ -238,6 +256,9 @@
         const open = event.target.closest("[data-px-open]");
         if (!open) return;
         const kind = open.dataset.pxOpen;
+        const ref = open.closest(".px-hub-card")?.dataset.pxRef;
+        if (ref && kind === "marketplace") return window.patriodxOpenProduct?.(ref);
+        if (ref && kind === "jobs") return window.patriodxJobs?.view(ref);
         openers[kind]();
     });
 
@@ -289,7 +310,7 @@
             const can = await rights();
             const choice = await sheet("Create", "", [
                 ["post", "Post, photo or video"], ["followers", "Post for your followers feed"], ["story", "Story"],
-                ...(can.exclusive ? [["exclusive", "Exclusive post"]] : []),
+                ...(can.exclusive ? [["paidstory", "Paid story"], ["exclusive", "Exclusive post"]] : []),
                 ...(can.business ? [["marketplace", "Marketplace listing"], ["jobs", "Job vacancy"]] : [])
             ]);
             if (!choice) return;
@@ -297,6 +318,7 @@
             setTimeout(() => {
                 if (choice === "post" || choice === "followers") return navigatePATRIODX("createPost");
                 if (choice === "story") return document.getElementById("yourStoryButton")?.click();
+                if (choice === "paidstory") return window.patriodxSellStory?.();
                 if (choice === "exclusive") window.patriodxOpenExclusive("posts");
                 if (choice === "jobs") navigatePATRIODX("premium-jobs");
                 if (choice === "marketplace") { navigatePATRIODX("products"); openProductModal(); }

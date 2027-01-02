@@ -44,5 +44,20 @@ export async function signedInUser(req) {
 export async function settle(reference) {
     const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
     if (tx.status !== "success") return false;
-    return db("rpc/px_settle_payment", { method: "POST", body: { p_reference: reference, p_amount: tx.amount, p_currency: tx.currency } });
+    const paid = await db("rpc/px_settle_payment", { method: "POST", body: { p_reference: reference, p_amount: tx.amount, p_currency: tx.currency } });
+    // Saving a card must never undo or fail a payment that already went through.
+    if (paid) await rememberCard(reference, tx).catch(error => console.error("save card:", error.message));
+    return paid;
+}
+
+// Keeps Paystack's reusable token (never a card number), only when the buyer ticked "Save this card".
+async function rememberCard(reference, tx) {
+    const card = tx.authorization;
+    if (!card?.reusable || !card.authorization_code || !card.signature || !tx.customer?.email) return;
+    const row = (await db(`creator_payments?reference=eq.${encodeURIComponent(reference)}&select=buyer_id,save_card`))[0];
+    if (!row?.save_card || !row.buyer_id) return;
+    await db("px_saved_cards?on_conflict=user_id,signature", { method: "POST", prefer: "resolution=merge-duplicates", body: {
+        user_id: row.buyer_id, authorization_code: card.authorization_code, signature: card.signature, email: tx.customer.email,
+        brand: String(card.brand || card.card_type || "").trim(), last4: String(card.last4 || ""), bank: String(card.bank || ""),
+        exp_month: String(card.exp_month || ""), exp_year: String(card.exp_year || "") } });
 }

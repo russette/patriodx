@@ -33398,13 +33398,6 @@ async function openGlobalSearchProfile(profileId) {
 
     window.patriodxChatProfileReturnConversationId = null;
 
-    // Hide Search while the public profile is displayed.
-    if (searchPanel) {
-        searchPanel.style.display = "none";
-    }
-
-    unlockPATRIODXSearchBackground();
-
     try {
         const {
             data: searchedProfile,
@@ -33423,6 +33416,10 @@ async function openGlobalSearchProfile(profileId) {
         ) {
             savePATRIODXRecentSearch(searchedProfile);
         }
+
+        // Search stays on screen until the profile is ready, so Home never flashes in between.
+        if (searchPanel) searchPanel.style.display = "none";
+        unlockPATRIODXSearchBackground();
 
         await loadPublicProfile(profileId);
 
@@ -45203,12 +45200,19 @@ var PATRIODX_PREMIUM_API_BASE = "https://businessos-wine-eight.vercel.app";
                         </div>
                     </div>
                     <p class="px-job-text">${safe(job.description)}</p>
-                    ${link ? `<a class="px-prem-save px-job-apply" href="${safe(link)}" target="_blank" rel="noopener noreferrer">Apply</a>` : ""}
+                    ${String(job.business_id) === String(currentUser?.id)
+                        ? `<button type="button" class="px-prem-save" data-px-applicants="${safe(job.id)}">View applications</button>`
+                        : `<button type="button" class="px-prem-save" data-px-apply="${safe(job.id)}">Apply on PATRIODX</button>`}
+                    ${link ? `<a class="px-prem-save px-job-apply" href="${safe(link)}" target="_blank" rel="noopener noreferrer">Apply on their site</a>` : ""}
                 </article>`;
             }).join("") : `<div class="chart-card px-prem-card-block"><p>No open jobs right now.</p></div>`}
         `;
 
         root.querySelector("#pxPostJob")?.addEventListener("click", () => navigatePATRIODX("premium-jobs"));
+        root.insertAdjacentHTML("afterbegin", '<p><button type="button" class="px-prem-back" data-px-myjobs>My applications</button></p>');
+        root.querySelector("[data-px-myjobs]").onclick = () => window.patriodxJobs?.mine();
+        root.querySelectorAll("[data-px-apply]").forEach(b => b.onclick = () => window.patriodxJobs?.apply(b.dataset.pxApply));
+        root.querySelectorAll("[data-px-applicants]").forEach(b => b.onclick = () => window.patriodxJobs?.applicants(b.dataset.pxApplicants));
     }
 
     async function renderJobsManager() {
@@ -46673,18 +46677,11 @@ window.addEventListener("message", async function (event) {
     if (!userId) return;
 
     if (data.type === "patriodx-open-profile") {
-        const link = document.createElement("a");
-        link.dataset.profileUserId = userId;
-        link.style.display = "none";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
+        await loadPublicProfile(userId);
         return;
     }
 
     if (data.type === "patriodx-message-seller") {
-        if (typeof createConversationWithUser === "function") {
-            await createConversationWithUser(userId);
-        }
+        await window.patriodxMessageSeller?.(userId, data.product);
     }
 });

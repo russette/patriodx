@@ -128,25 +128,6 @@
         } catch (error) { toast(error.message, "error"); return false; }
     }
 
-    async function checkout(payload, onPaid) {
-        const order = await server(payload);
-        if (typeof PaystackPop === "function" && order.access_code) {
-            new PaystackPop().resumeTransaction(order.access_code, {
-                onSuccess: async () => { if (await verify(order.reference)) onPaid(); },
-                onCancel: () => toast("Payment cancelled. You have not been charged.")
-            });
-        } else window.location.href = order.authorization_url;
-    }
-
-    function payButton(button, payload, onPaid) {
-        button.onclick = async () => {
-            button.disabled = true;
-            try { await checkout(payload, onPaid); }
-            catch (error) { toast(error.message, "error"); }
-            finally { button.disabled = false; }
-        };
-    }
-
     async function openPost(postId) {
         const view = panel("Exclusive", empty("Loading..."));
         try {
@@ -170,10 +151,99 @@
                     <button type="button" class="pxp-btn" data-buy>Unlock content</button>` : ""}
                 ${subscribers ? `<button type="button" class="pxp-btn is-quiet" data-sub>See subscription</button>` : ""}
                 ${!access && post.access_mode === "followers" ? empty("Follow this creator to see this post.") : ""}`;
+            if (access) community(view.body, post);
             const buy = view.body.querySelector("[data-buy]");
-            if (buy) payButton(buy, { action: "unlock", postId: post.id }, () => { view.close(); setTimeout(() => openPost(post.id), 250); });
+            if (buy) payButton(buy, { action: "unlock", postId: post.id }, () => { view.close(); setTimeout(() => openPost(post.id), 250); },
+                { title: post.title, minor: post.price_minor, currency: post.currency });
+            if (post.creator_id !== currentUser?.id) supabaseClient.rpc("px_track", { p_creator: post.creator_id, p_type: "post_view", p_ref: post.id }).then(() => { }, () => { });
             view.body.querySelector("[data-sub]")?.addEventListener("click", () => openOffer(post.creator_id));
         } catch (error) { failed(view.body, error); }
+    }
+
+    /* Likes, reviews, comments and replies. The database only lets people with access read or write them. */
+    async function community(root, post) {
+        const box = document.createElement("div");
+        box.className = "px-community";
+        root.appendChild(box);
+        const me = currentUser.id, mine = post.creator_id === me;
+        const draw = async () => {
+            const [likes, reviews, comments] = await Promise.all([
+                supabaseClient.from("exclusive_likes").select("user_id").eq("post_id", post.id),
+                supabaseClient.from("exclusive_reviews").select("user_id, rating, body").eq("post_id", post.id),
+                supabaseClient.from("exclusive_comments").select("id, user_id, parent_id, body, created_at").eq("post_id", post.id).order("created_at").limit(200)
+            ]);
+            if (likes.error || reviews.error || comments.error) { box.innerHTML = ""; return; }
+            const L = likes.data || [], R = reviews.data || [], C = comments.data || [];
+            const people = await profiles([...R.map(r => r.user_id), ...C.map(c => c.user_id)]);
+            const liked = L.some(l => l.user_id === me), own = R.find(r => r.user_id === me);
+            const average = R.length ? (R.reduce((n, r) => n + r.rating, 0) / R.length).toFixed(1) : "";
+            const line = (c, reply) => `<div class="px-comment${reply ? " is-reply" : ""}"><strong data-person="${esc(c.user_id)}" role="button" tabindex="0">${esc(nameOf(people.get(c.user_id)))}</strong>
+                <small>${esc(new Date(c.created_at).toLocaleDateString())}</small><p>${esc(c.body)}</p>
+                ${reply ? "" : `<button type="button" data-reply="${esc(c.id)}">Reply</button>`}
+                ${c.user_id === me || mine ? `<button type="button" data-delete="${esc(c.id)}">Delete</button>` : ""}</div>`;
+            box.innerHTML = `
+                <p><button type="button" class="pxp-btn is-quiet" data-like aria-pressed="${liked}">${liked ? "\u2665 Liked" : "\u2661 Like"} &middot; ${L.length}</button>
+                    <span class="pxp-muted">${C.length} comment${C.length === 1 ? "" : "s"}${R.length ? ` &middot; \u2605 ${average} (${R.length})` : ""}</span></p>
+                ${mine ? "" : `<form class="pxp-form" data-review><label>Your rating<select name="rating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${own?.rating === n ? "selected" : ""}>${"\u2605".repeat(n)}</option>`).join("")}</select></label>
+                    <label>Review (optional)<textarea name="body" maxlength="1000" rows="2">${esc(own?.body || "")}</textarea></label>
+                    <button type="submit" class="pxp-btn is-quiet">${own ? "Update review" : "Post review"}</button></form>`}
+                ${R.filter(r => r.body).map(r => `<div class="px-comment"><strong>${esc(nameOf(people.get(r.user_id)))}</strong> ${"\u2605".repeat(r.rating)}<p>${esc(r.body)}</p></div>`).join("")}
+                <h4>Comments</h4>
+                ${C.filter(c => !c.parent_id).map(c => line(c) + C.filter(r => r.parent_id === c.id).map(r => line(r, true)).join("")).join("") || empty("No comments yet.")}
+                <form class="pxp-form" data-comment><p class="pxp-muted" data-replying hidden></p>
+                    <label>Add a comment<textarea name="body" maxlength="1000" rows="2" required></textarea></label>
+                    <button type="submit" class="pxp-btn">Send</button></form>`;
+            let parent = null;
+            box.querySelectorAll("[data-person]").forEach(name => name.onclick = () => {
+                history.back(); // close the post, then open the person
+                setTimeout(() => loadPublicProfile(name.dataset.person), 250);
+            });
+            const check = result => { if (result.error) toast("That could not be saved. Your access may have ended.", "error"); return draw(); };
+            box.querySelector("[data-like]").onclick = async () => check(liked
+                ? await supabaseClient.from("exclusive_likes").delete().eq("post_id", post.id).eq("user_id", me)
+                : await supabaseClient.from("exclusive_likes").insert({ post_id: post.id }));
+            const review = box.querySelector("[data-review]");
+            if (review) review.onsubmit = async e => {
+                e.preventDefault();
+                const row = { rating: Number(review.elements.rating.value), body: review.elements.body.value.trim() };
+                check(own ? await supabaseClient.from("exclusive_reviews").update(row).eq("post_id", post.id).eq("user_id", me)
+                    : await supabaseClient.from("exclusive_reviews").insert({ post_id: post.id, ...row }));
+            };
+            const form = box.querySelector("[data-comment]");
+            box.querySelectorAll("[data-reply]").forEach(b => b.onclick = () => {
+                parent = b.dataset.reply;
+                const note = box.querySelector("[data-replying]");
+                note.hidden = false;
+                note.textContent = `Replying to ${b.parentElement.querySelector("strong").textContent}`;
+                form.elements.body.focus();
+            });
+            box.querySelectorAll("[data-delete]").forEach(b => b.onclick = async () => {
+                if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete"; return; }
+                check(await supabaseClient.from("exclusive_comments").delete().eq("id", b.dataset.delete));
+            });
+            form.onsubmit = async e => {
+                e.preventDefault();
+                const body = form.elements.body.value.trim();
+                if (!body) return;
+                form.querySelector("button").disabled = true;
+                check(await supabaseClient.from("exclusive_comments").insert({ post_id: post.id, parent_id: parent, body }));
+            };
+        };
+        draw().catch(error => console.warn("Comments:", error));
+    }
+
+    async function viewJob(jobId) {
+        const view = panel("Job", empty("Loading..."));
+        const { data: job } = await supabaseClient.from("job_posts").select("*").eq("id", jobId).maybeSingle();
+        if (!job) { view.body.innerHTML = empty("This job is no longer available."); return; }
+        const who = (await profiles([job.business_id])).get(job.business_id);
+        const own = job.business_id === currentUser?.id;
+        view.body.innerHTML = `${creator(who)}<h4>${esc(job.title)}</h4><p class="pxp-muted">${esc(job.location || "Location not stated")}</p>
+            <p class="pxp-lines">${esc(job.description)}</p>
+            <button type="button" class="pxp-btn" data-go>${own ? "View applications" : job.status === "open" ? "Apply" : "Closed"}</button>`;
+        const go = view.body.querySelector("[data-go]");
+        go.disabled = !own && job.status !== "open";
+        go.onclick = () => own ? applicants(jobId) : applyForJob(jobId);
     }
 
     const PLAN = "creator_id, monthly_minor, currency, benefits, description, published";
@@ -200,7 +270,8 @@
                 ${posts.length ? `<div class="pxp-card"><h4>Recent exclusive posts</h4>${posts.map(p => `<p>${esc(p.title)} <small class="pxp-muted">${esc(p.media_type)}</small></p>`).join("")}</div>` : ""}
                 <div class="pxp-cta"><button type="button" class="pxp-btn" data-go>Subscribe &middot; ${money(plan.monthly_minor, plan.currency)}/month</button>
                     <small class="pxp-muted">Renews every month until you cancel. Access lasts until the paid month ends.</small></div>`;
-            payButton(view.body.querySelector("[data-go]"), { action: "subscribe", creatorId }, () => view.close());
+            payButton(view.body.querySelector("[data-go]"), { action: "subscribe", creatorId }, () => view.close(),
+                { title: `Monthly subscription to ${nameOf(who)}`, minor: plan.monthly_minor, currency: plan.currency });
         } catch (error) { failed(view.body, error); }
     }
 
@@ -231,9 +302,11 @@
                 </div>`).join("") : empty("No subscriptions yet.")}
                 <h4>My purchases and payments</h4>${bought.length ? bought.map(p => `<div class="pxp-row">
                     <span>${p.kind === "unlock" ? "Unlocked post" : "Subscription"}<br><small>${day(p.created_at)} &middot; ${esc(p.status)}</small></span>
-                    <span>${money(p.amount_minor, p.currency)}</span>
+                    <span>${money(p.amount_minor, p.currency)}${p.charge_currency ? `<br><small>charged ${money(p.charge_amount_minor, p.charge_currency)}</small>` : ""}</span>
                     ${p.kind === "unlock" && p.status === "paid" && p.post_id ? `<button type="button" class="pxp-btn" data-open="${esc(p.post_id)}">Open</button>` : ""}
                 </div>`).join("") : empty("No purchases yet.")}
+                <h4>Saved cards</h4><div data-cards>${empty("Loading...")}</div>
+                <div data-currencies></div>
                 <h4>Creator earnings</h4>
                 <p>Total after commission: <strong>${money(net(earned))}</strong><br>This month: <strong>${money(net(earned.filter(p => new Date(p.paid_at) >= monthStart)))}</strong><br>
                 Active subscribers: <strong>${active.length}</strong> &middot; Monthly recurring: <strong>${money(active.filter(s => s.status === "active").reduce((n, s) => n + s.price_minor, 0))}</strong><br>
@@ -256,6 +329,8 @@
                 try { await server({ action: "cancel", creatorId: b.dataset.cancel }); b.textContent = "Cancelled"; toast("Subscription cancelled.", "success"); }
                 catch (error) { b.disabled = false; toast(error.message, "error"); }
             });
+            fillCards(view.body.querySelector("[data-cards]"));
+            fillCurrencies(view.body.querySelector("[data-currencies]"));
             fillPayouts(view.body.querySelector("[data-payouts]"));
             view.body.querySelector("form").onsubmit = async e => {
                 e.preventDefault();
@@ -752,6 +827,312 @@
             } else if (shared) showPost(decodeURIComponent(shared[1]));
         }, 400);
         setTimeout(() => clearInterval(waitForUser), 30000);
+    }
+
+    /* ======================= checkout: currency, saved card, then Paystack ======================= */
+    const DISPLAY_KEY = "px_display_currency";
+    const remember = value => { try { localStorage.setItem(DISPLAY_KEY, value); } catch { /* private mode */ } };
+    const remembered = () => { try { return localStorage.getItem(DISPLAY_KEY) || ""; } catch { return ""; } };
+    const approx = (amount, code) => new Intl.NumberFormat(undefined, { style: "currency", currency: code }).format(amount);
+    const cardName = c => `${c.brand ? c.brand.toUpperCase() : "Card"} •••• ${c.last4}`;
+
+    function payButton(button, payload, onPaid, item) {
+        button.onclick = () => openCheckout(payload, onPaid, item);
+    }
+
+    async function openCheckout(payload, onPaid, item) {
+        const view = panel("Checkout", empty("Loading..."), "sheet");
+        const oneOff = payload.action === "unlock";
+        const [list, cards] = await Promise.all([
+            server({ action: "currencies" }).catch(() => ({ payable: [item.currency], rates: {}, date: "" })),
+            oneOff ? supabaseClient.from("px_saved_cards").select("id, brand, last4, exp_month, exp_year").order("created_at", { ascending: false })
+                .then(r => r.data || [], () => []) : []
+        ]);
+        if (!view.el.isConnected) return;
+        const rates = list.rates || {};
+        const payable = oneOff && item.currency === "USD" ? list.payable : [item.currency];
+        const known = Object.keys(rates).filter(c => c !== item.currency).sort();
+        const names = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(undefined, { type: "currency" }) : null;
+        const label = code => { try { return names ? `${code} - ${names.of(code)}` : code; } catch { return code; } };
+
+        view.body.innerHTML = `
+            <div class="px-pay-stage"><div class="px-pay-card">
+                <span class="px-pay-brand">PATRIODX</span><span class="px-pay-chip"></span>
+                <strong data-total></strong><small>${esc(item.title)}</small></div></div>
+            <div class="pxp-form">
+                ${payable.length > 1 ? `<label>Pay in<select data-pay>${payable.map(c => `<option value="${c}">${esc(label(c))}</option>`).join("")}</select></label>` : ""}
+                ${known.length ? `<label>Also show the price in<select data-show><option value="">Off</option>${known.map(c => `<option value="${c}">${esc(label(c))}</option>`).join("")}</select></label>
+                    <p class="pxp-muted" data-estimate></p>` : ""}
+                ${cards.length ? `<fieldset class="px-pay-methods"><legend>Pay with</legend>
+                    ${cards.map(c => `<label class="pxp-check"><input type="radio" name="card" value="${esc(c.id)}"> ${esc(cardName(c))} <small class="pxp-muted">${esc(c.exp_month)}/${esc(c.exp_year)}</small></label>`).join("")}
+                    <label class="pxp-check"><input type="radio" name="card" value="" checked> A new card or another method</label></fieldset>` : ""}
+                <label class="pxp-check" data-save-row><input type="checkbox" data-save> Save this card for next time</label>
+                <button type="button" class="pxp-btn px-pay-go" data-go></button>
+                <p class="pxp-muted">Card details are typed on Paystack's secure screen and never reach PATRIODX. It shows the methods available for your currency.</p>
+                ${known.length ? `<p class="pxp-muted">Estimates use daily rates. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>` : ""}
+            </div>`;
+
+        const q = selector => view.body.querySelector(selector);
+        const pay = q("[data-pay]"), show = q("[data-show]"), save = q("[data-save]"), go = q("[data-go]");
+        const chosenCard = () => view.body.querySelector('input[name="card"]:checked')?.value || "";
+        const update = () => {
+            const code = pay?.value || item.currency;
+            const minor = code === item.currency ? item.minor : Math.ceil(item.minor * rates[code]);
+            const text = money(minor, code);
+            q("[data-total]").textContent = text;
+            go.textContent = `Pay ${text}`;
+            q("[data-save-row]").hidden = Boolean(chosenCard());
+            if (show) {
+                const other = show.value;
+                q("[data-estimate]").textContent = other && rates[other]
+                    ? `About ${approx(item.minor / 100 / (rates[item.currency] || 1) * rates[other], other)}. You are charged ${text}.` : "";
+            }
+        };
+        if (show) { show.value = known.includes(remembered()) ? remembered() : ""; show.addEventListener("change", () => { remember(show.value); update(); }); }
+        view.body.addEventListener("change", update);
+        update();
+
+        const tilt = q(".px-pay-card");
+        tilt.parentElement.addEventListener("pointermove", e => {
+            const box = tilt.getBoundingClientRect();
+            tilt.style.transform = `rotateY(${((e.clientX - box.left) / box.width - .5) * 18}deg) rotateX(${(.5 - (e.clientY - box.top) / box.height) * 14}deg)`;
+        });
+        tilt.parentElement.addEventListener("pointerleave", () => { tilt.style.transform = ""; });
+
+        const done = reference => {
+            if (view.el.isConnected) view.close();
+            setTimeout(() => { onPaid(); window.patriodxReceipt?.(reference, true); }, 250);
+        };
+        go.onclick = async () => {
+            go.disabled = true;
+            try {
+                const order = await server({ ...payload, currency: pay?.value || item.currency, cardId: chosenCard() || undefined,
+                    saveCard: !chosenCard() && save.checked });
+                if (order.paid) done(order.reference);
+                else if (order.pending) toast("Your bank is still processing this. We will notify you when it is confirmed.", "info");
+                else if (typeof PaystackPop === "function" && order.access_code) {
+                    new PaystackPop().resumeTransaction(order.access_code, {
+                        onSuccess: async () => { if (await verify(order.reference)) done(order.reference); },
+                        onCancel: () => toast("Payment cancelled. You have not been charged.")
+                    });
+                } else window.location.href = order.authorization_url;
+            } catch (error) { toast(error.message, "error"); }
+            go.disabled = false;
+        };
+    }
+
+    async function fillCards(box) {
+        const { data, error } = await supabaseClient.from("px_saved_cards")
+            .select("id, brand, last4, exp_month, exp_year").order("created_at", { ascending: false });
+        if (error) { box.innerHTML = empty("Saved cards are not switched on yet."); return; }
+        box.innerHTML = data?.length ? data.map(c => `<div class="pxp-row"><span>${esc(cardName(c))}<br><small>Expires ${esc(c.exp_month)}/${esc(c.exp_year)}</small></span>
+            <button type="button" class="pxp-btn is-quiet" data-remove="${esc(c.id)}">Remove</button></div>`).join("")
+            : empty("No saved cards. Tick \u201cSave this card\u201d when you pay.");
+        box.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
+            if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to remove"; return; }
+            b.disabled = true;
+            try { await server({ action: "remove-card", cardId: b.dataset.remove }); toast("Card removed.", "success"); fillCards(box); }
+            catch (error) { b.disabled = false; toast(error.message, "error"); }
+        });
+    }
+
+    // Founder only: which currencies buyers may be charged in.
+    async function fillCurrencies(box) {
+        if (!currentProfile?.is_owner) return;
+        const { data, error } = await supabaseClient.from("px_currencies").select("code, enabled").order("code");
+        if (error) return;
+        box.innerHTML = `<h4>Payment currencies (founder)</h4>
+            <p class="pxp-muted">Switch one on only after your Paystack account accepts it, or payments in it will fail. Prices and earnings stay in USD.</p>
+            ${data.map(c => `<label class="pxp-check"><input type="checkbox" data-code="${esc(c.code)}" ${c.enabled ? "checked" : ""} ${c.code === "USD" ? "disabled" : ""}> ${esc(c.code)}</label>`).join("")}`;
+        box.querySelectorAll("[data-code]").forEach(input => input.onchange = async () => {
+            const saved = await supabaseClient.from("px_currencies")
+                .update({ enabled: input.checked, updated_at: new Date().toISOString() }).eq("code", input.dataset.code);
+            if (saved.error) input.checked = !input.checked;
+            toast(saved.error ? "Could not save." : `${input.dataset.code} ${input.checked ? "switched on" : "switched off"}.`, saved.error ? "error" : "success");
+        });
+    }
+
+    /* ======================= paid stories ======================= */
+    const lockedCard = price => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#BF00FF"/><stop offset="1" stop-color="#16001f"/></linearGradient></defs><rect width="720" height="1280" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"><rect x="270" y="520" width="180" height="150" rx="28"/><path d="M305 520v-48a55 55 0 0 1 110 0v48"/></g><g fill="#fff" font-family="sans-serif" text-anchor="middle"><text x="360" y="760" font-size="54" font-weight="700">Paid story</text><text x="360" y="830" font-size="40">${price}</text></g></svg>`);
+
+    async function sellStory() {
+        const view = panel("Sell a story", empty("Loading..."));
+        const me = currentUser.id;
+        const [account, allowed] = await Promise.all([
+            supabaseClient.from("creator_accounts").select("status").eq("user_id", me).maybeSingle(),
+            supabaseClient.rpc("px_exclusive_can_publish")
+        ]);
+        if (account.data?.status !== "active" || allowed.data !== true) {
+            view.body.innerHTML = `${empty("To sell a story you need Premium, a verified ID and an active creator account.")}
+                <button type="button" class="pxp-btn" data-ex>Open Exclusive</button>`;
+            view.body.querySelector("[data-ex]").onclick = () => { view.close(); setTimeout(() => window.patriodxOpenExclusive?.("overview"), 150); };
+            return;
+        }
+        view.body.innerHTML = `<form class="pxp-form">
+            <label>Photo or video<input type="file" name="file" accept="image/jpeg,image/png,image/webp,video/mp4" required></label>
+            <label>Title<input name="title" maxlength="120" required></label>
+            <label>Price (USD)<input name="price" inputmode="decimal" placeholder="1.99" required></label>
+            <p class="pxp-muted">Your story shows a locked card for 24 hours. The real file stays private. Buyers keep access, and it also appears in your Exclusive posts.</p>
+            <button type="submit" class="pxp-btn">Share paid story</button></form>`;
+        const form = view.body.querySelector("form");
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const f = form.elements, file = f.file.files[0], price = Math.round(Number(f.price.value) * 100);
+            const video = file?.type === "video/mp4";
+            const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4" }[file?.type];
+            if (!ext) return toast("Use a JPEG, PNG, WebP or MP4 file.", "warning");
+            if (file.size > (video ? 60 : 20) * 1048576) return toast(video ? "Videos can be 60 MB at most." : "Photos can be 20 MB at most.", "warning");
+            if (!(price >= 99 && price <= 9999)) return toast("Enter a price from $0.99 to $99.99.", "warning");
+            if (!f.title.value.trim()) return toast("Add a title.", "warning");
+            const button = form.querySelector("button[type=submit]");
+            button.disabled = true;
+            button.textContent = "Uploading...";
+            const id = crypto.randomUUID(), path = `${me}/${id}.${ext}`;
+            let uploaded = false, posted = false;
+            try {
+                must(await supabaseClient.storage.from("exclusive-media").upload(path, file, { contentType: file.type }));
+                uploaded = true;
+                must(await supabaseClient.from("exclusive_posts").insert({ id, creator_id: me, title: f.title.value.trim(),
+                    media_type: video ? "video" : "photo", access_mode: "purchase", price_minor: price, media_path: path, from_story: true }));
+                posted = true;
+                must(await supabaseClient.from("stories").insert({ user_id: me, media_url: lockedCard(money(price)), media_type: "image", exclusive_post_id: id }));
+                toast("Paid story shared.", "success");
+                view.close();
+                if (typeof loadPATRIODXStories === "function") loadPATRIODXStories();
+            } catch (error) {
+                console.error("Paid story:", error);
+                if (posted) await supabaseClient.from("exclusive_posts").delete().eq("id", id);
+                if (uploaded) await supabaseClient.storage.from("exclusive-media").remove([path]);
+                toast("Could not share the paid story. Nothing was published.", "error");
+                button.disabled = false;
+                button.textContent = "Share paid story";
+            }
+        };
+    }
+    window.patriodxSellStory = sellStory;
+
+    if (typeof renderPATRIODXStoryViewer === "function") {
+        const show = renderPATRIODXStoryViewer;
+        renderPATRIODXStoryViewer = async function () {
+            document.querySelector(".px-story-buy")?.remove();
+            await show.apply(this, arguments);
+            const story = patriodxStoryViewerStories[patriodxStoryViewerIndex];
+            const content = $("storyViewerContent");
+            document.querySelector(".px-story-buy")?.remove();
+            if (!story?.exclusive_post_id || !content) return;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "pxp-btn px-story-buy";
+            button.textContent = story.user_id === currentUser?.id ? "View your content" : "Unlock this story";
+            button.onclick = event => {
+                event.stopPropagation();
+                $("storyViewerClose")?.click();
+                setTimeout(() => openPost(story.exclusive_post_id), 200);
+            };
+            content.appendChild(button);
+        };
+    }
+
+    /* ======================= job applications ======================= */
+    async function applyForJob(jobId) {
+        const view = panel("Apply for this job", empty("Loading..."));
+        const me = currentUser.id;
+        const mine = await supabaseClient.from("job_applications").select("id, status, created_at").eq("job_id", jobId).eq("applicant_id", me).maybeSingle();
+        if (mine.error) { view.body.innerHTML = empty("Applications are not switched on yet."); return; }
+        if (mine.data) {
+            view.body.innerHTML = `<div class="pxp-card"><h4>You have applied</h4><p>Status: ${esc(mine.data.status)}</p></div>
+                ${mine.data.status === "withdrawn" ? "" : '<button type="button" class="pxp-btn is-quiet" data-withdraw>Withdraw application</button>'}`;
+            const out = view.body.querySelector("[data-withdraw]");
+            if (out) out.onclick = async () => {
+                if (out.dataset.sure !== "1") { out.dataset.sure = "1"; out.textContent = "Tap again to withdraw"; return; }
+                const done = await supabaseClient.rpc("px_set_application", { p_id: mine.data.id, p_status: "withdrawn" });
+                toast(done.data === true ? "Application withdrawn." : "Could not withdraw.", done.data === true ? "success" : "error");
+                if (done.data === true) view.close();
+            };
+            return;
+        }
+        view.body.innerHTML = `<form class="pxp-form">
+            <label>Full name<input name="name" minlength="2" maxlength="100" required value="${esc(currentProfile?.display_name || "")}"></label>
+            <label>Email<input name="email" type="email" maxlength="200" required value="${esc(currentUser.email || "")}"></label>
+            <label>Message<textarea name="message" maxlength="2000" rows="5"></textarea></label>
+            <label>CV, PDF up to 5 MB (optional)<input name="cv" type="file" accept="application/pdf"></label>
+            <p class="pxp-muted">Only you and the employer can read this.</p>
+            <button type="submit" class="pxp-btn">Send application</button></form>`;
+        const form = view.body.querySelector("form");
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const f = form.elements, file = f.cv.files[0];
+            if (file && (file.type !== "application/pdf" || file.size > 5242880)) return toast("The CV must be a PDF of 5 MB or less.", "warning");
+            const button = form.querySelector("button[type=submit]");
+            button.disabled = true;
+            const path = file ? `${me}/${crypto.randomUUID()}.pdf` : null;
+            try {
+                if (path) must(await supabaseClient.storage.from("job-files").upload(path, file, { contentType: "application/pdf" }));
+                const sent = await supabaseClient.from("job_applications").insert({ job_id: jobId, full_name: f.name.value.trim(),
+                    email: f.email.value.trim(), message: f.message.value.trim(), cv_path: path });
+                if (sent.error) { if (path) await supabaseClient.storage.from("job-files").remove([path]); throw sent.error; }
+                toast("Application sent.", "success");
+                view.close();
+            } catch (error) {
+                console.error("Apply:", error);
+                toast("Could not send your application. Check your details and that the job is still open.", "error");
+                button.disabled = false;
+            }
+        };
+    }
+
+    async function applicants(jobId) {
+        const view = panel("Applications", empty("Loading..."));
+        const { data, error } = await supabaseClient.from("job_applications")
+            .select("id, applicant_id, full_name, email, message, cv_path, status, created_at")
+            .eq("job_id", jobId).neq("status", "withdrawn").order("created_at", { ascending: false });
+        if (error) { view.body.innerHTML = empty("Applications are not switched on yet."); return; }
+        view.body.innerHTML = data.length ? data.map(a => `<div class="pxp-card" data-id="${esc(a.id)}">
+            <h4>${esc(a.full_name)}</h4><p><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></p>
+            <p class="pxp-lines">${esc(a.message)}</p>
+            <p class="pxp-muted">${esc(new Date(a.created_at).toLocaleDateString())} &middot; <span data-status>${esc(a.status)}</span></p>
+            ${a.cv_path ? `<button type="button" class="pxp-btn is-quiet" data-cv="${esc(a.cv_path)}">Get CV</button>` : ""}
+            ${["reviewed", "shortlisted", "rejected"].map(s => `<button type="button" class="pxp-btn is-quiet" data-set="${s}">${s === "rejected" ? "Reject" : s === "reviewed" ? "Mark reviewed" : "Shortlist"}</button>`).join("")}
+            </div>`).join("") : empty("No applications yet.");
+        view.body.querySelectorAll("[data-cv]").forEach(b => b.onclick = async () => {
+            const link = await supabaseClient.storage.from("job-files").createSignedUrl(b.dataset.cv, 300);
+            if (link.error) return toast("Could not open the CV.", "error");
+            // a real link the person taps, so phones do not block it as a pop-up
+            const a = document.createElement("a");
+            Object.assign(a, { href: link.data.signedUrl, target: "_blank", rel: "noopener", className: "pxp-btn", textContent: "Open CV" });
+            b.replaceWith(a);
+        });
+        view.body.querySelectorAll("[data-set]").forEach(b => b.onclick = async () => {
+            const card = b.closest("[data-id]");
+            const done = await supabaseClient.rpc("px_set_application", { p_id: card.dataset.id, p_status: b.dataset.set });
+            if (done.data !== true) return toast("Could not update this application.", "error");
+            card.querySelector("[data-status]").textContent = b.dataset.set;
+            toast("Updated. The applicant was notified.", "success");
+        });
+    }
+
+    async function myApplications() {
+        const view = panel("My applications", empty("Loading..."));
+        const { data, error } = await supabaseClient.from("job_applications")
+            .select("job_id, status, created_at").eq("applicant_id", currentUser.id).order("created_at", { ascending: false });
+        if (error) { view.body.innerHTML = empty("Applications are not switched on yet."); return; }
+        const jobs = data.length ? (await supabaseClient.from("job_posts").select("id, title").in("id", data.map(a => a.job_id))).data || [] : [];
+        view.body.innerHTML = data.length ? data.map(a => `<div class="pxp-row"><span>${esc(jobs.find(j => j.id === a.job_id)?.title || "Job")}<br>
+            <small>${esc(new Date(a.created_at).toLocaleDateString())}</small></span><strong>${esc(a.status)}</strong></div>`).join("")
+            : empty("You have not applied for a job yet.");
+    }
+    window.patriodxJobs = { apply: applyForJob, applicants, mine: myApplications, view: viewJob };
+    window.patriodxPanel = panel;
+
+    /* ---------- count profile views (totals only are ever shown) ---------- */
+    const track = (creator, type, ref) => { supabaseClient.rpc("px_track", { p_creator: creator, p_type: type, p_ref: ref || null }).then(() => { }, () => { }); };
+    if (typeof loadPublicProfile === "function") {
+        const open = loadPublicProfile;
+        loadPublicProfile = function (id) {
+            if (currentUser && id && id !== currentUser.id) track(id, "profile_view");
+            return open.apply(this, arguments);
+        };
     }
 
     window.patriodxPlus = { openPost, openOffer, openMoney, openSupport, showPost };
@@ -1680,7 +2061,14 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
             if (pays.error || subs.error) return '<p class="pxp-muted">Creator earnings are not switched on yet.</p>';
             const rows = pays.data || [];
             const net = p => (p.amount_minor - p.commission_minor) / 100;
-            return `${chart(series(rows, p => p.paid_at, net), "USD")}
+            const summary = await supabaseClient.rpc("px_my_earnings");
+            const account = await supabaseClient.from("creator_payout_accounts").select("bank_name, account_last4, currency").maybeSingle();
+            const totals = (summary.data || []).map(t => `<h4>${esc(t.currency)}</h4><div class="px-tiles">
+                ${[["Available", t.available], ["Pending", t.pending], ["Paid out", t.paid_out], ["Being sent", t.sending], ["PATRIODX commission", t.commission]]
+                    .map(([name, minor]) => tile(money(Number(minor) / 100, t.currency), name)).join("")}${tile(t.failed, "Failed payouts")}</div>`).join("");
+            const method = `<p class="pxp-muted">Payout method: ${account.data ? `${esc(account.data.bank_name)} \u2022\u2022\u2022\u2022${esc(account.data.account_last4)} (${esc(account.data.currency)})` : "not set. Add one under Subscriptions and purchases."}
+                Paystack's card fees come out of PATRIODX's commission, not your share.</p>`;
+            return `${totals}${method}${chart(series(rows, p => p.paid_at, net), "USD")}
                 <div class="px-tiles">${tile(money(rows.reduce((n, p) => n + net(p), 0)), "Earned in total")}
                 ${tile((subs.data || []).filter(s => new Date(s.current_period_end) > new Date()).length, "Active subscribers")}
                 ${tile(rows.filter(p => p.kind === "unlock").length, "Posts unlocked")}</div>`;
@@ -1707,9 +2095,36 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
             if (error) return '<p class="pxp-muted">Story figures are not switched on yet.</p>';
             if (!data?.length) return '<p class="pxp-muted">You have not posted a story yet.</p>';
             const sum = key => data.reduce((n, s) => n + Number(s[key]), 0);
-            return `<div class="px-tiles">${tile(data.length, "Stories")}${tile(sum("views"), "Views")}${tile(sum("likes"), "Likes")}</div>
+            const sold = await supabaseClient.from("creator_payments").select("amount_minor, commission_minor")
+                .eq("creator_id", me).eq("status", "paid").eq("from_story", true).limit(1000);
+            const sales = sold.data || [];
+            return `<div class="px-tiles">${tile(data.length, "Stories")}${tile(sum("views"), "Views")}${tile(sum("likes"), "Likes")}
+                ${sold.error ? "" : tile(sales.length, "Story sales") + tile(money(sales.reduce((n, p) => n + p.amount_minor - p.commission_minor, 0) / 100), "Story earnings")}</div>
                 ${data.slice(0, 5).map(s => `<div class="pxp-row"><span>${esc(new Date(s.created_at).toLocaleDateString())}</span><strong>${s.views} views &middot; ${s.likes} likes</strong></div>`).join("")}
-                <p class="pxp-muted">Stories cannot be sold yet, so there are no story sales or story earnings.</p>`;
+                `;
+        };
+        const analytics = async () => {
+            const { data, error } = await supabaseClient.rpc("px_my_analytics", { p_days: 30 });
+            if (error) return '<p class="pxp-muted">Analytics are not switched on yet.</p>';
+            const total = type => Number(data?.find(r => r.type === type)?.total || 0);
+            return `<div class="px-tiles">${[["profile_view", "Profile views"], ["follow", "New followers"], ["post_view", "Exclusive views"], ["story_view", "Story views"],
+                ["unlock", "Unlocks"], ["story_sale", "Story sales"], ["subscribe", "Subscriptions"], ["job_apply", "Job applications"]]
+                .map(([type, name]) => tile(total(type), name)).join("")}</div>
+                <p class="pxp-muted">Counted from the day this was switched on. One person counts once a day.</p>`;
+        };
+        const ledger = async () => {
+            const { data, error } = await supabaseClient.from("px_transactions")
+                .select("user_id, kind, amount_minor, currency, charge_amount_minor, charge_currency, status, created_at")
+                .or(`user_id.eq.${me},counterparty_id.eq.${me}`).neq("status", "pending").order("created_at", { ascending: false }).limit(30);
+            if (error) return "";
+            const names = { unlock: "Post", story: "Story", subscription: "Subscription", premium: "Premium", payout: "Payout" };
+            return data.map(t => {
+                const paid = t.kind !== "payout" && t.user_id === me;
+                const own = paid && t.charge_currency;
+                return `<div class="pxp-row"><span>${esc(names[t.kind] || t.kind)} ${t.kind === "payout" ? "to your bank" : paid ? "you paid" : "sale"}<br>
+                    <small>${esc(new Date(t.created_at).toLocaleDateString())} &middot; ${esc(t.status)}</small></span>
+                    <strong>${t.amount_minor == null ? "" : esc(money((own ? t.charge_amount_minor : t.amount_minor) / 100, (own ? t.charge_currency : t.currency) || "USD"))}</strong></div>`;
+            }).join("") || '<p class="pxp-muted">No transactions yet.</p>';
         };
         const history = async () => {
             const { data } = await supabaseClient.from("creator_payments").select("kind, amount_minor, commission_minor, currency, paid_at")
@@ -1724,8 +2139,8 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
             if (!p.is_owner && !p.id_verified) missing.push("a verified ID");
             return missing.length ? `<div class="pxp-card"><h4>Earning on PATRIODX</h4><p>To sell Exclusive content you need ${missing.join(" and ")}.</p></div>` : "";
         };
-        const [a, b, c, d] = await Promise.all([creator, seller, stories, history].map(load => load().catch(() => "")));
-        view.body.innerHTML = eligibility() + `<div class="pxp-card"><h4>Stories</h4>${c}</div><div class="pxp-card"><h4>Payment history</h4>${d}</div>` + `<div class="pxp-card"><h4>Creator earnings</h4>${a}</div><div class="pxp-card"><h4>Store sales</h4>${b}</div>`;
+        const [a, b, c, d, e, f] = await Promise.all([creator, seller, stories, history, analytics, ledger].map(load => load().catch(() => "")));
+        view.body.innerHTML = eligibility() + `<div class="pxp-card"><h4>Stories</h4>${c}</div><div class="pxp-card"><h4>Last 30 days</h4>${e}</div><div class="pxp-card"><h4>${f ? "Transactions" : "Payment history"}</h4>${f || d}</div>` + `<div class="pxp-card"><h4>Creator earnings</h4>${a}</div><div class="pxp-card"><h4>Store sales</h4>${b}</div>`;
     }
     window.patriodxDashboard = openDashboard;
 
@@ -2009,9 +2424,18 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
         handleNotificationClick = async function (id) {
             const n = notificationsCache.find(x => x.id === id);
             const idCheck = n?.type === "system" && n.title === "ID verification";
-            if (n?.type !== "story_like" && !idCheck) return click.apply(this, arguments);
+            if (["exclusive_comment", "exclusive_like", "product_review"].includes(n?.type)) {
+                if (!n.is_read) await markNotificationRead(id, false);
+                return n.type === "product_review" ? window.patriodxOpenProduct?.(n.related_id) : window.patriodxPlus.openPost(n.related_id);
+            }
+            const job = n?.type === "job_application" || n?.type === "job_status";
+            if (n?.type !== "story_like" && !idCheck && !job) return click.apply(this, arguments);
             if (!n.is_read) await markNotificationRead(id, false);
             if (idCheck) return navigatePATRIODX("premium");
+            if (job) {
+                if (n.type === "job_status") return window.patriodxJobs?.mine();
+                return window.patriodxJobs?.applicants(n.related_id);
+            }
             if (!patriodxStoryViewerStories.some(s => s.id === n.related_id) && typeof loadPATRIODXStories === "function") await loadPATRIODXStories();
             const at = patriodxStoryViewerStories.findIndex(s => s.id === n.related_id);
             if (at < 0) return showPATRIODXToast("That story has ended.", "info");
@@ -2267,9 +2691,8 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
     }
 
     /* A receipt for a payment the server has confirmed. */
-    async function receipt(reference) {
-        const { data: pay } = await supabaseClient.from("creator_payments")
-            .select("reference, kind, amount_minor, currency, status, post_id").eq("reference", reference).maybeSingle();
+    async function receipt(reference, inPlace) {
+        const { data: pay } = await supabaseClient.from("creator_payments").select("*").eq("reference", reference).maybeSingle();
         if (pay?.status !== "paid") return false;
         const view = document.createElement("div");
         view.className = "px-receipt";
@@ -2278,12 +2701,15 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
             <h3>Payment successful</h3><p class="px-amount"></p><p></p><small></small>
             <button type="button" data-next></button><button type="button" data-done>Done</button></div>`;
         view.querySelector(".px-amount").textContent = new Intl.NumberFormat(undefined, { style: "currency", currency: pay.currency }).format(pay.amount_minor / 100);
+        if (pay.charge_currency) view.querySelector(".px-amount").textContent =
+            new Intl.NumberFormat(undefined, { style: "currency", currency: pay.charge_currency }).format(pay.charge_amount_minor / 100);
         view.querySelector("h3 + p + p").textContent = pay.kind === "unlock" ? "Your Exclusive post is unlocked." : "Your subscription is active.";
-        view.querySelector("small").textContent = `Reference ${pay.reference}`;
+        view.querySelector("small").textContent = `Reference ${pay.reference}${pay.save_card ? " · Card saved for next time" : ""}`;
         const next = view.querySelector("[data-next]");
         next.textContent = pay.kind === "unlock" && pay.post_id ? "Open the post" : "See my subscriptions";
         const close = () => view.remove();
         view.querySelector("[data-done]").onclick = close;
+        if (inPlace) next.hidden = true;   // the post is already open behind this
         next.onclick = () => { close(); pay.kind === "unlock" && pay.post_id ? window.patriodxPlus?.openPost(pay.post_id) : window.patriodxPlus?.openMoney(); };
         document.body.appendChild(view);
         return true;
@@ -2303,4 +2729,348 @@ window.patriodxConfirm = function (message, yesLabel = "Yes") {
     }
     if (document.readyState === "complete") start();
     else window.addEventListener("DOMContentLoaded", start, { once: true });
+})();
+
+/* PATRIODX: PAL's identity, Message Seller, keeping your place, search categories and seller ads. */
+(function () {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const wait = ms => new Promise(done => setTimeout(done, ms));
+    const toast = (m, t = "info") => showPATRIODXToast(m, t);
+    const usd = n => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+    const ready = fn => {
+        let tries = 0;
+        const timer = setInterval(() => {
+            if (currentUser && supabaseClient) { clearInterval(timer); fn(); }
+            else if (++tries > 60) clearInterval(timer);
+        }, 500);
+    };
+
+    /* ======================= PAL ======================= */
+    let palId = null;
+    const SEAL = "M12 1l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 23l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.400 13 2.100 9.800l3-1.700.9-3.300 3.400.4z";
+    const badge = () => `<span class="px-pal-badge" title="Official PATRIODX PAL" aria-label="Official PATRIODX PAL"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seal" d="${SEAL}"/><path class="tick" d="m7.5 12.3 3 3 6-6.2"/></svg></span>`;
+    const logo = () => '<span class="px-pal-logo" aria-hidden="true">PAL</span>';
+    const signature = () => `<button type="button" class="px-pal-sign" data-pal-open>${logo()}<span><strong>PATRIODX PAL ${badge()}</strong><small>Official PATRIODX Identity Verification Assistant</small></span></button>`;
+    const publication = p => `<article class="px-pal-post"><span class="px-hub-label">Official announcement</span><h4>${esc(p.title)}</h4>
+        <p class="pxp-lines">${esc(p.body)}</p><small class="pxp-muted">${esc(new Date(p.created_at).toLocaleDateString())}</small>${signature()}</article>`;
+
+    if (typeof getPATRIODXBadge === "function") {
+        const original = getPATRIODXBadge;
+        getPATRIODXBadge = window.getPATRIODXBadge = function (profile) {
+            return palId && profile?.id === palId ? badge() : original.apply(this, arguments);
+        };
+    }
+
+    async function messageUser(userId) {
+        navigatePATRIODX("messaging");
+        await wait(60);
+        return createConversationWithUser(userId);
+    }
+
+    async function palProfile() {
+        const view = window.patriodxPanel("PAL", '<p class="pxp-muted">Loading...</p>');
+        const posts = await supabaseClient.from("px_pal_posts").select("*").order("created_at", { ascending: false }).limit(20);
+        view.body.innerHTML = `
+            <div class="px-pal-head">${logo()}<h2>PAL ${badge()}</h2><p class="pxp-muted">@pal &middot; Official PATRIODX system account</p>
+                <p>PAL receives identity verification requests, checks that what you sent is usable, and tells you what happens next. A person at PATRIODX makes the final decision.</p>
+                <button type="button" class="pxp-btn" data-pal-message>Message PAL</button>
+                <button type="button" class="pxp-btn is-quiet" data-pal-verify>ID verification</button></div>
+            <div class="pxp-card"><h4>Questions</h4>
+                <details><summary>What do I send?</summary><p>A clear photo of a government ID, and a selfie taken with the camera in the app.</p></details>
+                <details><summary>Who sees my images?</summary><p>You and the PATRIODX reviewer. They are deleted after the review is finished.</p></details>
+                <details><summary>Does PAL approve me by itself?</summary><p>No. PAL cannot yet match faces or test that a selfie is live, so a person decides.</p></details></div>
+            <h4>Announcements</h4>${(posts.data || []).map(publication).join("") || '<p class="pxp-muted">No announcements yet.</p>'}`;
+        view.body.querySelector("[data-pal-message]").onclick = () => { view.close(); setTimeout(() => messageUser(palId), 200); };
+        view.body.querySelector("[data-pal-verify]").onclick = () => { view.close(); setTimeout(() => navigatePATRIODX("premium"), 200); };
+    }
+    document.addEventListener("click", event => {
+        if (palId && event.target.closest("[data-pal-open]")) palProfile();
+    });
+
+    if (typeof loadPublicProfile === "function") {
+        const open = loadPublicProfile;
+        loadPublicProfile = function (id) {
+            if (palId && id === palId) return palProfile(); // PAL has no followers, likes or ordinary profile
+            return open.apply(this, arguments);
+        };
+    }
+    if (typeof openGlobalSearchProfile === "function") {
+        const open = openGlobalSearchProfile;
+        openGlobalSearchProfile = function (id) {
+            if (palId && id === palId) return palProfile();
+            return open.apply(this, arguments);
+        };
+    }
+
+    async function announcement() {
+        const feed = $("socialFeed");
+        if (!palId || !feed) return;
+        const week = new Date(Date.now() - 7 * 864e5).toISOString();
+        const { data } = await supabaseClient.from("px_pal_posts").select("*").gt("created_at", week).order("created_at", { ascending: false }).limit(1);
+        $("pxPalFeed")?.remove();
+        if (!data?.[0]) return;
+        const box = document.createElement("div");
+        box.id = "pxPalFeed";
+        box.innerHTML = publication(data[0]);
+        feed.before(box);
+    }
+
+    // Founder tools sit inside the PAL panel on the ID review page.
+    if (window.patriodxPalPanel) {
+        const panel = window.patriodxPalPanel;
+        window.patriodxPalPanel = async function (root) {
+            await panel.apply(this, arguments);
+            const box = document.createElement("div");
+            box.className = "chart-card px-prem-card-block";
+            root.appendChild(box);
+            if (!palId) {
+                box.innerHTML = '<h3>PAL\'s official account</h3><p>Create it once. PAL will then message people from its own identity.</p><button type="button" class="pxp-btn">Create PAL</button>';
+                const button = box.querySelector("button");
+                button.onclick = async () => {
+                    button.disabled = true;
+                    const { data } = await supabaseClient.auth.getSession();
+                    const res = await fetch("https://businessos-wine-eight.vercel.app/api/review-id", { method: "POST",
+                        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data?.session?.access_token}` },
+                        body: JSON.stringify({ action: "setup-pal" }) });
+                    const result = await res.json().catch(() => ({}));
+                    if (!res.ok) { button.disabled = false; return toast(result.error || "Could not create PAL.", "error"); }
+                    palId = result.id;
+                    box.remove();
+                    toast("PAL's account is ready.", "success");
+                };
+                return;
+            }
+            box.innerHTML = `<h3>Publish as PAL</h3><form class="pxp-form"><label>Title<input name="title" maxlength="120" required></label>
+                <label>Message<textarea name="body" maxlength="2000" rows="3" required></textarea></label>
+                <button type="submit" class="pxp-btn">Publish</button></form>`;
+            box.querySelector("form").onsubmit = async event => {
+                event.preventDefault();
+                const f = event.target.elements;
+                const saved = await supabaseClient.from("px_pal_posts").insert({ title: f.title.value.trim(), body: f.body.value.trim() });
+                toast(saved.error ? "Could not publish." : "Published as PAL.", saved.error ? "error" : "success");
+                if (!saved.error) { event.target.reset(); announcement(); }
+            };
+        };
+    }
+
+    ready(async () => {
+        const { data } = await supabaseClient.from("px_system_accounts").select("user_id").eq("kind", "pal").maybeSingle();
+        palId = data?.user_id || null;
+        if (!palId) return;
+        const style = document.createElement("style");
+        const id = String(palId).replace(/[^a-zA-Z0-9-]/g, "");
+        style.textContent = `[data-global-search-follow="${id}"], [data-follow-user-id="${id}"] { display: none !important; }`;
+        document.head.appendChild(style);
+        announcement();
+    });
+
+    /* ======================= Message seller, View product ======================= */
+    let returnToShop = false;
+    window.patriodxMessageSeller = async function (sellerId, product) {
+        if (sellerId === currentUser?.id) return toast("This is your own product.", "info");
+        returnToShop = true;
+        if (!await messageUser(sellerId)) return;
+        const input = $("messageInput");
+        if (input && product?.name) {
+            input.value = `Hi, I'm asking about "${String(product.name).slice(0, 120)}" (${product.price}). Is it available?`;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+    };
+    // Leaving that chat goes back to the product you were looking at.
+    document.addEventListener("click", event => {
+        if (!returnToShop || !event.target.closest("#mobileChatBackButton")) return;
+        returnToShop = false;
+        setTimeout(() => navigatePATRIODX("marketplace"), 450);
+    }, true);
+
+    window.patriodxOpenProduct = async function (id) {
+        navigatePATRIODX("marketplace");
+        const frame = $("patriodxMarketplaceFrame");
+        if (!frame) return;
+        frame.loading = "eager";
+        let opened = false;
+        const heard = event => { if (event.source === frame.contentWindow && event.data?.type === "patriodx-product-opened") opened = true; };
+        window.addEventListener("message", heard);
+        for (let i = 0; i < 16 && !opened; i++) {
+            frame.contentWindow?.postMessage({ type: "px-open-product", id }, location.origin);
+            await wait(400);
+        }
+        window.removeEventListener("message", heard);
+    };
+
+    // Story name or picture opens that person.
+    document.addEventListener("click", event => {
+        if (!event.target.closest("#storyViewerAvatar, #storyViewerUsername")) return;
+        const story = patriodxStoryViewerStories[patriodxStoryViewerIndex];
+        if (!story || story.user_id === currentUser?.id) return;
+        $("storyViewerClose")?.click();
+        setTimeout(() => loadPublicProfile(story.user_id), 200);
+    });
+
+    /* ======================= Back returns you to the same spot ======================= */
+    const places = {};
+    const here = () => location.hash.slice(1) || "home";
+    let shown = here();
+    const navigate = navigatePATRIODX;
+    navigatePATRIODX = function (page) {
+        if (!window.patriodxOverlayOpen?.() && shown !== page) places[shown] = window.scrollY;
+        const result = navigate.apply(this, arguments);
+        shown = here();
+        return result;
+    };
+    // Capture phase: this runs before the app's own Back handler moves the page.
+    window.addEventListener("popstate", () => {
+        if (window.patriodxOverlayOpen?.()) return;
+        const from = shown;
+        setTimeout(() => {
+            const page = here(), y = places[page];
+            shown = page;
+            if (page === from || !y) return;
+            let tries = 0;
+            const restore = () => {
+                if (here() !== page) return;
+                // the page may still be loading, or scroll itself to the top once; check again
+                if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: "instant" });
+                if (++tries < 8) setTimeout(restore, 150);
+            };
+            restore();
+        }, 60);
+    }, true);
+
+    /* ======================= Search: Exclusive, Marketplace, Jobs ======================= */
+    // Added to the tabs Search already has, so its own tab switching drives them.
+    function addSearchTabs() {
+        const discovery = $("patriodxSearchDiscovery");
+        const bar = discovery?.querySelector(".patriodx-discovery-tabs");
+        const panels = discovery?.querySelector(".patriodx-discovery-tab-panels");
+        if (!bar || !panels || !window.patriodxHubSources || bar.querySelector('[data-discovery-tab="jobs"]')) return;
+        [["exclusive", "Exclusive"], ["marketplace", "Marketplace"], ["jobs", "Jobs"]].forEach(([key, name]) => {
+            bar.insertAdjacentHTML("beforeend", `<button type="button" class="patriodx-discovery-tab" data-discovery-tab="${key}" role="tab" aria-selected="false">${name}</button>`);
+            panels.insertAdjacentHTML("beforeend", `<section class="patriodx-discovery-tab-panel px-discover" data-discovery-panel="${key}" role="tabpanel" hidden></section>`);
+        });
+        if (discovery.dataset.pxReady) return;
+        discovery.dataset.pxReady = "1";
+        discovery.addEventListener("click", async event => {
+            const tab = event.target.closest("[data-discovery-tab]");
+            const key = tab?.dataset.discoveryTab;
+            if (!window.patriodxHubSources[key]) return;
+            const box = discovery.querySelector(`[data-discovery-panel="${key}"]`);
+            box.innerHTML = '<p class="pxp-muted">Loading...</p>';
+            try {
+                const items = await window.patriodxHubSources[key]();
+                box.innerHTML = items.map(i => i.html).join("") || '<p class="pxp-muted">Nothing here yet.</p>';
+            } catch (error) {
+                console.warn("Discover:", error);
+                box.innerHTML = '<p class="pxp-muted">Could not load this. Tap the tab to try again.</p>';
+            }
+        });
+        discovery.addEventListener("click", event => {
+            const person = event.target.closest(".px-discover [data-px-profile]");
+            if (person) { event.stopPropagation(); openGlobalSearchProfile(person.dataset.pxProfile); return; }
+            const card = event.target.closest(".px-discover .px-hub-card");
+            // leaving Search for another page: release the frozen background first
+            if (card && card.dataset.pxKind !== "exclusive" && event.target.closest("[data-px-open], img")) unlockPATRIODXSearchBackground();
+        }, true);
+    }
+    if (typeof renderPATRIODXSearchDiscovery === "function") {
+        const render = renderPATRIODXSearchDiscovery;
+        renderPATRIODXSearchDiscovery = function () {
+            const done = render.apply(this, arguments);
+            addSearchTabs();
+            return done;
+        };
+    }
+
+    /* ======================= sponsored products in Stories and Reels ======================= */
+    let showing = false;
+    async function showAd(resume) {
+        if (showing) return;
+        showing = true;
+        const { data: ad } = await supabaseClient.rpc("px_next_ad");
+        if (!ad) { showing = false; return resume?.(false); }
+        const view = document.createElement("div");
+        view.className = "px-ad";
+        view.setAttribute("role", "dialog");
+        view.setAttribute("aria-label", "Sponsored");
+        view.innerHTML = `<div class="px-ad-top"><span>Sponsored</span><button type="button" data-skip>Skip</button></div>
+            ${ad.image_url ? `<img src="${esc(ad.image_url)}" alt="${esc(ad.name)}">` : ""}
+            <h3>${esc(ad.name)}</h3><p>${usd(Number(ad.price) || 0)}</p>
+            <button type="button" data-seller>${esc(ad.seller_name)}${ad.verified ? ' <span title="Verified seller">\u2714 Verified seller</span>' : ""}</button>
+            <button type="button" class="pxp-btn" data-view>View product</button>`;
+        document.body.appendChild(view);
+        supabaseClient.rpc("px_ad_track", { p_id: ad.id, p_type: "impression" }).then(() => { });
+        const close = (again = true) => { view.remove(); showing = false; if (again) resume?.(true); };
+        const leave = go => {
+            supabaseClient.rpc("px_ad_track", { p_id: ad.id, p_type: "click" }).then(() => { });
+            close(false);
+            $("storyViewerClose")?.click();
+            $("patriodxReelsViewer")?.querySelector("[data-reels-close], .patriodx-reels-close, #patriodxReelsClose")?.click();
+            setTimeout(go, 200);
+        };
+        view.querySelector("[data-skip]").onclick = () => close();
+        view.querySelector("[data-view]").onclick = () => leave(() => window.patriodxOpenProduct(ad.product_id));
+        view.querySelector("[data-seller]").onclick = () => leave(() => loadPublicProfile(ad.seller_id));
+    }
+
+    if (typeof renderPATRIODXStoryViewer === "function") {
+        const render = renderPATRIODXStoryViewer;
+        const seen = new Set();
+        renderPATRIODXStoryViewer = async function () {
+            const result = await render.apply(this, arguments);
+            const story = patriodxStoryViewerStories[patriodxStoryViewerIndex];
+            if (!story || seen.has(story.id) || story.user_id === currentUser?.id) return result;
+            seen.add(story.id);
+            if (seen.size % 4 === 0) { // after every third story
+                clearTimeout(patriodxStoryViewerTimer);
+                const video = document.querySelector("#storyViewerContent video");
+                video?.pause();
+                showAd(() => renderPATRIODXStoryViewer());
+            }
+            return result;
+        };
+    }
+    const reels = new Set();
+    setInterval(() => {
+        const viewer = $("patriodxReelsViewer");
+        const id = window.patriodxReelsActivePostId;
+        if (!viewer || viewer.getAttribute("aria-hidden") !== "false" || !id || reels.has(id)) return;
+        reels.add(id);
+        if (reels.size % 6 !== 0) return; // after every fifth reel
+        const video = viewer.querySelector(`.patriodx-reel-item[data-post-id="${CSS.escape(String(id))}"] video`);
+        video?.pause();
+        showAd(() => video?.play().catch(() => { }));
+    }, 700);
+
+    // Sellers see their results; the founder approves.
+    async function ads() {
+        const view = window.patriodxPanel("Sponsored ads", '<p class="pxp-muted">Loading...</p>');
+        const draw = async () => {
+            const { data, error } = await supabaseClient.rpc("px_ad_list");
+            if (error) { view.body.innerHTML = '<p class="pxp-muted">Ads are not switched on yet.</p>'; return; }
+            view.body.innerHTML = `<p class="pxp-muted">Promote a product in Seller Hub. It appears between Stories and Reels after PATRIODX approves it, until it ends or reaches its view limit.</p>
+                ${data.map(a => `<div class="pxp-card"><h4>${esc(a.product)}</h4>
+                    <p>${a.approved ? "Approved" : "Waiting for approval"} &middot; ends ${esc(new Date(a.ends_at).toLocaleDateString())}</p>
+                    <p>${a.views} views &middot; ${a.clicks} taps &middot; ${a.sales} orders</p>
+                    ${currentProfile?.is_owner ? `<button type="button" class="pxp-btn${a.approved ? " is-quiet" : ""}" data-id="${esc(a.id)}" data-ok="${a.approved ? "" : "1"}">${a.approved ? "Withdraw approval" : "Approve"}</button>` : ""}
+                </div>`).join("") || '<p class="pxp-muted">No promotions yet.</p>'}`;
+            view.body.querySelectorAll("[data-id]").forEach(b => b.onclick = async () => {
+                await supabaseClient.rpc("px_review_ad", { p_id: b.dataset.id, p_approve: Boolean(b.dataset.ok) });
+                draw();
+            });
+        };
+        draw();
+    }
+    window.patriodxAds = ads;
+    if (window.patriodxDashboard) {
+        const dashboard = window.patriodxDashboard;
+        window.patriodxDashboard = async function () {
+            await dashboard.apply(this, arguments);
+            const body = [...document.querySelectorAll(".pxp-body")].pop();
+            if (!body || body.querySelector("[data-ads]")) return;
+            body.insertAdjacentHTML("beforeend", '<button type="button" class="pxp-btn is-quiet" data-ads>Sponsored ads</button>');
+            body.querySelector("[data-ads]").onclick = ads;
+        };
+    }
 })();

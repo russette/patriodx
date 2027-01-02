@@ -60,6 +60,62 @@ async function cancel(user, creatorId) {
     return { cancelled: true, access_until: sub.current_period_end };
 }
 
+/* ---------- currencies ---------- */
+// Daily rates from ExchangeRate-API's open endpoint (it asks for a credit link, shown on the payment screen).
+let rateCache = { at: 0, rates: null, date: "" };
+async function rates() {
+    if (rateCache.rates && Date.now() - rateCache.at < 6 * 36e5) return rateCache;
+    const res = await fetch("https://open.er-api.com/v6/latest/USD").catch(() => null);
+    const json = await res?.json().catch(() => null);
+    if (json?.result === "success" && json.rates?.USD === 1) {
+        rateCache = { at: Date.now(), rates: json.rates, date: json.time_last_update_utc || "" };
+    } else if (!rateCache.rates || Date.now() - rateCache.at > 48 * 36e5) {
+        return { rates: null, date: "" };       // never charge on a missing or old rate
+    }
+    return rateCache;
+}
+async function currencies() {
+    const [on, table] = await Promise.all([db("px_currencies?enabled=is.true&select=code"), rates()]);
+    const payable = (on || []).map(c => c.code).filter(code => code === "USD" || table.rates?.[code]);
+    return { payable: payable.length ? payable : ["USD"], rates: table.rates || { USD: 1 }, date: table.date };
+}
+
+// The price stays in USD; this works out what the card is charged in another switched-on currency.
+async function convert(order, wanted) {
+    if (!wanted || wanted === order.currency) return { amount: order.amount, currency: order.currency };
+    if (order.kind !== "unlock" || order.currency !== "USD") throw fail("This payment can only be made in " + order.currency + ".");
+    const list = await currencies();
+    if (!list.payable.includes(wanted) || !list.rates[wanted]) throw fail("That currency is not available right now.");
+    return { amount: Math.ceil(order.amount * list.rates[wanted]), currency: wanted, rate: list.rates[wanted] };
+}
+
+/* ---------- saved cards ---------- */
+async function savedCard(user, id) {
+    if (!UUID.test(id || "")) throw fail("Unknown card.");
+    const card = await one(`px_saved_cards?id=eq.${id}&user_id=eq.${user.id}&select=*`);
+    if (!card) throw fail("That card is no longer saved.", 404);
+    return card;
+}
+async function removeCard(user, id) {
+    const card = await savedCard(user, id);
+    // Best effort at Paystack; the token is deleted here either way, so PATRIODX cannot charge it again.
+    await paystack("/customer/deactivate_authorization", { authorization_code: card.authorization_code })
+        .catch(error => console.error("deactivate card:", error.message));
+    await db(`px_saved_cards?id=eq.${card.id}`, { method: "DELETE" });
+    return { removed: true };
+}
+
+// An earlier saved-card attempt that never reported back is checked with Paystack before a new one is allowed.
+async function releaseOldAttempts(user, postId) {
+    const old = await db(`creator_payments?buyer_id=eq.${user.id}&post_id=eq.${postId}&status=eq.pending&card_lock=is.true&select=reference,created_at`);
+    for (const row of old || []) {
+        if (Date.now() - new Date(row.created_at) < 120000) throw fail("A payment for this is already being processed. Please wait a moment.", 409);
+        const done = await settle(row.reference).catch(() => false);
+        if (done) throw fail("You already own this post.", 409);
+        await db(`creator_payments?reference=eq.${row.reference}`, { method: "PATCH", body: { card_lock: false } });
+    }
+}
+
 /* ---------- payouts ---------- */
 async function banks(currency) {
     const list = await paystack(`/bank?currency=${encodeURIComponent(currency)}&perPage=100`);
@@ -130,7 +186,7 @@ export default async function handler(req, res) {
         }
         if (req.method !== "POST") throw fail("Method not allowed.", 405);
         const user = await signedInUser(req);
-        const { action, postId, creatorId, reference } = req.body || {};
+        const { action, postId, creatorId, reference, currency, cardId, saveCard } = req.body || {};
 
         if (action === "verify") {
             const row = await one(`creator_payments?reference=eq.${encodeURIComponent(reference || "")}&select=buyer_id`);
@@ -142,17 +198,45 @@ export default async function handler(req, res) {
             if (!/^(USD|NGN|GHS|ZAR|KES)$/.test(currency)) throw fail("Unsupported currency.");
             return res.status(200).json({ banks: await banks(currency) });
         }
+        if (action === "currencies") return res.status(200).json(await currencies());
+        if (action === "remove-card") return res.status(200).json(await removeCard(user, cardId));
         if (action === "payout-account") return res.status(200).json(await saveAccount(user, req.body));
         if (action === "cancel") return res.status(200).json(await cancel(user, creatorId));
         if (action !== "unlock" && action !== "subscribe") throw fail("Unknown action.");
 
         const order = action === "unlock" ? await startUnlock(user, postId) : await startSubscription(user, creatorId);
+        const charge = await convert(order, currency);
+        const card = cardId && action === "unlock" ? await savedCard(user, cardId) : null;
+        if (card) await releaseOldAttempts(user, order.post_id);
         const ref = `pxc_${randomUUID().replaceAll("-", "")}`;
-        await db("creator_payments", { method: "POST", body: {
-            reference: ref, buyer_id: user.id, creator_id: order.creator_id, kind: order.kind,
-            post_id: order.post_id, amount_minor: order.amount, currency: order.currency } });
+        try {
+            await db("creator_payments", { method: "POST", body: {
+                reference: ref, buyer_id: user.id, creator_id: order.creator_id, kind: order.kind,
+                post_id: order.post_id, amount_minor: order.amount, currency: order.currency,
+                ...(charge.rate && { charge_amount_minor: charge.amount, charge_currency: charge.currency, fx_rate: charge.rate }),
+                save_card: !card && saveCard === true, card_lock: Boolean(card) } });
+        } catch (error) {
+            if (card) throw fail("A payment for this is already being processed.", 409);
+            throw error;
+        }
+
+        if (card) {
+            const done = await paystack("/transaction/charge_authorization", {
+                authorization_code: card.authorization_code, email: card.email, amount: charge.amount,
+                currency: charge.currency, reference: ref, callback_url: `${env("APP_URL")}/index.html?pxpay=${ref}`
+            });
+            // The bank may ask the buyer to confirm on Paystack's own page.
+            if (done.paused && done.authorization_url) return res.status(200).json({ reference: ref, authorization_url: done.authorization_url });
+            if (done.status === "success") return res.status(200).json({ reference: ref, paid: await settle(ref) });
+            if (done.status === "failed") {
+                await db(`creator_payments?reference=eq.${ref}`, { method: "PATCH", body: { status: "failed", card_lock: false } });
+                throw fail(done.gateway_response || "Your bank declined the card. You have not been charged.", 402);
+            }
+            return res.status(200).json({ reference: ref, pending: true });
+        }
+
         const tx = await paystack("/transaction/initialize", {
-            email: user.email, amount: order.amount, currency: order.currency, reference: ref,
+            email: user.email, amount: charge.amount, currency: charge.currency, reference: ref,
             callback_url: `${env("APP_URL")}/index.html?pxpay=${ref}`,
             ...(order.plan && { plan: order.plan }),
             metadata: { px: order.kind }

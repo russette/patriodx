@@ -279,6 +279,14 @@
             .store-banner { flex-wrap: wrap; }
             .store-banner .store-actions { margin-left: 0; }
         }
+            .stock-label { color: #16a34a; font-weight: 700; }
+        .stock-label.out { color: #dc2626; }
+        .rating { color: #d97706; font-size: 13px; }
+        .review { border-top: 1px solid var(--border); padding: 10px 0; }
+        .review .reply { border-left: 3px solid #BF00FF; padding-left: 8px; }
+        .review-form, .review form { display: grid; gap: 8px; margin: 8px 0; }
+        .review-form select, .review-form textarea, .review input { font: inherit; padding: 9px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: inherit; width: 100%; box-sizing: border-box; }
+        .link-button { border: 0; background: transparent; color: var(--muted); text-decoration: underline; padding: 0; }
     </style>
 </head>
 
@@ -520,7 +528,14 @@ const BADGE_COLORS = { blue: "#1D9BF0", pro: "#829AAB", business: "#E2B719" };
 const TIER_LABEL = { blue: "Verified seller", pro: "Verified Pro seller", business: "Verified Business" };
 const TIER_RANK = { none: 0, blue: 1, pro: 2, business: 3 };
 
+let verifiedSellers = new Set();   // sellers whose identity PATRIODX has verified
+
 function sellerTier(profile) {
+    // The seller check means a verified identity. A paid plan alone never gives it.
+    return profile && verifiedSellers.has(String(profile.id)) ? "blue" : "none";
+}
+
+function planTier(profile) {
     if (!profile) return "none";
     if (profile.is_owner) return "business";
 
@@ -538,7 +553,6 @@ function sellerTier(profile) {
 function badgeHTML(profile) {
     const tier = sellerTier(profile);
     if (tier === "none") return "";
-    if (profile.show_badge === false) return "";
 
     if (profile.identity_changed_at) {
         const changed = new Date(profile.identity_changed_at).getTime();
@@ -568,6 +582,13 @@ function saveCart() {
     renderCart();
 }
 
+// Who you are buying from, with the verified check when PATRIODX has verified their identity.
+function cartSeller(item) {
+    const product = marketplaceProducts.find(p => String(p.id) === String(item.id));
+    const seller = product && sellerByBusiness[product.business_id];
+    return seller ? `Sold by ${escapeHTML(sellerName(seller))} ${badgeHTML(seller)}` : "";
+}
+
 function renderCart() {
     const count = cart.reduce((total, item) => total + item.quantity, 0);
 
@@ -588,6 +609,7 @@ function renderCart() {
             <div>
                 <strong>${escapeHTML(item.name)}</strong>
                 <div class="status">${formatPrice(item.price)} each</div>
+                <div class="status">${cartSeller(item)}</div>
             </div>
 
             <div class="qty" role="group" aria-label="Quantity">
@@ -750,6 +772,7 @@ function productCardHTML(product) {
                     </div>` : ""}
 
                 <div class="product-price">${formatPrice(product.price)}</div>
+                ${ratingLine(product.id)}
 
                 <div class="stock-label ${outOfStock ? "out" : ""}">
                     ${outOfStock ? "Out of stock" : (tier !== "none" ? "Verified seller · Available" : "Available")}
@@ -853,7 +876,7 @@ function openProduct(productId) {
                     </div>
                     <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
                         <button type="button" class="btn" data-open-store="${escapeHTML(product.business_id)}">Visit store</button>
-                        <button type="button" class="btn primary" data-message-seller="${escapeHTML(seller?.id || "")}">Message seller</button>
+                        <button type="button" class="btn primary" data-message-seller="${escapeHTML(seller?.id || "")}" data-product="${escapeHTML(product.id)}">Message seller</button>
                     </div>
                 </div>
 
@@ -866,10 +889,12 @@ function openProduct(productId) {
                         : "This seller is a verified PATRIODX member."}
                     Payment is completed through the secure payment provider once connected.
                 </p>
+                <div id="ppReviews"></div>
             </div>
         </div>`;
 
     ppQuantity = 1;
+    loadReviews(product);
 
     $("listView").style.display = "none";
     page.classList.add("open");
@@ -951,7 +976,9 @@ document.addEventListener("click", event => {
     const message = target.closest("[data-message-seller]");
     if (message) {
         if (!message.dataset.messageSeller) { showNotice("This seller cannot be messaged right now.", true); return; }
-        if (!tellApp("patriodx-message-seller", { userId: message.dataset.messageSeller })) {
+        const about = marketplaceProducts.find(item => String(item.id) === message.dataset.product);
+        if (!tellApp("patriodx-message-seller", { userId: message.dataset.messageSeller,
+            product: about ? { id: about.id, name: about.name, price: formatPrice(about.price) } : null })) {
             showNotice("Open PATRIODX to message this seller.");
         }
         return;
@@ -1076,6 +1103,9 @@ async function loadMarketplaceProducts() {
                 .select("id, is_owner, is_verified, verification_tier, verification_expires_at, show_badge, identity_changed_at")
                 .in("id", sellerIds);
 
+            const checked = await marketplaceDB.rpc("px_verified_sellers", { p_ids: sellerIds });
+            verifiedSellers = new Set((checked.data || []).map(String));
+
             const byId = new Map((tiers || []).map(row => [String(row.id), row]));
 
             Object.keys(sellerByBusiness).forEach(key => {
@@ -1098,9 +1128,107 @@ async function loadMarketplaceProducts() {
         promotedIds = new Set();
     }
 
+    const ratings = await marketplaceDB.from("product_reviews").select("product_id, rating").eq("hidden", false).limit(5000);
+    ratingByProduct = {};
+    (ratings.data || []).forEach(r => {
+        const row = ratingByProduct[r.product_id] || (ratingByProduct[r.product_id] = { sum: 0, count: 0 });
+        row.sum += r.rating; row.count++;
+    });
+
     renderCategories();
     renderProducts();
+    renderCart();
+    if (pendingProduct) openProductFromApp(pendingProduct);
 }
+
+/* ---------------------------------------------------------
+   RATINGS AND REVIEWS
+--------------------------------------------------------- */
+let ratingByProduct = {};
+const stars = n => "\u2605".repeat(n) + "\u2606".repeat(5 - n);
+const ratingLine = id => {
+    const row = ratingByProduct[id];
+    return row ? `<div class="rating">\u2605 ${(row.sum / row.count).toFixed(1)} (${row.count})</div>` : "";
+};
+
+async function loadReviews(product) {
+    const box = $("ppReviews");
+    if (!box) return;
+    const seller = sellerByBusiness[product.business_id];
+    const [{ data: rows, error }, session] = await Promise.all([
+        marketplaceDB.from("product_reviews").select("*").eq("product_id", product.id).order("created_at", { ascending: false }).limit(100),
+        marketplaceDB.auth.getSession()
+    ]);
+    if (!box.isConnected) return;
+    if (error) { box.innerHTML = '<p class="status">Reviews are not switched on yet.</p>'; return; }
+    const me = session.data?.session?.user?.id;
+    const selling = me && String(seller?.id) === String(me);
+    const people = rows.length ? (await marketplaceDB.from("profiles").select("id, username, display_name, avatar_url").in("id", rows.map(r => r.buyer_id))).data || [] : [];
+    const own = rows.find(r => r.buyer_id === me);
+    const shown = rows.filter(r => !r.hidden);
+    const average = shown.length ? (shown.reduce((n, r) => n + r.rating, 0) / shown.length).toFixed(1) : null;
+
+    box.innerHTML = `
+        <h3>Ratings and reviews</h3>
+        <p class="status">${average ? `\u2605 ${average} from ${shown.length} review${shown.length === 1 ? "" : "s"}` : "No reviews yet."}</p>
+        ${me && !selling ? `<form id="reviewForm" class="review-form">
+            <select name="rating" aria-label="Your rating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${own?.rating === n ? "selected" : ""}>${stars(n)}</option>`).join("")}</select>
+            <textarea name="body" maxlength="1500" rows="3" placeholder="What did you think? (optional)">${escapeHTML(own?.body || "")}</textarea>
+            <button type="submit" class="btn primary">${own ? "Update my review" : "Post review"}</button>
+            ${own ? '<button type="button" class="btn" data-review-delete>Delete</button>' : ""}
+        </form>` : me ? "" : '<p class="status">Sign in to PATRIODX to leave a review.</p>'}
+        ${rows.map(r => {
+            const who = people.find(p => p.id === r.buyer_id);
+            return `<div class="review" data-review="${escapeHTML(r.id)}">
+                <strong>${escapeHTML(who?.display_name || who?.username || "PATRIODX member")}</strong> <span class="rating">${stars(r.rating)}</span>
+                ${r.verified ? '<span class="status">Verified purchase</span>' : ""}
+                <div class="status">${escapeHTML(new Date(r.updated_at).toLocaleDateString())}${r.hidden ? " \u00b7 Hidden by PATRIODX" : ""}</div>
+                <p>${escapeHTML(r.body)}</p>
+                ${r.seller_reply ? `<p class="reply"><strong>Seller:</strong> ${escapeHTML(r.seller_reply)}</p>` : ""}
+                ${selling ? `<form data-reply-form><input name="reply" maxlength="1000" placeholder="Reply as the seller" value="${escapeHTML(r.seller_reply || "")}"><button class="btn">Reply</button></form>` : ""}
+                ${me && r.buyer_id !== me ? '<button type="button" class="link-button" data-review-report>Report</button>' : ""}
+            </div>`;
+        }).join("")}`;
+
+    const done = (result, message) => {
+        showNotice(result.error || result.data === false ? "That could not be saved." : message, Boolean(result.error) || result.data === false);
+        loadReviews(product);
+    };
+    const form = box.querySelector("#reviewForm");
+    if (form) form.onsubmit = async event => {
+        event.preventDefault();
+        const row = { rating: Number(form.elements.rating.value), body: form.elements.body.value.trim() };
+        done(own ? await marketplaceDB.from("product_reviews").update(row).eq("id", own.id)
+            : await marketplaceDB.from("product_reviews").insert({ product_id: product.id, ...row }), "Review saved.");
+    };
+    const remove = box.querySelector("[data-review-delete]");
+    if (remove) remove.onclick = async () => {
+        if (remove.dataset.sure !== "1") { remove.dataset.sure = "1"; remove.textContent = "Tap again to delete"; return; }
+        done(await marketplaceDB.from("product_reviews").delete().eq("id", own.id), "Review deleted.");
+    };
+    box.querySelectorAll("[data-reply-form]").forEach(reply => reply.onsubmit = async event => {
+        event.preventDefault();
+        done(await marketplaceDB.rpc("px_reply_review", { p_review: reply.closest("[data-review]").dataset.review, p_reply: reply.elements.reply.value }), "Reply saved.");
+    });
+    box.querySelectorAll("[data-review-report]").forEach(report => report.onclick = async () => {
+        if (report.dataset.sure !== "1") { report.dataset.sure = "1"; report.textContent = "Tap again to report as abusive or fake"; return; }
+        const result = await marketplaceDB.from("px_review_reports").insert({ review_id: report.closest("[data-review]").dataset.review, reason: "Abusive or fake" });
+        showNotice(result.error && result.error.code !== "23505" ? "Could not send the report." : "Report sent to PATRIODX.", Boolean(result.error && result.error.code !== "23505"));
+    });
+    notifyMarketplaceHeight();
+}
+
+/* The app can ask this page to show one product (from Social, Search or an ad). */
+let pendingProduct = null;
+function openProductFromApp(id) {
+    if (!marketplaceProducts.some(item => String(item.id) === String(id))) { pendingProduct = id; return; }
+    pendingProduct = null;
+    openProduct(id);
+    tellApp("patriodx-product-opened", { id });
+}
+window.addEventListener("message", event => {
+    if (event.origin === window.location.origin && event.source === window.parent && event.data?.type === "px-open-product") openProductFromApp(event.data.id);
+});
 
 /* ---------------------------------------------------------
    CHECKOUT  (unchanged: the server reads real prices itself)
