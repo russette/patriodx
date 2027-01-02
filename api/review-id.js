@@ -344,9 +344,18 @@ const PAL_LOGO = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#000"/><path d="M100 26l62 24v46c0 42-27 66-62 80-35-14-62-38-62-80V50z" fill="none" stroke="#BF00FF" stroke-width="10"/><text x="100" y="118" font-family="Arial,sans-serif" font-size="46" font-weight="700" fill="#fff" text-anchor="middle">PAL</text></svg>');
 
 // Creates PAL's own login-less account once. Nobody knows its password, so nobody can sign in as PAL.
-async function setupPal(user, res) {
-    const owner = await supabaseAdmin.from("profiles").select("is_owner").eq("id", user.id).maybeSingle();
-    if (!owner.data?.is_owner) return res.status(403).json({ status: false, error: "Only the founder can do this." });
+async function setupPal(token, res) {
+    // Ask the database as the signed-in person: the same founder check the rest of the app uses.
+    const asUser = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { autoRefreshToken: false, persistSession: false },
+        global: { headers: { Authorization: `Bearer ${token}` } }
+    });
+    const team = await asUser.rpc("px_is_team");
+    if (team.error) {
+        console.error("PAL setup, founder check:", team.error.message);
+        return res.status(500).json({ status: false, error: `Founder check failed: ${team.error.message}` });
+    }
+    if (team.data !== true) return res.status(403).json({ status: false, error: "Only the founder can do this." });
 
     const existing = await supabaseAdmin.from("px_system_accounts").select("user_id").eq("kind", "pal").maybeSingle();
     if (existing.error) return res.status(503).json({ status: false, error: "Run platform-8.sql in Supabase first." });
@@ -363,7 +372,10 @@ async function setupPal(user, res) {
     });
     if (made.error) {
         console.error("PAL setup:", made.error.message);
-        return res.status(500).json({ status: false, error: "Supabase would not create PAL's account. See the server log." });
+        const wrongKey = [401, 403].includes(made.error.status);
+        return res.status(500).json({ status: false, error: wrongKey
+            ? "SUPABASE_SERVICE_ROLE_KEY in Vercel is not the secret (service_role) key. Replace it, then redeploy."
+            : `Supabase would not create PAL's account: ${made.error.message}` });
     }
     const id = made.data.user.id;
     const profile = await supabaseAdmin.from("profiles").upsert({
@@ -374,7 +386,7 @@ async function setupPal(user, res) {
     if (marked.error) {
         console.error("PAL setup:", marked.error.message);
         await supabaseAdmin.auth.admin.deleteUser(id);
-        return res.status(500).json({ status: false, error: "PAL's profile could not be saved. Nothing was changed." });
+        return res.status(500).json({ status: false, error: `PAL's profile could not be saved: ${marked.error.message}` });
     }
     return res.status(200).json({ status: true, id });
 }
@@ -455,7 +467,7 @@ export default async function handler(req, res) {
             });
         }
 
-        if (req.body?.action === "setup-pal") return setupPal(user, res);
+        if (req.body?.action === "setup-pal") return setupPal(token, res);
 
         const requestId = req.body?.request_id;
 
